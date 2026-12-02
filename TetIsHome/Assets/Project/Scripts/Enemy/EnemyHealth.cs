@@ -22,14 +22,20 @@ public class EnemyHealth : MonoBehaviour
         if (IsDead || amount <= 0)
             return;
 
-        CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
-        Damaged?.Invoke(amount);
+        int appliedDamage = Mathf.Min(CurrentHealth, amount);
+        CurrentHealth -= appliedDamage;
+        Damaged?.Invoke(appliedDamage);
 
         if (IsDead)
             Died?.Invoke();
     }
 
-    // Allows the death state to be demonstrated until Player Combat is connected.
+    public void RestoreFullHealth()
+    {
+        CurrentHealth = maxHealth;
+    }
+
+    // Manual Play Mode check; combat uses TakeDamage directly.
     [ContextMenu("Debug/Take 25 Damage")]
     private void DebugTakeDamage()
     {

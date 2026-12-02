@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.AI;
 
 [RequireComponent(typeof(NavMeshAgent), typeof(EnemyHealth))]
-public class WildDogAI : MonoBehaviour
+public class WildDogAI : EnemyBase
 {
-    public enum DogState { Patrol, Chase, Attack, Search, Retreat, Dead }
+    public enum DogState { Patrol, Chase, Attack, Search, Retreat, Flee, ReturnHome }
 
     [Header("Patrol")]
     [SerializeField] private Transform[] patrolPoints;
@@ -31,6 +31,10 @@ public class WildDogAI : MonoBehaviour
     [SerializeField, Min(0f)] private float retreatDistance = 4f;
     [SerializeField, Min(0f)] private float hitReactionTime = 0.45f;
 
+    [Header("Nonlethal retreat")]
+    [SerializeField, Min(0.1f)] private float fleeDuration = 60f;
+    [SerializeField, Min(0.1f)] private float fleeDistance = 10f;
+
     [Header("Visual")]
     [SerializeField] private Animator animator;
 
@@ -40,8 +44,6 @@ public class WildDogAI : MonoBehaviour
     public DogState State { get; private set; }
 
     private NavMeshAgent agent;
-    private EnemyHealth health;
-    private PlayerMovement player;
     private Vector3 homePosition;
     private Vector3 lastSeenPosition;
     private int patrolIndex;
@@ -58,25 +60,15 @@ public class WildDogAI : MonoBehaviour
     private bool startedPatrol;
     private bool warnedAboutNavMesh;
     private float nextNavMeshRetry;
+    private float recoverAt;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         agent = GetComponent<NavMeshAgent>();
-        health = GetComponent<EnemyHealth>();
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
         homePosition = transform.position;
-        health.Damaged += OnDamaged;
-        health.Died += OnDied;
-    }
-
-    private void OnDestroy()
-    {
-        if (health == null)
-            return;
-
-        health.Damaged -= OnDamaged;
-        health.Died -= OnDied;
     }
 
     private void Start()
@@ -91,6 +83,18 @@ public class WildDogAI : MonoBehaviour
 
     private void Update()
     {
+        if (State == DogState.Flee)
+        {
+            TickFlee();
+            return;
+        }
+
+        if (State == DogState.ReturnHome)
+        {
+            TickReturnHome();
+            return;
+        }
+
         if (health.IsDead)
             return;
 
@@ -101,8 +105,7 @@ public class WildDogAI : MonoBehaviour
             return;
         }
 
-        if (player == null)
-            player = FindFirstObjectByType<PlayerMovement>();
+        AcquirePlayer();
 
         bool canSeePlayer = CanSeePlayer();
         if (canSeePlayer)
@@ -183,31 +186,9 @@ public class WildDogAI : MonoBehaviour
         ChangeState(DogState.Patrol);
     }
 
-    private bool PlayerIsAlive()
-    {
-        return player != null && player.isActiveAndEnabled &&
-               GameSession.Instance.Health > 0;
-    }
-
     private bool CanSeePlayer()
     {
-        if (!PlayerIsAlive())
-            return false;
-
-        Vector3 from = transform.position + Vector3.up * eyeHeight;
-        Vector3 to = player.transform.position + Vector3.up * 0.9f;
-        Vector3 direction = to - from;
-        if (direction.sqrMagnitude > detectionRange * detectionRange)
-            return false;
-
-        Vector3 flatDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
-        if (flatDirection.sqrMagnitude > 0.01f &&
-            Vector3.Angle(transform.forward, flatDirection) > fieldOfView * 0.5f)
-            return false;
-
-        return Physics.Raycast(from, direction.normalized, out RaycastHit hit,
-                   direction.magnitude, sightMask, QueryTriggerInteraction.Ignore) &&
-               hit.collider.GetComponentInParent<PlayerMovement>() == player;
+        return CanSeePlayer(detectionRange, fieldOfView, eyeHeight, sightMask);
     }
 
     private bool CanAttackPlayer()
@@ -265,20 +246,7 @@ public class WildDogAI : MonoBehaviour
             attackHitApplied = true;
             if (CanAttackPlayer())
             {
-                PlayerCombat playerCombat =
-                    player.GetComponent<PlayerCombat>();
-
-                if (playerCombat != null)
-                {
-                    playerCombat.ReceiveDamage(
-                        attackDamage,
-                        transform.position
-                    );
-                }
-                else
-                {
-                    GameSession.Instance.TakeDamage(attackDamage);
-                }
+                DealDamageToPlayer(attackDamage);
             }
         }
 
@@ -286,13 +254,14 @@ public class WildDogAI : MonoBehaviour
             ChangeState(HasLostPlayer() ? DogState.Search : DogState.Chase);
     }
 
-    private void OnDamaged(int amount)
+    protected override void OnDamaged(int amount)
     {
         if (health.IsDead)
             return;
 
         hitReactionUntil = Time.time + hitReactionTime;
         PlayAnimation("Hit");
+        AcquirePlayer();
         if (!PlayerIsAlive())
             return;
 
@@ -323,17 +292,62 @@ public class WildDogAI : MonoBehaviour
         SetDestination(hit.position);
     }
 
-    private void OnDied()
+    protected override void OnDied()
     {
-        State = DogState.Dead;
+        State = DogState.Flee;
+        attackHitApplied = true;
+        recoverAt = Time.time + fleeDuration;
+        AcquirePlayer();
         if (agent.enabled && agent.isOnNavMesh)
         {
-            agent.isStopped = true;
-            agent.ResetPath();
+            agent.isStopped = false;
+            agent.speed = chaseSpeed;
+            Vector3 away = PlayerIsAlive()
+                ? transform.position - player.transform.position
+                : -transform.forward;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f)
+                away = -transform.forward;
+
+            Vector3 goal = transform.position + away.normalized * fleeDistance;
+            if (NavMesh.SamplePosition(goal, out NavMeshHit escape,
+                    navMeshSnapDistance, agent.areaMask))
+                SetDestination(escape.position);
+        }
+        PlayAnimation("Run");
+    }
+
+    private void TickFlee()
+    {
+        if (Time.time < recoverAt)
+        {
+            UpdateAnimation();
+            return;
         }
 
-        agent.enabled = false;
-        PlayAnimation("Dead");
+        health.RestoreFullHealth();
+        State = DogState.ReturnHome;
+        if (agent.enabled && agent.isOnNavMesh)
+        {
+            agent.isStopped = false;
+            agent.speed = patrolSpeed;
+            SetDestination(homePosition);
+        }
+        UpdateAnimation();
+    }
+
+    private void TickReturnHome()
+    {
+        if (!agent.enabled || !agent.isOnNavMesh)
+        {
+            if (Time.time >= nextNavMeshRetry)
+                TryStartPatrol();
+            return;
+        }
+
+        if (ReachedDestination())
+            ChangeState(DogState.Patrol);
+        UpdateAnimation();
     }
 
     private void ChangeState(DogState next)
@@ -394,10 +408,15 @@ public class WildDogAI : MonoBehaviour
 
     private void UpdateAnimation()
     {
-        if (animator == null || State == DogState.Dead)
+        if (animator == null)
             return;
         if (Time.time < hitReactionUntil)
             return;
+        if (!agent.enabled || !agent.isOnNavMesh)
+        {
+            PlayAnimation("Idle");
+            return;
+        }
         if (State == DogState.Attack)
         {
             PlayAnimation("Attack");
@@ -405,7 +424,7 @@ public class WildDogAI : MonoBehaviour
         }
         bool moving = !agent.isStopped && agent.velocity.sqrMagnitude > 0.04f;
         PlayAnimation(!moving ? "Idle" :
-            State == DogState.Chase || State == DogState.Retreat ? "Run" : "Walk");
+            State == DogState.Chase || State == DogState.Retreat || State == DogState.Flee ? "Run" : "Walk");
     }
 
     private void PlayAnimation(string state)
