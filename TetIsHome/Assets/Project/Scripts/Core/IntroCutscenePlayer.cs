@@ -29,7 +29,7 @@ public class IntroCutscenePlayer : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float titleMusicVolume = 0.6f;
 
     [Header("Scene tiep theo khi bam Choi")]
-    [SerializeField] private string nextSceneName = "02_House";
+    [SerializeField] private string nextSceneName = "01_Opening";
     [Tooltip("De trong neu muon Player xuat hien o vi tri mac dinh cua scene")]
     [SerializeField] private string nextSpawnId = "";
 
