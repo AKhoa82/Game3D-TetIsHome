@@ -10,7 +10,8 @@ using UnityEngine.Video;
 /// <summary>
 /// Phat video intro. Khi intro chay xong hoac nguoi choi giu phim bo qua,
 /// chuyen sang man hinh tieu de: nen la doan logo cuoi intro chay lap (anh dong)
-/// cung cac nut Choi / Xem lai intro / Thoat. Chi khi bam "Choi" moi vao game.
+/// cung cac nut Choi tiep (khi co du lieu luu) / Choi moi / Xem lai intro / Thoat.
+/// Choi moi khi da co du lieu luu se hoi lai truoc khi xoa.
 /// </summary>
 [RequireComponent(typeof(VideoPlayer))]
 [RequireComponent(typeof(AudioSource))]
@@ -41,9 +42,16 @@ public class IntroCutscenePlayer : MonoBehaviour
     [Header("Nut man hinh tieu de")]
     [Tooltip("Font cho chu tren nut va goi y bo qua (de trong = font mac dinh)")]
     [SerializeField] private Font buttonFont;
-    [SerializeField] private string playLabel = "Chơi";
+    [Tooltip("Chi hien khi da co du lieu luu")]
+    [SerializeField] private string continueLabel = "Chơi tiếp";
+    [SerializeField] private string newGameLabel = "Chơi mới";
     [SerializeField] private string replayLabel = "Xem lại intro";
     [SerializeField] private string quitLabel = "Thoát";
+
+    [Header("Hoi lai khi Choi moi ma da co du lieu luu")]
+    [SerializeField, TextArea(2, 3)] private string newGameConfirmMessage =
+        "Bắt đầu chơi mới?\nTúi đồ và tiến trình đã lưu sẽ bị xóa.";
+    [SerializeField] private string cancelLabel = "Hủy";
 
     [Header("Chuyen canh")]
     [SerializeField] private float crossfadeSeconds = 0.8f;
@@ -63,7 +71,14 @@ public class IntroCutscenePlayer : MonoBehaviour
     private CanvasGroup menuGroup;
     private Image skipFill;
     private Button playButton;
+    private Button newGameButton;
     private TitleMenuButton[] menuButtons;
+    private bool hasSave;
+
+    private CanvasGroup confirmGroup;
+    private TitleMenuButton[] confirmButtons;
+    private Button confirmCancelButton;
+    private bool confirmOpen;
 
     private State state = State.Intro;
     private float holdTimer;
@@ -199,9 +214,19 @@ public class IntroCutscenePlayer : MonoBehaviour
     private void Update()
     {
         if (state == State.Intro)
+        {
             UpdateSkip();
+        }
+        else if (state == State.Title && confirmOpen)
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                HideNewGameConfirm(true);
+        }
         else if (state == State.Title)
+        {
             KeepMenuSelection();
+        }
     }
 
     private void UpdateSkip()
@@ -356,15 +381,86 @@ public class IntroCutscenePlayer : MonoBehaviour
             EventSystem.current.SetSelectedGameObject(playButton.gameObject);
     }
 
-    private void OnPlayClicked()
+    // Choi tiep: vao lai map choi gan nhat (tui do da tu nap tu file luu)
+    private void OnContinueClicked()
     {
-        if (state != State.Title)
+        if (state != State.Title || confirmOpen)
             return;
 
+        string lastScene = GameProgress.LastScene;
+        bool canLoadLast = !string.IsNullOrEmpty(lastScene) && Application.CanStreamedLevelBeLoaded(lastScene);
+        StartLoading(canLoadLast ? lastScene : nextSceneName, canLoadLast ? "" : nextSpawnId);
+    }
+
+    private void OnNewGameClicked()
+    {
+        if (state != State.Title || confirmOpen)
+            return;
+
+        if (hasSave)
+            ShowNewGameConfirm();
+        else
+            BeginNewGame();
+    }
+
+    private void OnConfirmNewGame()
+    {
+        if (!confirmOpen)
+            return;
+
+        HideNewGameConfirm(false);
+        BeginNewGame();
+    }
+
+    private void OnCancelNewGame()
+    {
+        if (confirmOpen)
+            HideNewGameConfirm(true);
+    }
+
+    private void BeginNewGame()
+    {
+        GameProgress.StartNewGame();
+        StartLoading(nextSceneName, nextSpawnId);
+    }
+
+    private void StartLoading(string sceneName, string spawnId)
+    {
         state = State.Loading;
         menuGroup.interactable = false;
         StopAllCoroutines();
-        StartCoroutine(LoadGameRoutine());
+        StartCoroutine(LoadGameRoutine(sceneName, spawnId));
+    }
+
+    private void ShowNewGameConfirm()
+    {
+        confirmOpen = true;
+        menuGroup.interactable = false;
+
+        confirmGroup.alpha = 1f;
+        confirmGroup.interactable = true;
+        confirmGroup.blocksRaycasts = true;
+        for (int i = 0; i < confirmButtons.Length; i++)
+            confirmButtons[i].PlayEntrance(i * 0.08f);
+
+        // Mac dinh chon "Huy" de tranh lo tay xoa du lieu
+        EventSystem.current?.SetSelectedGameObject(confirmCancelButton.gameObject);
+    }
+
+    private void HideNewGameConfirm(bool backToMenu)
+    {
+        confirmOpen = false;
+        confirmGroup.alpha = 0f;
+        confirmGroup.interactable = false;
+        confirmGroup.blocksRaycasts = false;
+        foreach (var item in confirmButtons)
+            item.ResetEntrance();
+
+        if (!backToMenu)
+            return;
+
+        menuGroup.interactable = true;
+        EventSystem.current?.SetSelectedGameObject(newGameButton.gameObject);
     }
 
     private void OnReplayClicked()
@@ -417,7 +513,7 @@ public class IntroCutscenePlayer : MonoBehaviour
         yield return Fade(1f, 0f, 0.4f, false);
     }
 
-    private IEnumerator LoadGameRoutine()
+    private IEnumerator LoadGameRoutine(string sceneName, string spawnId)
     {
         EventSystem.current?.SetSelectedGameObject(null);
         yield return Fade(0f, 1f, fadeOutSeconds, true);
@@ -425,19 +521,19 @@ public class IntroCutscenePlayer : MonoBehaviour
         loopPlayer.Stop();
         introPlayer.Stop();
 
-        if (string.IsNullOrEmpty(nextSceneName) ||
-            !Application.CanStreamedLevelBeLoaded(nextSceneName))
+        if (string.IsNullOrEmpty(sceneName) ||
+            !Application.CanStreamedLevelBeLoaded(sceneName))
         {
             Debug.LogError(
                 "IntroCutscenePlayer: scene chua duoc them vao Build Settings: "
-                + nextSceneName);
+                + sceneName);
             yield break;
         }
 
-        if (!string.IsNullOrEmpty(nextSpawnId))
-            GameSession.Instance.SetNextSpawn(nextSpawnId);
+        if (!string.IsNullOrEmpty(spawnId))
+            GameSession.Instance.SetNextSpawn(spawnId);
 
-        SceneManager.LoadScene(nextSceneName, LoadSceneMode.Single);
+        SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
     }
 
     // Mo den/sang man hinh; fadeAudio = giam dan nhac nen cung luc
@@ -496,6 +592,7 @@ public class IntroCutscenePlayer : MonoBehaviour
         loopImage.color = new Color(1f, 1f, 1f, 0f);
 
         BuildMenu(canvasGO.transform, font);
+        BuildNewGameConfirm(canvasGO.transform, font);
         BuildSkipHint(canvasGO.transform, font);
 
         // Lop den tren cung de mo den khi chuyen canh
@@ -542,26 +639,125 @@ public class IntroCutscenePlayer : MonoBehaviour
         columnRect.anchorMin = columnRect.anchorMax = new Vector2(1f, 0f);
         columnRect.pivot = new Vector2(1f, 0f);
         columnRect.anchoredPosition = new Vector2(-120f, 110f);
-        columnRect.sizeDelta = new Vector2(380f, 290f);
 
+        const float spacing = 22f;
         var layout = column.AddComponent<VerticalLayoutGroup>();
-        layout.spacing = 22f;
+        layout.spacing = spacing;
         layout.childAlignment = TextAnchor.LowerCenter;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = false;
 
-        var play = TitleMenuButton.Create(column.transform, playLabel, font, 46, 96f, OnPlayClicked);
-        var replay = TitleMenuButton.Create(column.transform, replayLabel, font, 34, 76f, OnReplayClicked);
-        var quit = TitleMenuButton.Create(column.transform, quitLabel, font, 34, 76f, OnQuitClicked);
-        menuButtons = new[] { play, replay, quit };
-        playButton = play.Button;
+        // Co du lieu luu: "Choi tiep" la nut chinh (to nhat), "Choi moi" xep ngay duoi
+        hasSave = GameProgress.HasSave;
+        var buttons = new System.Collections.Generic.List<TitleMenuButton>();
+        float columnHeight = 0f;
 
-        // Dieu huong len/xuong giua cac nut
-        SetVerticalNavigation(play.Button, quit.Button, replay.Button);
-        SetVerticalNavigation(replay.Button, play.Button, quit.Button);
-        SetVerticalNavigation(quit.Button, replay.Button, play.Button);
+        if (hasSave)
+        {
+            buttons.Add(TitleMenuButton.Create(column.transform, continueLabel, font, 46, 96f, OnContinueClicked));
+            columnHeight += 96f;
+        }
+
+        float newGameHeight = hasSave ? 76f : 96f;
+        var newGame = TitleMenuButton.Create(column.transform, newGameLabel, font, hasSave ? 34 : 46,
+            newGameHeight, OnNewGameClicked);
+        buttons.Add(newGame);
+        newGameButton = newGame.Button;
+        columnHeight += newGameHeight;
+
+        buttons.Add(TitleMenuButton.Create(column.transform, replayLabel, font, 34, 76f, OnReplayClicked));
+        buttons.Add(TitleMenuButton.Create(column.transform, quitLabel, font, 34, 76f, OnQuitClicked));
+        columnHeight += 76f * 2f + spacing * (buttons.Count - 1);
+
+        columnRect.sizeDelta = new Vector2(380f, columnHeight);
+        menuButtons = buttons.ToArray();
+        playButton = menuButtons[0].Button;
+
+        // Dieu huong len/xuong giua cac nut (vong tron)
+        for (int i = 0; i < menuButtons.Length; i++)
+        {
+            int n = menuButtons.Length;
+            SetVerticalNavigation(menuButtons[i].Button,
+                menuButtons[(i - 1 + n) % n].Button,
+                menuButtons[(i + 1) % n].Button);
+        }
+    }
+
+    // Hop thoai hoi lai truoc khi xoa du lieu luu de choi moi
+    private void BuildNewGameConfirm(Transform parent, Font font)
+    {
+        var root = new GameObject("NewGameConfirm", typeof(RectTransform));
+        root.transform.SetParent(parent, false);
+        Stretch(root.GetComponent<RectTransform>());
+
+        confirmGroup = root.AddComponent<CanvasGroup>();
+        confirmGroup.alpha = 0f;
+        confirmGroup.interactable = false;
+        confirmGroup.blocksRaycasts = false;
+
+        var dim = CreateImage("Dim", root.transform, new Color(0f, 0f, 0f, 0.6f));
+        dim.raycastTarget = true;
+        Stretch(dim.rectTransform);
+
+        var panel = CreateImage("Panel", root.transform, new Color(0.05f, 0.03f, 0.02f, 0.92f));
+        var panelRect = panel.rectTransform;
+        panelRect.anchorMin = panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = new Vector2(820f, 340f);
+
+        var mai = CreateImage("Mai", panel.transform, Color.white);
+        mai.sprite = TetUISprites.MaiFlower;
+        mai.rectTransform.anchorMin = mai.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+        mai.rectTransform.sizeDelta = new Vector2(56f, 56f);
+        mai.rectTransform.anchoredPosition = new Vector2(0f, -46f);
+
+        var textGO = new GameObject("Message", typeof(RectTransform), typeof(Text));
+        textGO.transform.SetParent(panel.transform, false);
+        var textRect = textGO.GetComponent<RectTransform>();
+        textRect.anchorMin = new Vector2(0f, 1f);
+        textRect.anchorMax = new Vector2(1f, 1f);
+        textRect.pivot = new Vector2(0.5f, 1f);
+        textRect.offsetMin = new Vector2(48f, -200f);
+        textRect.offsetMax = new Vector2(-48f, -84f);
+
+        var text = textGO.GetComponent<Text>();
+        text.font = font;
+        text.fontSize = 32;
+        text.lineSpacing = 1.15f;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = Color.white;
+        text.text = newGameConfirmMessage;
+        text.raycastTarget = false;
+        var shadow = textGO.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+        shadow.effectDistance = new Vector2(2f, -2f);
+
+        var row = new GameObject("Buttons", typeof(RectTransform));
+        row.transform.SetParent(panel.transform, false);
+        var rowRect = row.GetComponent<RectTransform>();
+        rowRect.anchorMin = rowRect.anchorMax = new Vector2(0.5f, 0f);
+        rowRect.pivot = new Vector2(0.5f, 0f);
+        rowRect.anchoredPosition = new Vector2(0f, 36f);
+        rowRect.sizeDelta = new Vector2(620f, 76f);
+
+        var rowLayout = row.AddComponent<HorizontalLayoutGroup>();
+        rowLayout.spacing = 40f;
+        rowLayout.childControlWidth = true;
+        rowLayout.childControlHeight = true;
+        rowLayout.childForceExpandWidth = true;
+        rowLayout.childForceExpandHeight = true;
+
+        var yes = TitleMenuButton.Create(row.transform, newGameLabel, font, 32, 76f, OnConfirmNewGame);
+        var no = TitleMenuButton.Create(row.transform, cancelLabel, font, 32, 76f, OnCancelNewGame);
+        confirmButtons = new[] { yes, no };
+        confirmCancelButton = no.Button;
+
+        yes.Button.navigation = new Navigation
+            { mode = Navigation.Mode.Explicit, selectOnLeft = no.Button, selectOnRight = no.Button };
+        no.Button.navigation = new Navigation
+            { mode = Navigation.Mode.Explicit, selectOnLeft = yes.Button, selectOnRight = yes.Button };
     }
 
     private static void SetVerticalNavigation(Button button, Button up, Button down)

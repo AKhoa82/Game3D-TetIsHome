@@ -17,11 +17,21 @@ public class PickupItem : Interactable
         if (!isActiveAndEnabled || player == null)
             return;
 
+        int added = InventoryManager.Instance.Add(itemID, quantity, itemName);
+
+        // Tui day: giu vat pham lai trong the gioi (InventoryUI se bao "Tui do da day")
+        if (added <= 0)
+            return;
+
         Debug.Log(
             "Đã nhặt: " + itemName +
             " | ID: " + itemID +
-            " | Số lượng: " + quantity
+            " | Số lượng: " + added
         );
+
+        quantity -= added;
+        if (quantity > 0)
+            return;
 
         gameObject.SetActive(false);
     }

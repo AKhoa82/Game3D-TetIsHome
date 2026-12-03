@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdf4ae666d43445c96b3d58135faeb0a, type: 3}
+  m_Name: Item_CanhDao
+  m_EditorClassIdentifier: 
+  id: canh_dao
+  displayName: "C\u00E0nh \u0111\u00E0o"
+  description: "C\u00E0nh \u0111\u00E0o th\u1EAFm mua \u1EDF ch\u1EE3 hoa, mang v\u1EC1 ch\u01B0ng ng\u00E0y T\u1EBFt."
+  icon: {fileID: 0}
+  iconColor: {r: 1.0, g: 0.55, b: 0.7, a: 1}
+  type: 0
+  maxStack: 99
+  price: 0
+  healAmount: 0
+  staminaAmount: 0

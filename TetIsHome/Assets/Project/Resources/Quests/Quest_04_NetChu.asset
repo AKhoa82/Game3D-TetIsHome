@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3390b52fdf88435691b30624dcca21ee, type: 3}
+  m_Name: Quest_04_NetChu
+  m_EditorClassIdentifier: 
+  id: net_chu
+  title: "N\u00E9t ch\u1EEF cu\u1ED1i n\u0103m"
+  description: "Gh\u00E9 gian h\u00E0ng \u00F4ng \u0111\u1ED3 xin m\u1ED9t ch\u1EEF \u0111\u1EA7u n\u0103m."
+  giverName: "\u00D4ng \u0111\u1ED3"
+  sequential: 1
+  objectives:
+  - type: 1
+    targetId: ong_do
+    amount: 1
+    description: "G\u1EB7p \u00F4ng \u0111\u1ED3 \u1EDF ch\u1EE3"
+    consumeItems: 0
+  - type: 5
+    targetId: xin_chu
+    amount: 1
+    description: "Ch\u1ECDn m\u1ED9t ch\u1EEF \u0111\u1EC3 xin"
+    consumeItems: 0
+  itemsOnStart: []
+  coinReward: 0
+  itemRewards:
+  - itemId: chu_phuc
+    amount: 1
+  trustReward: 5
+  trustPenalty: 0
+  nextQuestId: li_xi
