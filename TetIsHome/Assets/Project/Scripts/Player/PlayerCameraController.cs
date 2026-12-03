@@ -70,6 +70,7 @@ public class PlayerCameraController : MonoBehaviour
 
         // Chuyen doi goc nhin bang phim V
         if (keyboard != null &&
+            !UIState.IsMenuOpen &&
             keyboard.vKey.wasPressedThisFrame)
         {
             IsFirstPerson = !IsFirstPerson;
@@ -80,8 +81,12 @@ public class PlayerCameraController : MonoBehaviour
             }
         }
 
-        // Mo khoa con tro chuot
-        if (keyboard != null &&
+        // Mo khoa con tro chuot (bo qua khi dang mo tui do/menu de click khong khoa lai chuot)
+        if (UIState.BlocksGameplayInput)
+        {
+            // Menu tu quan ly con tro
+        }
+        else if (keyboard != null &&
             keyboard.escapeKey.wasPressedThisFrame)
         {
             Cursor.lockState = CursorLockMode.None;

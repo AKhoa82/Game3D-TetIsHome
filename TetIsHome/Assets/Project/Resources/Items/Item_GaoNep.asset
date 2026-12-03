@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdf4ae666d43445c96b3d58135faeb0a, type: 3}
+  m_Name: Item_GaoNep
+  m_EditorClassIdentifier: 
+  id: gao_nep
+  displayName: "G\u1EA1o n\u1EBFp"
+  description: "G\u1EA1o n\u1EBFp c\u00E1i hoa v\u00E0ng, nguy\u00EAn li\u1EC7u ch\u00EDnh c\u1EE7a b\u00E1nh ch\u01B0ng."
+  icon: {fileID: 0}
+  iconColor: {r: 1.0, g: 0.97, b: 0.88, a: 1}
+  type: 1
+  maxStack: 99
+  price: 10
+  healAmount: 0
+  staminaAmount: 0

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdf4ae666d43445c96b3d58135faeb0a, type: 3}
+  m_Name: Item_BanhChung
+  m_EditorClassIdentifier: 
+  id: banh_chung
+  displayName: "B\u00E1nh ch\u01B0ng"
+  description: "Mi\u1EBFng b\u00E1nh ch\u01B0ng n\u00F3ng h\u1ED5i. H\u1ED3i 30 m\u00E1u."
+  icon: {fileID: 0}
+  iconColor: {r: 0.45, g: 0.8, b: 0.35, a: 1}
+  type: 2
+  maxStack: 10
+  price: 20
+  healAmount: 30
+  staminaAmount: 0
