@@ -369596,6 +369596,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: fb61d2459e71de14d8df5234cf3cf142, type: 3}
+--- !u!1001 &8300838870298461658
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 60.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -12
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7051396132767892824, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8060680916278307340, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
+      propertyPath: m_Name
+      value: Pickup_DongLeaf
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 421afcb7fe7ed2449818ed2e996218b6, type: 3}
 --- !u!1001 &8465729521707198826
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -369687,3 +369744,4 @@ SceneRoots:
   - {fileID: 8465729521707198826}
   - {fileID: 1732801799630624792}
   - {fileID: 6085351426879596953}
+  - {fileID: 8300838870298461658}
