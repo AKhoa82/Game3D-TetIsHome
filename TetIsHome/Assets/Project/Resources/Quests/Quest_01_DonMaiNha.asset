@@ -16,7 +16,8 @@ MonoBehaviour:
   title: "D\u1ECDn l\u1EA1i m\u00E1i nh\u00E0"
   description: "B\u00E0 nh\u1EDD d\u1ECDn d\u1EB9p nh\u00E0 c\u1EEDa s\u1EA1ch s\u1EBD \u0111\u1EC3 chu\u1EA9n b\u1ECB \u0111\u00F3n T\u1EBFt."
   giverName: "B\u00E0"
-  sequential: 1
+  order: 2
+  sequential: 0
   objectives:
   - type: 0
     targetId: broom
@@ -33,14 +34,11 @@ MonoBehaviour:
     amount: 1
     description: "Mang th\u00F9ng \u0111\u1ED3 c\u0169 ra"
     consumeItems: 0
-  - type: 1
-    targetId: ba
-    amount: 1
-    description: "Quay l\u1EA1i b\u00E1o cho b\u00E0"
-    consumeItems: 0
+  autoStart: 1
+  requiredQuestId: ve_nha_ba
   itemsOnStart: []
   coinReward: 20
   itemRewards: []
   trustReward: 5
   trustPenalty: 0
-  nextQuestId: noi_banh
+  nextQuestId: 

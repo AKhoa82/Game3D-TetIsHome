@@ -10,9 +10,9 @@ public enum ObjectiveType
     Talk,
     /// <summary>Tuong tac voi mot vat (cay mai, noi banh, cua...).</summary>
     Interact,
-    /// <summary>Di den mot vung (QuestZone).</summary>
+    /// <summary>Di den mot vung (QuestZone, targetId = zoneId) hoac vao mot map (targetId = ten Scene).</summary>
     Reach,
-    /// <summary>Ha guc Enemy (QuestTarget gan tren Enemy co EnemyHealth).</summary>
+    /// <summary>Ha guc / duoi Enemy: "chuot" tu dem chuot trong nha ba, Enemy khac gan QuestTarget.</summary>
     Defeat,
     /// <summary>Su kien tu dinh nghia, vd mini-game xong: QuestManager.Instance.Report(Custom, "xin_chu").</summary>
     Custom
@@ -51,11 +51,19 @@ public class QuestData : ScriptableObject
     [TextArea(2, 4)] public string description;
     [Tooltip("Nguoi giao nhiem vu, vd: Bà")]
     public string giverName;
+    [Tooltip("Thu tu trong danh sach nhiem vu (nho truoc). Cung la thu tu tu nhan nhiem vu.")]
+    public int order;
 
     [Header("Muc tieu")]
     [Tooltip("Bat = lam lan luot tung muc tieu. Tat = lam song song.")]
     public bool sequential = true;
     public List<QuestObjective> objectives = new List<QuestObjective>();
+
+    [Header("Tu nhan nhiem vu")]
+    [Tooltip("Tu nhan khi Player vao map choi (khong can nguoi giao)")]
+    public bool autoStart;
+    [Tooltip("Chi tu nhan sau khi quest nay hoan thanh (de trong = khong can)")]
+    public string requiredQuestId;
 
     [Header("Khi nhan nhiem vu")]
     [Tooltip("Vat pham duoc dua khi nhan nhiem vu, vd: ba dua bao li xi")]

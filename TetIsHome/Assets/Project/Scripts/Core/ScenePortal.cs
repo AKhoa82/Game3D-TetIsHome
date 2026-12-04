@@ -11,6 +11,12 @@ public class ScenePortal : MonoBehaviour
     [Header("Interaction")]
     [SerializeField] private float interactDistance = 3f;
 
+    /// <summary>Map ma cong nay dan toi (dung cho diem danh dau chi duong cua nhiem vu).</summary>
+    public string TargetSceneName => targetSceneName;
+
+    /// <summary>Khoang cach toi da de nhan E chuyen map.</summary>
+    public float InteractDistance => interactDistance;
+
     private PlayerMovement player;
     private bool isLoading;
 

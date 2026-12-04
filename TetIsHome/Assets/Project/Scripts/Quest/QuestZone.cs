@@ -10,6 +10,8 @@ public class QuestZone : GuideZone
 
     private bool wasInside;
 
+    public string ZoneId => zoneId;
+
     private void Update()
     {
         bool inside = PlayerInside();

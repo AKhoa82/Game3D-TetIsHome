@@ -14,25 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: li_xi
   title: "Nh\u1EEFng bao l\u00EC x\u00EC"
-  description: "B\u00E0 g\u1EEDi bao l\u00EC x\u00EC, nh\u1EDD mang \u0111i m\u1EEBng tu\u1ED5i c\u00E1c em nh\u1ECF trong x\u00F3m."
+  description: "Chu\u1EA9n b\u1ECB bao l\u00EC x\u00EC \u0111\u1EC3 m\u1EEBng tu\u1ED5i c\u00E1c em nh\u1ECF trong x\u00F3m."
   giverName: "B\u00E0"
-  sequential: 1
+  order: 4
+  sequential: 0
   objectives:
   - type: 0
     targetId: lucky_money
-    amount: 3
-    description: "Nh\u1EADn bao l\u00EC x\u00EC t\u1EEB b\u00E0"
-    consumeItems: 1
-  - type: 1
-    targetId: tre_em
-    amount: 3
-    description: "M\u1EEBng tu\u1ED5i c\u00E1c em nh\u1ECF"
+    amount: 1
+    description: "T\u00ECm bao l\u00EC x\u00EC \u0111\u1ECF"
     consumeItems: 0
-  itemsOnStart:
-  - itemId: lucky_money
-    amount: 3
+  autoStart: 1
+  requiredQuestId: ve_nha_ba
+  itemsOnStart: []
   coinReward: 0
   itemRewards: []
-  trustReward: 10
+  trustReward: 5
   trustPenalty: 0
-  nextQuestId: hai_loc
+  nextQuestId: 

@@ -5,49 +5,144 @@ using UnityEngine.SceneManagement;
 [Serializable]
 public class ProgressSaveData
 {
-    public int version = 1;
+    public int version = 2;
     public string lastScene;
+
+    [Tooltip("Da ghi duoc vi tri cua Player trong lastScene chua")]
+    public bool hasPosition;
+    public Vector3 position;
+    public float rotationY;
 }
 
 /// <summary>
-/// Tien trinh chung cua van choi: map choi gan nhat (cho nut "Choi tiep") va bat dau van moi.
-/// Tu ghi lai ten map moi khi vao mot map co Player.
+/// Tien trinh chung cua van choi, dung cho nut "Choi tiep":
+/// map dang choi + vi tri va huong quay cua Player luc dung lai.
+/// - Vao mot map co Player: ghi ten map.
+/// - Trong luc choi: cu vai giay ghi lai vi tri (chi khi dung tren mat dat), va ghi khi thoat game.
+/// - "Choi tiep": PrepareContinue() roi nap map, Player duoc dat lai dung cho cu.
 /// </summary>
 public static class GameProgress
 {
     public const string SaveKey = "progress";
 
-    /// <summary>Co du lieu de "Choi tiep" khong.</summary>
-    public static bool HasSave => SaveSystem.Exists(SaveKey) || SaveSystem.Exists(InventoryManager.SaveKey);
+    private static ProgressSaveData current;
+    private static ProgressSaveData pendingRestore;
 
-    /// <summary>Map choi gan nhat, null neu chua co.</summary>
-    public static string LastScene =>
-        SaveSystem.TryLoad(SaveKey, out ProgressSaveData data) ? data.lastScene : null;
+    /// <summary>Co du lieu de "Choi tiep" khong.</summary>
+    public static bool HasSave => SaveSystem.Exists(SaveKey) || SaveSystem.Exists(InventoryManager.SaveKey) ||
+                                  SaveSystem.Exists(QuestManager.SaveKey);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Hook()
     {
+        current = null;
+        pendingRestore = null;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void CreateTracker()
     {
-        if (mode != LoadSceneMode.Single || !SceneHasPlayer(scene))
+        if (UnityEngine.Object.FindFirstObjectByType<GameProgressTracker>() != null)
             return;
 
-        SaveSystem.Save(SaveKey, new ProgressSaveData { lastScene = scene.name });
+        var go = new GameObject("GameProgressTracker");
+        UnityEngine.Object.DontDestroyOnLoad(go);
+        go.AddComponent<GameProgressTracker>();
     }
 
-    private static bool SceneHasPlayer(Scene scene)
+    /// <summary>
+    /// Goi truoc khi nap map cua nut "Choi tiep": khi map do nap xong, Player duoc dat lai vi tri da luu.
+    /// Tra ve ten map can nap (null neu chua co du lieu).
+    /// </summary>
+    public static string PrepareContinue()
+    {
+        pendingRestore = SaveSystem.TryLoad(SaveKey, out ProgressSaveData data) ? data : null;
+        return pendingRestore?.lastScene;
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single)
+            return;
+
+        var restore = pendingRestore;
+        pendingRestore = null;
+
+        if (!SceneHasPlayer(scene))
+            return;
+
+        if (restore != null && restore.lastScene == scene.name && restore.hasPosition && TryPlacePlayer(scene, restore))
+        {
+            current = restore;
+        }
+        else
+        {
+            // Vao map moi (hoac khong dat lai duoc): vi tri se duoc ghi sau vai giay choi
+            current = new ProgressSaveData { lastScene = scene.name };
+        }
+
+        SaveSystem.Save(SaveKey, current);
+    }
+
+    /// <summary>Dat Player ve vi tri da luu (tat CharacterController trong luc dich chuyen).</summary>
+    private static bool TryPlacePlayer(Scene scene, ProgressSaveData data)
+    {
+        var player = FindPlayer(scene);
+        if (player == null)
+            return false;
+
+        var controller = player.GetComponent<CharacterController>();
+        if (controller != null)
+            controller.enabled = false;
+
+        player.transform.SetPositionAndRotation(data.position, Quaternion.Euler(0f, data.rotationY, 0f));
+
+        if (controller != null)
+            controller.enabled = true;
+
+        player.ResetVerticalVelocity();
+        return true;
+    }
+
+    /// <summary>Ghi vi tri hien tai cua Player (GameProgressTracker goi dinh ky va khi thoat game).</summary>
+    internal static void RecordPlayer(PlayerMovement player, bool force)
+    {
+        if (current == null || player == null || player.gameObject.scene.name != current.lastScene)
+            return;
+
+        Vector3 position = player.transform.position;
+        float rotationY = player.transform.eulerAngles.y;
+
+        bool moved = !current.hasPosition ||
+                     (position - current.position).sqrMagnitude > 0.04f ||
+                     Mathf.Abs(Mathf.DeltaAngle(rotationY, current.rotationY)) > 5f;
+        if (!moved && !force)
+            return;
+
+        current.hasPosition = true;
+        current.position = position;
+        current.rotationY = rotationY;
+        SaveSystem.Save(SaveKey, current);
+    }
+
+    internal static PlayerMovement FindPlayer(Scene scene)
     {
         foreach (var root in scene.GetRootGameObjects())
         {
-            if (root.GetComponentInChildren<PlayerMovement>(true) != null)
-                return true;
+            var player = root.GetComponentInChildren<PlayerMovement>(true);
+            if (player != null)
+                return player;
         }
 
-        return false;
+        return null;
+    }
+
+    /// <summary>Map co Player (map choi that, khong phai menu / intro).</summary>
+    public static bool SceneHasPlayer(Scene scene)
+    {
+        return FindPlayer(scene) != null;
     }
 
     /// <summary>
@@ -56,9 +151,11 @@ public static class GameProgress
     /// </summary>
     public static void StartNewGame()
     {
+        current = null;
+        pendingRestore = null;
         SaveSystem.DeleteAll();
         InventoryManager.Instance.DeleteSave();
-        QuestManager.Instance.ResetAll();
+        QuestManager.Instance.DeleteSave();
 
         var session = UnityEngine.Object.FindFirstObjectByType<GameSession>();
         if (session != null)

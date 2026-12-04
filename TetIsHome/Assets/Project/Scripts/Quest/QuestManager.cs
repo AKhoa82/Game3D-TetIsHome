@@ -2,6 +2,24 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Du lieu nhiem vu ghi ra file (chi luu id, trang thai va tien do).</summary>
+[Serializable]
+public class QuestSaveData
+{
+    public int version = 1;
+    public string trackedId;
+    public List<SavedQuest> quests = new List<SavedQuest>();
+}
+
+[Serializable]
+public class SavedQuest
+{
+    public string id;
+    public QuestState state;
+    public int currentIndex;
+    public int[] progress;
+}
+
 /// <summary>
 /// Quan ly nhiem vu: nhan, theo doi tien do, hoan thanh / that bai, trao thuong.
 /// Giu xuyen Scene (giong GameSession / InventoryManager).
@@ -9,6 +27,7 @@ using UnityEngine;
 /// Cac he thong khac bao tien do bang:
 ///   QuestManager.Instance.Report(ObjectiveType.Talk, "ba");
 /// Muc tieu Collect tu dem theo tui do, khong can bao.
+/// Tu nap tien do da luu khi game chay, tu luu moi khi co thay doi va khi thoat game.
 /// </summary>
 public class QuestManager : MonoBehaviour
 {
@@ -34,8 +53,14 @@ public class QuestManager : MonoBehaviour
         }
     }
 
+    public const string SaveKey = "quests";
+
+    [Tooltip("Tu luu khi tien do thay doi va khi thoat game")]
+    [SerializeField] private bool autoSave = true;
+
     private readonly Dictionary<string, QuestProgress> quests = new Dictionary<string, QuestProgress>();
     private InventoryManager hookedInventory;
+    private bool dirty;
 
     public event Action<QuestProgress> OnQuestStarted;
     /// <summary>Tien do mot muc tieu thay doi.</summary>
@@ -58,12 +83,29 @@ public class QuestManager : MonoBehaviour
 
         instance = this;
 
+        if (!Application.isPlaying)
+            return;
+
+        DontDestroyOnLoad(gameObject);
+
+        if (autoSave)
+        {
+            LoadFromDisk();
+            OnChanged += MarkDirty;
+        }
+    }
+
+    private void Start()
+    {
+        // Doi chieu muc tieu Collect voi tui do vua nap
         if (Application.isPlaying)
-            DontDestroyOnLoad(gameObject);
+            HandleInventoryChanged();
     }
 
     private void OnDestroy()
     {
+        OnChanged -= MarkDirty;
+
         if (hookedInventory != null)
             hookedInventory.OnChanged -= HandleInventoryChanged;
 
@@ -132,6 +174,43 @@ public class QuestManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Nhan moi quest autoStart da du dieu kien (requiredQuestId da xong).
+    /// Goi khi Player vao map choi va sau moi lan hoan thanh quest.
+    /// </summary>
+    public int StartAvailableQuests()
+    {
+        var previousTracked = Tracked;
+        QuestProgress firstStarted = null;
+        int started = 0;
+
+        foreach (var quest in QuestDatabase.AllInOrder())
+        {
+            if (!quest.autoStart || GetState(quest.id) != QuestState.NotStarted)
+                continue;
+
+            if (!string.IsNullOrEmpty(quest.requiredQuestId) && !IsCompleted(quest.requiredQuestId))
+                continue;
+
+            if (StartQuest(quest))
+            {
+                started++;
+                firstStarted ??= Get(quest.id);
+            }
+        }
+
+        // Nhan nhieu quest mot luc: van theo doi quest cu, chua co thi theo doi quest dau tien
+        if (started > 0)
+        {
+            Tracked = previousTracked != null && previousTracked.State == QuestState.Active
+                ? previousTracked
+                : firstStarted != null && firstStarted.State == QuestState.Active ? firstStarted : FirstActive();
+            OnChanged?.Invoke();
+        }
+
+        return started;
+    }
+
     public void Track(string id)
     {
         var p = Get(id);
@@ -174,7 +253,7 @@ public class QuestManager : MonoBehaviour
             if (changed)
             {
                 any = true;
-                Evaluate(p);
+                Evaluate(p, true);
             }
         }
 
@@ -205,7 +284,7 @@ public class QuestManager : MonoBehaviour
             break;
         }
 
-        Evaluate(p);
+        Evaluate(p, true);
     }
 
     private void HookInventory()
@@ -227,14 +306,17 @@ public class QuestManager : MonoBehaviour
             Evaluate(p);
     }
 
-    /// <summary>Cap nhat muc tieu Collect, chuyen sang muc tieu ke, hoan thanh neu xong het.</summary>
-    private void Evaluate(QuestProgress p)
+    /// <summary>
+    /// Cap nhat muc tieu Collect, chuyen sang muc tieu ke, hoan thanh neu xong het.
+    /// progressChanged = vua cong tien do tu ben ngoai (Report), luon bao cho UI.
+    /// </summary>
+    private void Evaluate(QuestProgress p, bool progressChanged = false)
     {
         if (p.State != QuestState.Active)
             return;
 
         var inventory = InventoryManager.Instance;
-        bool changed = false;
+        bool changed = progressChanged;
 
         // Quest lan luot co the qua nhieu muc tieu mot luc (vd: da co san vat pham)
         while (true)
@@ -319,6 +401,8 @@ public class QuestManager : MonoBehaviour
 
         if (!string.IsNullOrEmpty(quest.nextQuestId))
             StartQuest(quest.nextQuestId);
+
+        StartAvailableQuests();
     }
 
     /// <summary>Danh dau that bai (vd: noi banh bi chuot pha, het thoi gian).</summary>
@@ -338,11 +422,108 @@ public class QuestManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>Xoa toan bo tien do (vd: New Game).</summary>
+    /// <summary>Xoa toan bo tien do trong bo nho (vd: New Game).</summary>
     public void ResetAll()
     {
         quests.Clear();
         Tracked = null;
+        OnChanged?.Invoke();
+    }
+
+    // ------------------------------------------------------------------ luu / nap
+
+    private void MarkDirty()
+    {
+        dirty = true;
+    }
+
+    // Gom moi thay doi trong mot frame thanh mot lan ghi file
+    private void LateUpdate()
+    {
+        if (dirty)
+            SaveToDisk();
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (dirty)
+            SaveToDisk();
+    }
+
+    public bool SaveToDisk()
+    {
+        dirty = false;
+        return SaveSystem.Save(SaveKey, CreateSaveData());
+    }
+
+    public bool LoadFromDisk()
+    {
+        if (!SaveSystem.TryLoad(SaveKey, out QuestSaveData data))
+            return false;
+
+        LoadSaveData(data);
+        dirty = false;
+        return true;
+    }
+
+    /// <summary>Xoa tien do va file luu (dung cho New Game).</summary>
+    public void DeleteSave()
+    {
+        ResetAll();
+        SaveSystem.Delete(SaveKey);
+        dirty = false; // khong ghi lai file rong vua xoa
+    }
+
+    public QuestSaveData CreateSaveData()
+    {
+        var data = new QuestSaveData { trackedId = Tracked?.Quest.id };
+
+        foreach (var p in quests.Values)
+        {
+            data.quests.Add(new SavedQuest
+            {
+                id = p.Quest.id,
+                state = p.State,
+                currentIndex = p.CurrentIndex,
+                progress = (int[])p.progress.Clone()
+            });
+        }
+
+        return data;
+    }
+
+    /// <summary>
+    /// Thay toan bo tien do bang du lieu da luu. Khong phat banner "Nhiem vu moi".
+    /// Quest khong con trong Resources/Quests thi bo qua; so muc tieu thay doi thi giu phan khop.
+    /// </summary>
+    public void LoadSaveData(QuestSaveData data)
+    {
+        quests.Clear();
+        Tracked = null;
+
+        if (data != null && data.quests != null)
+        {
+            foreach (var saved in data.quests)
+            {
+                var quest = saved != null ? QuestDatabase.Get(saved.id) : null;
+                if (quest == null || saved.state == QuestState.NotStarted)
+                    continue;
+
+                var p = new QuestProgress(quest) { State = saved.state };
+                int count = Mathf.Min(p.ObjectiveCount, saved.progress != null ? saved.progress.Length : 0);
+                for (int i = 0; i < count; i++)
+                    p.progress[i] = Mathf.Clamp(saved.progress[i], 0, quest.objectives[i].amount);
+                p.CurrentIndex = Mathf.Clamp(saved.currentIndex, 0, p.ObjectiveCount);
+                quests[quest.id] = p;
+            }
+
+            var tracked = Get(data.trackedId);
+            Tracked = tracked != null && tracked.State == QuestState.Active ? tracked : FirstActive();
+        }
+
+        if (FirstActive() != null)
+            HookInventory();
+
         OnChanged?.Invoke();
     }
 

@@ -23,6 +23,15 @@ public static class QuestDatabase
         }
     }
 
+    /// <summary>Moi nhiem vu, sap theo QuestData.order (bang nhau thi theo id).</summary>
+    public static List<QuestData> AllInOrder()
+    {
+        EnsureLoaded();
+        var list = new List<QuestData>(quests.Values);
+        list.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : string.CompareOrdinal(a.id, b.id));
+        return list;
+    }
+
     public static QuestData Get(string id)
     {
         if (string.IsNullOrEmpty(id))
@@ -45,6 +54,13 @@ public static class QuestDatabase
 
         EnsureLoaded();
         quests[quest.id] = quest;
+    }
+
+    /// <summary>Bo quest da dang ky bang code (dung cho test).</summary>
+    public static void Unregister(string id)
+    {
+        if (quests != null && !string.IsNullOrEmpty(id))
+            quests.Remove(id);
     }
 
     private static void EnsureLoaded()
