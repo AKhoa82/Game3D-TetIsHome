@@ -16,6 +16,7 @@ public static class SaveDataMenu
         {
             InventoryManager.Instance.DeleteSave();
             QuestManager.Instance.DeleteSave();
+            VillageTrustManager.Instance.ResetToStart();
         }
 
         SaveSystem.DeleteAll();
