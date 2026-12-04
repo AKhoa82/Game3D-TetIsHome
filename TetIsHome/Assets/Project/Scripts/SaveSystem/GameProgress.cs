@@ -146,7 +146,7 @@ public static class GameProgress
     }
 
     /// <summary>
-    /// Bat dau van moi: xoa moi file luu, lam trong tui do, xoa tien do nhiem vu,
+    /// Bat dau van moi: xoa moi file luu, lam trong tui do, xoa tien do nhiem vu, Niem Tin ve diem dau,
     /// va bo GameSession cu (mau/the luc/xu se ve mac dinh khi GameSession duoc tao lai).
     /// </summary>
     public static void StartNewGame()
@@ -156,6 +156,7 @@ public static class GameProgress
         SaveSystem.DeleteAll();
         InventoryManager.Instance.DeleteSave();
         QuestManager.Instance.DeleteSave();
+        VillageTrustManager.Instance.ResetToStart();
 
         var session = UnityEngine.Object.FindFirstObjectByType<GameSession>();
         if (session != null)
