@@ -185,6 +185,32 @@ public class InventoryEditModeTests
     }
 
     [Test]
+    public void ProgressSaveKeepsPlayerPositionAndRotation()
+    {
+        try
+        {
+            var data = new ProgressSaveData
+            {
+                lastScene = "03_ResidentialArea",
+                hasPosition = true,
+                position = new Vector3(12.5f, 3f, -40.25f),
+                rotationY = 135f
+            };
+
+            Assert.That(SaveSystem.Save(TestSaveKey, data), Is.True);
+            Assert.That(SaveSystem.TryLoad(TestSaveKey, out ProgressSaveData loaded), Is.True);
+            Assert.That(loaded.lastScene, Is.EqualTo("03_ResidentialArea"));
+            Assert.That(loaded.hasPosition, Is.True);
+            Assert.That(loaded.position, Is.EqualTo(new Vector3(12.5f, 3f, -40.25f)));
+            Assert.That(loaded.rotationY, Is.EqualTo(135f));
+        }
+        finally
+        {
+            SaveSystem.Delete(TestSaveKey);
+        }
+    }
+
+    [Test]
     public void MissingSaveFileReturnsFalse()
     {
         SaveSystem.Delete(TestSaveKey);

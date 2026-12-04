@@ -49,7 +49,11 @@ public class QuestEditModeTests
         quests.ResetAll();
         inventory.Clear();
         foreach (var obj in created)
+        {
+            if (obj is QuestData quest)
+                QuestDatabase.Unregister(quest.id);
             if (obj) Object.DestroyImmediate(obj);
+        }
         created.Clear();
     }
 
@@ -156,6 +160,9 @@ public class QuestEditModeTests
             if (!string.IsNullOrEmpty(quest.nextQuestId))
                 Assert.That(ids, Does.Contain(quest.nextQuestId), quest.id + " tro toi quest khong ton tai");
 
+            if (!string.IsNullOrEmpty(quest.requiredQuestId))
+                Assert.That(ids, Does.Contain(quest.requiredQuestId), quest.id + " can quest khong ton tai");
+
             foreach (var objective in quest.objectives)
             {
                 if (objective.type == ObjectiveType.Collect)
@@ -163,6 +170,113 @@ public class QuestEditModeTests
                         Is.Not.Null, quest.id + ": thieu ItemData '" + objective.targetId + "'");
             }
         }
+    }
+
+    [Test]
+    public void ReportPartialProgressNotifiesTracker()
+    {
+        var quest = Quest("test_partial", true, Objective(ObjectiveType.Talk, "tre_em", 3));
+        quests.StartQuest(quest);
+        int changes = 0;
+        quests.OnChanged += () => changes++;
+
+        quests.Report(ObjectiveType.Talk, "tre_em");
+
+        Assert.That(quests.Get("test_partial").GetProgress(0), Is.EqualTo(1));
+        Assert.That(changes, Is.GreaterThan(0), "Tien do 1/3 phai bao cho Quest Tracker");
+    }
+
+    [Test]
+    public void SaveDataRoundTripKeepsStateProgressAndTracked()
+    {
+        var a = Quest("test_save_a", true, Objective(ObjectiveType.Talk, "ba"), Objective(ObjectiveType.Talk, "tre_em", 3));
+        var b = Quest("test_save_b", true, Objective(ObjectiveType.Talk, "ong_do"));
+        quests.StartQuest(a);
+        quests.Report(ObjectiveType.Talk, "ba");
+        quests.Report(ObjectiveType.Talk, "tre_em", 2);
+        quests.StartQuest(b);
+        quests.Report(ObjectiveType.Talk, "ong_do");
+        quests.Track("test_save_a");
+
+        var data = quests.CreateSaveData();
+        quests.ResetAll();
+        quests.LoadSaveData(data);
+
+        var loaded = quests.Get("test_save_a");
+        Assert.That(loaded.State, Is.EqualTo(QuestState.Active));
+        Assert.That(loaded.CurrentIndex, Is.EqualTo(1));
+        Assert.That(loaded.GetProgress(1), Is.EqualTo(2));
+        Assert.That(quests.IsCompleted("test_save_b"), Is.True);
+        Assert.That(quests.Tracked, Is.SameAs(loaded));
+    }
+
+    [Test]
+    public void LoadSkipsUnknownQuestsAndClampsProgress()
+    {
+        Quest("test_clamp", false, Objective(ObjectiveType.Defeat, "chuot", 3));
+        var data = new QuestSaveData { trackedId = "khong_ton_tai" };
+        data.quests.Add(new SavedQuest { id = "khong_ton_tai", state = QuestState.Active, progress = new int[1] });
+        data.quests.Add(new SavedQuest { id = "test_clamp", state = QuestState.Active, progress = new[] { 99, 5 } });
+
+        UnityEngine.TestTools.LogAssert.Expect(LogType.Warning,
+            new System.Text.RegularExpressions.Regex("khong_ton_tai"));
+        quests.LoadSaveData(data);
+
+        Assert.That(quests.Get("khong_ton_tai"), Is.Null);
+        Assert.That(quests.Get("test_clamp").GetProgress(0), Is.EqualTo(3));
+        Assert.That(quests.Tracked.Quest.id, Is.EqualTo("test_clamp"));
+    }
+
+    [Test]
+    public void AutoStartQuestsWaitForRequiredQuest()
+    {
+        var first = Quest("test_auto_first", true, Objective(ObjectiveType.Reach, "test_map"));
+        first.autoStart = true;
+        var second = Quest("test_auto_second", true, Objective(ObjectiveType.Talk, "ba"));
+        second.autoStart = true;
+        second.requiredQuestId = first.id;
+        var manual = Quest("test_manual", true, Objective(ObjectiveType.Talk, "ba"));
+
+        quests.StartAvailableQuests();
+        Assert.That(quests.IsActive("test_auto_first"), Is.True);
+        Assert.That(quests.GetState("test_auto_second"), Is.EqualTo(QuestState.NotStarted));
+        Assert.That(quests.GetState("test_manual"), Is.EqualTo(QuestState.NotStarted));
+
+        quests.Report(ObjectiveType.Reach, "test_map");
+        Assert.That(quests.IsCompleted("test_auto_first"), Is.True);
+        Assert.That(quests.IsActive("test_auto_second"), Is.True, "Xong quest truoc thi tu nhan quest sau");
+    }
+
+    [Test]
+    public void RealQuestsArePlayableWithoutMarketMap()
+    {
+        // Moi quest tu nhan chi dung muc tieu lam duoc voi noi dung hien co (nhat do, vao map, duoi chuot)
+        foreach (var quest in Resources.LoadAll<QuestData>(QuestDatabase.ResourcesFolder))
+        {
+            if (!quest.autoStart)
+                continue;
+
+            foreach (var objective in quest.objectives)
+            {
+                Assert.That(objective.type == ObjectiveType.Collect || objective.type == ObjectiveType.Reach ||
+                            (objective.type == ObjectiveType.Defeat && objective.targetId == QuestWorldEvents.RatTargetId),
+                    Is.True, quest.id + ": muc tieu '" + objective.targetId + "' chua lam duoc trong map hien tai");
+            }
+        }
+    }
+
+    [Test]
+    public void RealQuestsFollowPlayOrder()
+    {
+        var expected = new[] { "ve_nha_ba", "don_mai_nha", "noi_banh", "li_xi", "hai_loc", "den_long", "duoi_chuot" };
+        var actual = new List<string>();
+        foreach (var quest in QuestDatabase.AllInOrder())
+        {
+            if (quest.autoStart)
+                actual.Add(quest.id);
+        }
+
+        Assert.That(actual, Is.EqualTo(expected));
     }
 
     private static string FindItemAsset(string id)

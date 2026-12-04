@@ -1,13 +1,18 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Quest Tracker goc tren phai (quest dang theo doi + cac muc tieu, tien do 2/5)
-/// va bang thong bao giua man hinh: "Nhiem vu moi" / "Hoan thanh" / "That bai".
-/// Tu tao khi game chay, khong can dat vao Scene. Phong cach giong GuideHUD.
+/// Icon bao li xi do goc tren phai man hinh choi (kem so viec con lai).
+/// Bam vao icon hoac nhan [M] de tha xuong danh sach nhiem vu ngay duoi icon (khong dung game).
+/// Kem bang thong bao giua man hinh: "Nhiem vu moi" / "Hoan thanh" / "That bai"
+/// (nhan nhieu nhiem vu mot luc thi gop lai mot bang).
+/// Tu tao khi game chay, khong can dat vao Scene.
 /// </summary>
 public class QuestTrackerUI : MonoBehaviour
 {
@@ -19,20 +24,41 @@ public class QuestTrackerUI : MonoBehaviour
     [Header("Thoi gian")]
     [SerializeField] private float fadeSeconds = 0.25f;
     [SerializeField] private float bannerSeconds = 2.8f;
+    [SerializeField] private float dropdownSeconds = 0.15f;
 
     private static readonly Color Gold = new Color(1f, 0.85f, 0.42f, 1f);
-    private static readonly Color PanelColor = new Color(0.05f, 0.03f, 0.02f, 0.55f);
+    private static readonly Color Cream = new Color(1f, 0.95f, 0.84f, 1f);
+    private static readonly Color LiXiRed = new Color(0.86f, 0.12f, 0.08f, 1f);
+    private static readonly Color SealFlowerColor = new Color(0.85f, 0.25f, 0.1f, 1f);
+    private static readonly Color DropdownBack = new Color(0.10f, 0.03f, 0.02f, 0.93f);
+    private static readonly Color BadgeColor = new Color(1f, 0.85f, 0.42f, 1f);
+    private static readonly Color BadgeText = new Color(0.55f, 0.05f, 0.03f, 1f);
     private static readonly Color MutedText = new Color(1f, 1f, 1f, 0.7f);
+    private static readonly Color BannerBack = new Color(0.05f, 0.03f, 0.02f, 0.5f);
+    private static readonly Color BannerOutline = new Color(1f, 0.85f, 0.42f, 0.35f);
     private const string DoneColor = "#9FF28C";
     private const string FailColor = "#FF8C73";
-    private const int MaxLines = 8;
 
-    private CanvasGroup trackerGroup;
-    private RectTransform trackerRect;
-    private Text trackerHeader;
-    private Text trackerTitle;
-    private readonly List<Text> objectiveLines = new List<Text>();
+    private const float IconSize = 84f;
+    private const float ScreenMargin = 36f;
 
+    // Icon
+    private CanvasGroup iconGroup;
+    private RectTransform iconRect;
+    private GameObject badge;
+    private Text badgeText;
+    private bool iconHovered;
+    private float iconPulse;
+
+    // Danh sach tha xuong
+    private CanvasGroup dropdownGroup;
+    private RectTransform dropdownRect;
+    private Text dropdownHeader;
+    private Text dropdownBody;
+    private bool dropdownOpen;
+    private float dropdownProgress;
+
+    // Bang thong bao
     private CanvasGroup bannerGroup;
     private Text bannerHeader;
     private Text bannerTitle;
@@ -40,9 +66,12 @@ public class QuestTrackerUI : MonoBehaviour
     private readonly Queue<(string header, string title, string detail)> bannerQueue =
         new Queue<(string, string, string)>();
     private Coroutine bannerRoutine;
+    private readonly List<QuestProgress> startedThisFrame = new List<QuestProgress>();
 
-    private float trackerAlphaTarget;
+    private bool inGameplayScene;
     private QuestManager quests;
+
+    public bool IsDropdownOpen => dropdownOpen;
 
     // ------------------------------------------------------------------ khoi tao
 
@@ -70,6 +99,8 @@ public class QuestTrackerUI : MonoBehaviour
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         BuildUI();
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
     }
 
     private void Start()
@@ -88,6 +119,8 @@ public class QuestTrackerUI : MonoBehaviour
         if (Instance != this)
             return;
 
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+
         if (quests != null)
         {
             quests.OnChanged -= Refresh;
@@ -100,50 +133,200 @@ public class QuestTrackerUI : MonoBehaviour
         Instance = null;
     }
 
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single)
+            return;
+
+        // Chi hien icon o map choi (co Player), an o man hinh tieu de / intro
+        inGameplayScene = GameProgress.SceneHasPlayer(scene);
+        SetDropdown(false, true);
+
+        if (inGameplayScene)
+            EnsureEventSystem();
+    }
+
+    private static void EnsureEventSystem()
+    {
+        if (EventSystem.current != null || FindFirstObjectByType<EventSystem>() != null)
+            return;
+
+        var esGO = new GameObject("EventSystem");
+        esGO.AddComponent<EventSystem>();
+        esGO.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
+    }
+
+    // ------------------------------------------------------------------ cap nhat moi frame
+
     private void Update()
     {
+        // An icon khi dang mo tui do / cai dat
+        bool visible = inGameplayScene && !UIState.IsMenuOpen;
         float step = fadeSeconds <= 0f ? 1f : Time.unscaledDeltaTime / fadeSeconds;
-        trackerGroup.alpha = Mathf.MoveTowards(trackerGroup.alpha, trackerAlphaTarget, step);
+        iconGroup.alpha = Mathf.MoveTowards(iconGroup.alpha, visible ? 1f : 0f, step);
+        iconGroup.blocksRaycasts = visible;
+        iconGroup.interactable = visible;
+
+        if (!visible && dropdownOpen)
+            SetDropdown(false);
+
+        Keyboard keyboard = Keyboard.current;
+        if (visible && keyboard != null)
+        {
+            if (keyboard.mKey.wasPressedThisFrame)
+                SetDropdown(!dropdownOpen);
+            else if (dropdownOpen && keyboard.escapeKey.wasPressedThisFrame)
+                SetDropdown(false);
+        }
+
+        AnimateIcon();
+        AnimateDropdown();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // F10 (chi khi test): chua co quest thi nhan quest dau chuoi, co roi thi xong muc tieu hien tai
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.f10Key.wasPressedThisFrame)
-            DebugAdvance();
+        // F10 (chi khi test): xong ngay muc tieu dang lam cua nhiem vu dang theo doi
+        if (keyboard != null && keyboard.f10Key.wasPressedThisFrame && quests != null && quests.Tracked != null)
+            quests.ForceCompleteCurrentObjective(quests.Tracked.Quest.id);
 #endif
     }
 
-    // ------------------------------------------------------------------ quest tracker
+    private void LateUpdate()
+    {
+        // Gop cac nhiem vu nhan cung luc thanh mot bang thong bao
+        if (startedThisFrame.Count == 0)
+            return;
+
+        if (startedThisFrame.Count == 1)
+        {
+            var quest = startedThisFrame[0].Quest;
+            ShowBanner("NHIỆM VỤ MỚI", quest.Title, quest.description);
+        }
+        else
+        {
+            ShowBanner("NHIỆM VỤ MỚI", startedThisFrame.Count + " việc cần làm mới",
+                "Bấm vào biểu tượng nhiệm vụ hoặc nhấn <color=" + GuideHUD.KeyColor + ">[M]</color> để xem");
+        }
+
+        startedThisFrame.Clear();
+    }
+
+    private void AnimateIcon()
+    {
+        iconPulse = Mathf.Max(0f, iconPulse - Time.unscaledDeltaTime * 2.2f);
+        float pulse = Mathf.Sin(iconPulse * Mathf.PI) * 0.12f;
+        float hover = iconHovered || dropdownOpen ? 0.06f : 0f;
+        float scale = 1f + hover + pulse;
+        iconRect.localScale = Vector3.Lerp(iconRect.localScale, new Vector3(scale, scale, 1f),
+            1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+    }
+
+    private void AnimateDropdown()
+    {
+        float target = dropdownOpen ? 1f : 0f;
+        float step = dropdownSeconds <= 0f ? 1f : Time.unscaledDeltaTime / dropdownSeconds;
+        dropdownProgress = Mathf.MoveTowards(dropdownProgress, target, step);
+
+        float eased = Mathf.SmoothStep(0f, 1f, dropdownProgress);
+        dropdownGroup.alpha = eased;
+        dropdownRect.localScale = new Vector3(1f, Mathf.Lerp(0.85f, 1f, eased), 1f);
+        dropdownGroup.blocksRaycasts = dropdownOpen;
+    }
+
+    // ------------------------------------------------------------------ mo / dong danh sach
+
+    public void ToggleDropdown()
+    {
+        SetDropdown(!dropdownOpen);
+    }
+
+    private void SetDropdown(bool open, bool instant = false)
+    {
+        dropdownOpen = open && inGameplayScene;
+
+        if (dropdownOpen)
+            Refresh();
+
+        if (instant)
+        {
+            dropdownProgress = dropdownOpen ? 1f : 0f;
+            if (dropdownGroup != null)
+                AnimateDropdown();
+        }
+    }
+
+    // ------------------------------------------------------------------ noi dung
 
     private void Refresh()
     {
-        var p = quests != null ? quests.Tracked : null;
-        trackerAlphaTarget = p != null ? 1f : 0f;
+        var active = quests != null ? quests.GetQuests(QuestState.Active) : new List<QuestProgress>();
+        badge.SetActive(active.Count > 0);
+        badgeText.text = active.Count > 9 ? "9+" : active.Count.ToString();
 
-        if (p == null)
-            return;
-
-        var quest = p.Quest;
-        trackerHeader.text = string.IsNullOrEmpty(quest.giverName)
-            ? "NHIỆM VỤ"
-            : "NHIỆM VỤ  ·  " + quest.giverName.ToUpper();
-        trackerTitle.text = quest.Title;
-
-        int line = 0;
-        for (int i = 0; i < p.ObjectiveCount && line < MaxLines; i++)
+        // Danh sach theo thu tu choi (QuestData.order): viec da xong, dang lam va chua toi luot.
+        // Nhiem vu khong tu nhan va chua nhan (vd cho map Cho Tet) thi khong hien.
+        var entries = new List<QuestData>();
+        foreach (var quest in QuestDatabase.AllInOrder())
         {
-            if (!p.IsObjectiveVisible(i))
-                continue;
-
-            objectiveLines[line].text = FormatObjective(p, i);
-            objectiveLines[line].gameObject.SetActive(true);
-            line++;
+            var state = quests != null ? quests.GetState(quest.id) : QuestState.NotStarted;
+            if (state != QuestState.NotStarted || quest.autoStart)
+                entries.Add(quest);
         }
 
-        for (; line < MaxLines; line++)
-            objectiveLines[line].gameObject.SetActive(false);
+        int done = 0;
+        foreach (var quest in entries)
+        {
+            if (quests != null && quests.IsCompleted(quest.id))
+                done++;
+        }
 
-        LayoutRebuilder.ForceRebuildLayoutImmediate(trackerRect);
+        dropdownHeader.text = "VIỆC CẦN LÀM  <color=#FFFFFFAA>(" + done + "/" + entries.Count + ")</color>";
+
+        var lines = new List<string>();
+        if (entries.Count == 0)
+            lines.Add("<color=#FFFFFFAA>Chưa có việc nào cần làm.</color>");
+
+        for (int n = 0; n < entries.Count; n++)
+        {
+            var quest = entries[n];
+            var p = quests != null ? quests.Get(quest.id) : null;
+            string number = (n + 1) + ".  ";
+
+            if (n > 0)
+                lines.Add("<size=8> </size>");
+
+            if (p == null)
+            {
+                // Chua toi luot: chu mo
+                lines.Add("<color=#FFFFFF66>" + number + quest.Title + "  <size=18>(chưa mở)</size></color>");
+                continue;
+            }
+
+            if (p.State == QuestState.Completed)
+            {
+                lines.Add("<color=" + DoneColor + ">" + number + quest.Title + "  <size=18>(xong)</size></color>");
+                continue;
+            }
+
+            if (p.State == QuestState.Failed)
+            {
+                lines.Add("<color=" + FailColor + ">" + number + quest.Title + "  <size=18>(thất bại)</size></color>");
+                continue;
+            }
+
+            // Dang lam: ten vang + tung muc tieu
+            lines.Add("<color=" + GuideHUD.KeyColor + "><b>" + number + quest.Title + "</b></color>" +
+                      (string.IsNullOrEmpty(quest.giverName)
+                          ? ""
+                          : "  <size=18><color=#FFFFFF99>· " + quest.giverName + "</color></size>"));
+
+            for (int i = 0; i < p.ObjectiveCount; i++)
+            {
+                if (p.IsObjectiveVisible(i))
+                    lines.Add(FormatObjective(p, i));
+            }
+        }
+
+        dropdownBody.text = string.Join("\n", lines);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(dropdownRect);
     }
 
     private static string FormatObjective(QuestProgress p, int index)
@@ -155,40 +338,26 @@ public class QuestTrackerUI : MonoBehaviour
             text += "  " + p.GetProgress(index) + "/" + objective.amount;
 
         return p.IsObjectiveDone(index)
-            ? "<color=" + DoneColor + ">•  " + text + "</color>"
-            : "<color=" + GuideHUD.KeyColor + ">•</color>  " + text;
-    }
-
-    private IEnumerator Pulse()
-    {
-        float t = 0f;
-
-        while (t < 0.45f)
-        {
-            t += Time.unscaledDeltaTime;
-            float s = 1f + Mathf.Sin(Mathf.Clamp01(t / 0.45f) * Mathf.PI) * 0.05f;
-            trackerRect.localScale = new Vector3(s, s, 1f);
-            yield return null;
-        }
-
-        trackerRect.localScale = Vector3.one;
+            ? "<color=" + DoneColor + ">   •  " + text + "</color>"
+            : "   <color=" + GuideHUD.KeyColor + ">•</color>  " + text;
     }
 
     // ------------------------------------------------------------------ su kien quest
 
     private void HandleStarted(QuestProgress p)
     {
-        ShowBanner("NHIỆM VỤ MỚI", p.Quest.Title, p.Quest.description);
+        startedThisFrame.Add(p);
+        iconPulse = 1f;
     }
 
     private void HandleUpdated(QuestProgress p)
     {
-        if (p == quests.Tracked && isActiveAndEnabled)
-            StartCoroutine(Pulse());
+        iconPulse = 1f;
     }
 
     private void HandleCompleted(QuestProgress p)
     {
+        iconPulse = 1f;
         ShowBanner("<color=" + DoneColor + ">HOÀN THÀNH</color>", p.Quest.Title, RewardText(p.Quest));
     }
 
@@ -254,43 +423,11 @@ public class QuestTrackerUI : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ test
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-    private void DebugAdvance()
-    {
-        var manager = QuestManager.Instance;
-
-        if (manager.Tracked != null)
-        {
-            manager.ForceCompleteCurrentObjective(manager.Tracked.Quest.id);
-            return;
-        }
-
-        // Quest dau chuoi = quest chua lam va khong la nextQuestId cua quest nao
-        var nextIds = new HashSet<string>();
-        foreach (var quest in QuestDatabase.All)
-        {
-            if (!string.IsNullOrEmpty(quest.nextQuestId))
-                nextIds.Add(quest.nextQuestId);
-        }
-
-        foreach (var quest in QuestDatabase.All)
-        {
-            if (!nextIds.Contains(quest.id) && manager.GetState(quest.id) == QuestState.NotStarted)
-            {
-                manager.StartQuest(quest);
-                return;
-            }
-        }
-    }
-#endif
-
     // ------------------------------------------------------------------ dung UI
 
     private void BuildUI()
     {
-        var canvasGO = new GameObject("QuestTrackerUI_Canvas", typeof(Canvas), typeof(CanvasScaler));
+        var canvasGO = new GameObject("QuestTrackerUI_Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasGO.transform.SetParent(transform, false);
 
         var canvas = canvasGO.GetComponent<Canvas>();
@@ -302,53 +439,125 @@ public class QuestTrackerUI : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        BuildTracker(canvasGO.transform);
+        BuildDropdown(canvasGO.transform);
+        BuildIcon(canvasGO.transform);
         BuildBanner(canvasGO.transform);
     }
 
-    private void BuildTracker(Transform root)
+    private void BuildIcon(Transform root)
     {
-        var panel = CreateImage("QuestTracker", root, null, PanelColor);
-        trackerRect = panel.rectTransform;
-        trackerRect.anchorMin = trackerRect.anchorMax = new Vector2(1f, 1f);
-        trackerRect.pivot = new Vector2(1f, 1f);
-        trackerRect.anchoredPosition = new Vector2(-32f, -32f);
-        trackerRect.sizeDelta = new Vector2(500f, 0f);
+        var holder = new GameObject("QuestIcon", typeof(RectTransform));
+        holder.transform.SetParent(root, false);
+        var holderRect = (RectTransform)holder.transform;
+        Place(holderRect, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-ScreenMargin, -ScreenMargin),
+            new Vector2(IconSize, IconSize + 26f));
+        iconGroup = holder.AddComponent<CanvasGroup>();
+        iconGroup.alpha = 0f;
 
-        trackerGroup = panel.gameObject.AddComponent<CanvasGroup>();
-        trackerGroup.alpha = 0f;
-        trackerGroup.blocksRaycasts = false;
-        trackerGroup.interactable = false;
+        // Bao li xi do: than do, vien + nap gap + con dau vang, hoa mai o giua con dau
+        var back = CreateImage("Button", holder.transform, TetUIIcons.LiXiBody, LiXiRed);
+        back.raycastTarget = true;
+        iconRect = back.rectTransform;
+        Place(iconRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -IconSize * 0.5f),
+            new Vector2(IconSize, IconSize));
 
-        var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(22, 22, 14, 18);
-        layout.spacing = 6f;
+        var trim = CreateImage("Trim", iconRect, TetUIIcons.LiXiTrim, Gold);
+        Stretch(trim.rectTransform);
+
+        var seal = CreateImage("SealFlower", iconRect, TetUISprites.MaiFlower, SealFlowerColor);
+        Place(seal.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            TetUIIcons.LiXiSealCenter * (IconSize * 0.5f), new Vector2(IconSize * 0.3f, IconSize * 0.3f));
+
+        // So viec con lai (goc tren phai cua bao li xi)
+        var badgeImage = CreateImage("Badge", iconRect, TetUIIcons.Dot, BadgeColor);
+        Place(badgeImage.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-12f, -6f), new Vector2(32f, 32f));
+        var badgeRing = CreateImage("Ring", badgeImage.rectTransform, TetUISprites.Ring, BadgeText);
+        Stretch(badgeRing.rectTransform);
+        badgeText = CreateText("Count", badgeImage.rectTransform, 19, BadgeText, TextAnchor.MiddleCenter);
+        badgeText.fontStyle = FontStyle.Bold;
+        Stretch(badgeText.rectTransform);
+        badge = badgeImage.gameObject;
+
+        // Goi y phim ben duoi icon
+        var key = CreateText("KeyHint", holder.transform, 18, Gold, TextAnchor.MiddleCenter);
+        key.fontStyle = FontStyle.Bold;
+        key.text = "[M]";
+        Place(key.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(IconSize, 24f));
+
+        var button = back.gameObject.AddComponent<Button>();
+        button.targetGraphic = back;
+        var colors = button.colors;
+        colors.normalColor = new Color(0.92f, 0.92f, 0.92f, 1f);
+        colors.highlightedColor = Color.white;
+        colors.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1f);
+        colors.selectedColor = colors.normalColor;
+        button.colors = colors;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        button.onClick.AddListener(ToggleDropdown);
+
+        var hover = back.gameObject.AddComponent<HoverNotifier>();
+        hover.Changed = over => iconHovered = over;
+    }
+
+    private void BuildDropdown(Transform root)
+    {
+        var back = CreateImage("QuestDropdown", root, TetUIIcons.RoundRect, DropdownBack);
+        back.type = Image.Type.Sliced;
+        back.raycastTarget = true;
+        dropdownRect = back.rectTransform;
+        dropdownRect.anchorMin = dropdownRect.anchorMax = new Vector2(1f, 1f);
+        dropdownRect.pivot = new Vector2(1f, 1f);
+        dropdownRect.anchoredPosition = new Vector2(-ScreenMargin + 6f, -ScreenMargin - IconSize - 40f);
+        dropdownRect.sizeDelta = new Vector2(500f, 0f);
+
+        dropdownGroup = back.gameObject.AddComponent<CanvasGroup>();
+        dropdownGroup.alpha = 0f;
+        dropdownGroup.blocksRaycasts = false;
+
+        var outline = CreateImage("Outline", dropdownRect, TetUIIcons.RoundRectOutline, Gold);
+        outline.type = Image.Type.Sliced;
+        Stretch(outline.rectTransform);
+        outline.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+
+        // Mui nhon chi len icon
+        var notch = CreateImage("Notch", dropdownRect, TetUIIcons.CaretDown, Gold);
+        // Tam giac lat nguoc, nho len tren mep bang, thang hang voi tam icon
+        Place(notch.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+            new Vector2(-IconSize * 0.5f - 6f, 8f), new Vector2(28f, 20f));
+        notch.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
+        notch.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+
+        var layout = back.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(26, 26, 18, 22);
+        layout.spacing = 10f;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = false;
+        back.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        var fitter = panel.gameObject.AddComponent<ContentSizeFitter>();
-        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        dropdownHeader = CreateText("Header", dropdownRect, 24, Gold, TextAnchor.UpperLeft);
+        dropdownHeader.fontStyle = FontStyle.Bold;
 
-        trackerHeader = CreateText("Header", panel.transform, 20, Gold, TextAnchor.UpperLeft);
-        trackerHeader.fontStyle = FontStyle.Bold;
+        var closeHint = CreateText("CloseHint", dropdownHeader.rectTransform, 18, MutedText, TextAnchor.MiddleRight);
+        closeHint.text = "<color=" + GuideHUD.KeyColor + ">[M]</color> Đóng";
+        Stretch(closeHint.rectTransform);
 
-        trackerTitle = CreateText("Title", panel.transform, 28, Color.white, TextAnchor.UpperLeft);
-        trackerTitle.fontStyle = FontStyle.Bold;
+        var line = CreateImage("Separator", dropdownRect, null, new Color(Gold.r, Gold.g, Gold.b, 0.4f));
+        line.gameObject.AddComponent<LayoutElement>().preferredHeight = 2f;
 
-        for (int i = 0; i < MaxLines; i++)
-        {
-            var line = CreateText("Objective_" + i, panel.transform, 23, Color.white, TextAnchor.UpperLeft);
-            line.gameObject.SetActive(false);
-            objectiveLines.Add(line);
-        }
+        dropdownBody = CreateText("Body", dropdownRect, 23, Cream, TextAnchor.UpperLeft);
+        dropdownBody.lineSpacing = 1.1f;
     }
 
     private void BuildBanner(Transform root)
     {
-        var plaque = CreateImage("QuestBanner", root, TetUISprites.Plaque, Color.white);
+        // Nen toi trong suot nhe + vien vang mo (khong dung bang son mai do cho do noi)
+        var plaque = CreateImage("QuestBanner", root, TetUIIcons.RoundRect, BannerBack);
         plaque.type = Image.Type.Sliced;
+        var outline = CreateImage("Outline", plaque.transform, TetUIIcons.RoundRectOutline, BannerOutline);
+        outline.type = Image.Type.Sliced;
+        Stretch(outline.rectTransform);
         var rect = plaque.rectTransform;
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
@@ -372,6 +581,8 @@ public class QuestTrackerUI : MonoBehaviour
         PlaceRow(bannerDetail.rectTransform, -98f, 32f);
     }
 
+    // ------------------------------------------------------------------ helper
+
     private static void PlaceRow(RectTransform rect, float top, float height)
     {
         rect.anchorMin = new Vector2(0f, 1f);
@@ -379,6 +590,23 @@ public class QuestTrackerUI : MonoBehaviour
         rect.pivot = new Vector2(0.5f, 1f);
         rect.offsetMin = new Vector2(48f, top - height);
         rect.offsetMax = new Vector2(-48f, top);
+    }
+
+    private static void Place(RectTransform rect, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+    {
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = pivot;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
     }
 
     private static Image CreateImage(string name, Transform parent, Sprite sprite, Color color)

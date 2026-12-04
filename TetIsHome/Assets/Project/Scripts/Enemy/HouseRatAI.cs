@@ -43,6 +43,19 @@ public class HouseRatAI : EnemyBase
     public event Action Captured;
     public event Action IngredientsDamaged;
 
+    /// <summary>Mot con chuot bi duoi di (chet, bo chay ra hang rao hoac bi bat). Moi con chi bao mot lan.</summary>
+    public static event Action<HouseRatAI> AnyDrivenAway;
+    private bool drivenAwayReported;
+
+    private void ReportDrivenAway()
+    {
+        if (drivenAwayReported)
+            return;
+
+        drivenAwayReported = true;
+        AnyDrivenAway?.Invoke(this);
+    }
+
     public RatState State { get; private set; }
 
     public void ConfigurePatrol(Transform[] points, int startingPoint)
@@ -187,6 +200,7 @@ public class HouseRatAI : EnemyBase
         {
             capturedEventSent = true;
             Captured?.Invoke();
+            ReportDrivenAway();
         }
     }
 
@@ -422,6 +436,7 @@ public class HouseRatAI : EnemyBase
 
         StopSafely();
         Debug.Log($"[HouseRatAI] {name} hết máu và chết tại {transform.position}.", this);
+        ReportDrivenAway();
         Destroy(gameObject);
     }
 
@@ -433,6 +448,7 @@ public class HouseRatAI : EnemyBase
             {
                 scaredEventSent = true;
                 ScaredOff?.Invoke();
+                ReportDrivenAway();
             }
             Debug.Log($"[HouseRatAI] {name} chạy tới hàng rào tại {transform.position} và biến mất.", this);
             Destroy(gameObject);

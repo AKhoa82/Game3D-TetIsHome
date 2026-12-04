@@ -10,7 +10,7 @@ using UnityEngine.Video;
 /// <summary>
 /// Phat video intro. Khi intro chay xong hoac nguoi choi giu phim bo qua,
 /// chuyen sang man hinh tieu de: nen la doan logo cuoi intro chay lap (anh dong)
-/// cung cac nut Choi tiep (khi co du lieu luu) / Choi moi / Xem lai intro / Thoat.
+/// cung cac nut Choi tiep (khi co du lieu luu) / Choi moi / Xem lai intro / Cai dat / Thoat.
 /// Choi moi khi da co du lieu luu se hoi lai truoc khi xoa.
 /// </summary>
 [RequireComponent(typeof(VideoPlayer))]
@@ -46,6 +46,7 @@ public class IntroCutscenePlayer : MonoBehaviour
     [SerializeField] private string continueLabel = "Chơi tiếp";
     [SerializeField] private string newGameLabel = "Chơi mới";
     [SerializeField] private string replayLabel = "Xem lại intro";
+    [SerializeField] private string settingsLabel = "Cài đặt";
     [SerializeField] private string quitLabel = "Thoát";
 
     [Header("Hoi lai khi Choi moi ma da co du lieu luu")]
@@ -80,6 +81,10 @@ public class IntroCutscenePlayer : MonoBehaviour
     private Button confirmCancelButton;
     private bool confirmOpen;
 
+    private Font menuFont;
+    private Button settingsButton;
+    private bool settingsOpen;
+
     private State state = State.Intro;
     private float holdTimer;
     private float introVolume = 1f;
@@ -99,6 +104,7 @@ public class IntroCutscenePlayer : MonoBehaviour
         introAudio.playOnAwake = false;
         introAudio.spatialBlend = 0f;
         introVolume = introAudio.volume;
+        introAudio.volume = introVolume * MusicScale;
 
         introTexture = CreateVideoTexture(introClip, "IntroVideoTexture");
         SetupPlayer(introPlayer, introClip, introTexture, false);
@@ -124,12 +130,30 @@ public class IntroCutscenePlayer : MonoBehaviour
         musicSource.spatialBlend = 0f;
         musicSource.clip = titleMusic;
 
+        // Am luong video intro va nhac menu do script nay tu chinh theo thanh "Nhac nen" trong Cai dat
+        introAudio.gameObject.AddComponent<AudioChannelTag>().Configure(AudioChannel.Music, true);
+        loopGO.AddComponent<AudioChannelTag>().Configure(AudioChannel.Music, true);
+        GameSettings.AudioChanged += OnAudioSettingsChanged;
+
         EnsureEventSystem();
         BuildUI();
     }
 
+    private static float MusicScale => GameSettings.GetVolume(AudioChannel.Music);
+
+    // Keo thanh "Nhac nen" trong Cai dat thi nghe thay ngay
+    private void OnAudioSettingsChanged()
+    {
+        if (state == State.Intro)
+            introAudio.volume = introVolume * MusicScale;
+        else if (state == State.Title && musicSource.isPlaying)
+            musicSource.volume = titleMusicVolume * MusicScale;
+    }
+
     private void OnDestroy()
     {
+        GameSettings.AudioChanged -= OnAudioSettingsChanged;
+
         if (introPlayer != null)
         {
             introPlayer.loopPointReached -= OnIntroFinished;
@@ -335,7 +359,7 @@ public class IntroCutscenePlayer : MonoBehaviour
                 loopImage.color = new Color(1f, 1f, 1f, k);
 
             introAudio.volume = Mathf.Lerp(startIntroVolume, 0f, k);
-            musicSource.volume = titleMusicVolume * k;
+            musicSource.volume = titleMusicVolume * MusicScale * k;
             yield return null;
         }
 
@@ -381,20 +405,21 @@ public class IntroCutscenePlayer : MonoBehaviour
             EventSystem.current.SetSelectedGameObject(playButton.gameObject);
     }
 
-    // Choi tiep: vao lai map choi gan nhat (tui do da tu nap tu file luu)
+    // Choi tiep: vao lai map va vi tri luc dung choi (tui do, nhiem vu da tu nap tu file luu)
     private void OnContinueClicked()
     {
-        if (state != State.Title || confirmOpen)
+        if (state != State.Title || confirmOpen || settingsOpen)
             return;
 
-        string lastScene = GameProgress.LastScene;
+        // Nap lai dung map va vi tri luc dung choi
+        string lastScene = GameProgress.PrepareContinue();
         bool canLoadLast = !string.IsNullOrEmpty(lastScene) && Application.CanStreamedLevelBeLoaded(lastScene);
         StartLoading(canLoadLast ? lastScene : nextSceneName, canLoadLast ? "" : nextSpawnId);
     }
 
     private void OnNewGameClicked()
     {
-        if (state != State.Title || confirmOpen)
+        if (state != State.Title || confirmOpen || settingsOpen)
             return;
 
         if (hasSave)
@@ -472,6 +497,27 @@ public class IntroCutscenePlayer : MonoBehaviour
         StartCoroutine(ReplayIntroRoutine());
     }
 
+    private void OnSettingsClicked()
+    {
+        if (state != State.Title || confirmOpen || settingsOpen)
+            return;
+
+        settingsOpen = true;
+        menuGroup.interactable = false;
+        SettingsUI.Open(menuFont, OnSettingsClosed);
+    }
+
+    private void OnSettingsClosed()
+    {
+        settingsOpen = false;
+
+        if (state != State.Title)
+            return;
+
+        menuGroup.interactable = true;
+        EventSystem.current?.SetSelectedGameObject(settingsButton.gameObject);
+    }
+
     private void OnQuitClicked()
     {
         if (state != State.Title)
@@ -499,7 +545,7 @@ public class IntroCutscenePlayer : MonoBehaviour
         loopImage.color = new Color(1f, 1f, 1f, 0f);
         musicSource.Stop();
 
-        introAudio.volume = introVolume;
+        introAudio.volume = introVolume * MusicScale;
         introPlayer.time = 0;
         introPlayer.Prepare();
         while (!introPlayer.isPrepared)
@@ -582,6 +628,7 @@ public class IntroCutscenePlayer : MonoBehaviour
         Font font = buttonFont != null
             ? buttonFont
             : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        menuFont = font;
 
         // Nen den phia sau (vien den neu man hinh khac ti le 16:9)
         var bg = CreateImage("Background", canvasGO.transform, Color.black);
@@ -668,8 +715,14 @@ public class IntroCutscenePlayer : MonoBehaviour
         columnHeight += newGameHeight;
 
         buttons.Add(TitleMenuButton.Create(column.transform, replayLabel, font, 34, 76f, OnReplayClicked));
+
+        var settings = TitleMenuButton.Create(column.transform, settingsLabel, font, 34, 76f, OnSettingsClicked);
+        settings.SetIcon(TetUIIcons.Gear, 34f);
+        settingsButton = settings.Button;
+        buttons.Add(settings);
+
         buttons.Add(TitleMenuButton.Create(column.transform, quitLabel, font, 34, 76f, OnQuitClicked));
-        columnHeight += 76f * 2f + spacing * (buttons.Count - 1);
+        columnHeight += 76f * 3f + spacing * (buttons.Count - 1);
 
         columnRect.sizeDelta = new Vector2(380f, columnHeight);
         menuButtons = buttons.ToArray();

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Camera))]
@@ -93,7 +94,8 @@ public class PlayerCameraController : MonoBehaviour
             Cursor.visible = true;
         }
         else if (mouse != null &&
-                 mouse.leftButton.wasPressedThisFrame)
+                 mouse.leftButton.wasPressedThisFrame &&
+                 !IsPointerOverUI())
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -105,8 +107,12 @@ public class PlayerCameraController : MonoBehaviour
         {
             Vector2 delta = mouse.delta.ReadValue();
 
-            yaw += delta.x * mouseSensitivity;
-            pitch -= delta.y * mouseSensitivity;
+            // Do nhay va dao truc Y lay tu bang Cai dat
+            float sensitivity = mouseSensitivity * GameSettings.MouseSensitivity;
+            float invert = GameSettings.InvertY ? -1f : 1f;
+
+            yaw += delta.x * sensitivity;
+            pitch -= delta.y * sensitivity * invert;
 
             pitch = Mathf.Clamp(
                 pitch,
@@ -124,6 +130,12 @@ public class PlayerCameraController : MonoBehaviour
         {
             thirdPerson.UpdateView(yaw, pitch);
         }
+    }
+
+    // Bam vao nut tren man hinh (vd icon nhiem vu) thi khong khoa chuot lai
+    private static bool IsPointerOverUI()
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
     }
 
     private void OnDisable()

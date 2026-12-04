@@ -27,6 +27,8 @@ public class TitleMenuButton : MonoBehaviour,
     private RectTransform maiRight;
     private Image maiLeftImage;
     private Image maiRightImage;
+    private Image icon;
+    private const float IconGap = 12f;
 
     private float highlight;
     private float highlightTarget;
@@ -37,6 +39,22 @@ public class TitleMenuButton : MonoBehaviour,
     private float entranceDelay = float.PositiveInfinity;
 
     public Button Button => button;
+
+    /// <summary>Them icon ben trai chu (vd banh rang cho nut Cai dat). Icon doi mau theo chu.</summary>
+    public void SetIcon(Sprite sprite, float size)
+    {
+        if (icon == null)
+        {
+            icon = AddImage("Icon", content, sprite, Image.Type.Simple);
+            icon.preserveAspect = true;
+            var rect = icon.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        }
+
+        icon.sprite = sprite;
+        icon.rectTransform.sizeDelta = new Vector2(size, size);
+        Apply();
+    }
 
     public static TitleMenuButton Create(Transform parent, string text, Font font, int fontSize,
         float height, UnityAction onClick)
@@ -162,8 +180,20 @@ public class TitleMenuButton : MonoBehaviour,
         float pulse = 0.8f + 0.2f * Mathf.Sin(Time.unscaledTime * 3f);
         glow.color = new Color(1f, 1f, 1f, h * pulse);
 
+        // Co icon: dat icon + chu thanh mot cum nam giua nut
+        float textWidth = label.preferredWidth;
+        float iconWidth = icon != null ? icon.rectTransform.sizeDelta.x + IconGap : 0f;
+        if (icon != null)
+        {
+            float total = textWidth + iconWidth;
+            icon.rectTransform.anchoredPosition = new Vector2(-total * 0.5f + icon.rectTransform.sizeDelta.x * 0.5f, 2f);
+            label.rectTransform.offsetMin = new Vector2(iconWidth, label.rectTransform.offsetMin.y);
+            label.rectTransform.offsetMax = new Vector2(0f, label.rectTransform.offsetMax.y);
+            icon.color = label.color;
+        }
+
         // Hai bong hoa mai hai ben chu, xoay cham nguoc chieu nhau
-        float half = label.preferredWidth * 0.5f + maiLeft.sizeDelta.x * 0.5f + 14f;
+        float half = (textWidth + iconWidth) * 0.5f + maiLeft.sizeDelta.x * 0.5f + 14f;
         maiLeft.anchoredPosition = new Vector2(-half, 2f);
         maiRight.anchoredPosition = new Vector2(half, 2f);
 

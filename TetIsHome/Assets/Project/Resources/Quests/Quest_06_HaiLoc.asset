@@ -14,20 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: hai_loc
   title: "H\u00E1i l\u1ED9c"
-  description: "\u0110\u1EBFn g\u1ED1c c\u00E2y \u0111a \u0111\u1EA7u l\u00E0ng h\u00E1i m\u1ED9t c\u00E0nh l\u1ED9c \u0111\u1EA7u n\u0103m."
+  description: "H\u00E1i m\u1ED9t c\u00E0nh l\u1ED9c \u0111\u1EA7u n\u0103m \u0111\u1EC3 c\u1EA7u may m\u1EAFn, b\u00ECnh an."
   giverName: ""
-  sequential: 1
+  order: 5
+  sequential: 0
   objectives:
-  - type: 3
-    targetId: cay_da
-    amount: 1
-    description: "\u0110\u1EBFn g\u1ED1c c\u00E2y \u0111a"
-    consumeItems: 0
-  - type: 2
-    targetId: cay_loc
+  - type: 0
+    targetId: canh_loc
     amount: 1
     description: "H\u00E1i m\u1ED9t c\u00E0nh l\u1ED9c"
     consumeItems: 0
+  autoStart: 1
+  requiredQuestId: ve_nha_ba
   itemsOnStart: []
   coinReward: 0
   itemRewards:

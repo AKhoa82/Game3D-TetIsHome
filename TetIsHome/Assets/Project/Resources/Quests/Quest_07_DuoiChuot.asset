@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3390b52fdf88435691b30624dcca21ee, type: 3}
+  m_Name: Quest_07_DuoiChuot
+  m_EditorClassIdentifier: 
+  id: duoi_chuot
+  title: "\u0110u\u1ED5i l\u0169 chu\u1ED9t"
+  description: "L\u0169 chu\u1ED9t \u0111ang l\u1EBBn v\u00E0o nh\u00E0 b\u00E0 ph\u00E1 \u0111\u1ED3 \u0103n ng\u00E0y T\u1EBFt, h\u00E3y \u0111u\u1ED5i ch\u00FAng \u0111i."
+  giverName: "B\u00E0"
+  order: 7
+  sequential: 1
+  objectives:
+  - type: 3
+    targetId: 02_House
+    amount: 1
+    description: "V\u00E0o nh\u00E0 b\u00E0"
+    consumeItems: 0
+  - type: 4
+    targetId: chuot
+    amount: 2
+    description: "\u0110u\u1ED5i chu\u1ED9t ra kh\u1ECFi nh\u00E0 b\u00E0"
+    consumeItems: 0
+  autoStart: 1
+  requiredQuestId: ve_nha_ba
+  itemsOnStart: []
+  coinReward: 10
+  itemRewards:
+  - itemId: tra_gung
+    amount: 1
+  trustReward: 5
+  trustPenalty: 0
+  nextQuestId: 

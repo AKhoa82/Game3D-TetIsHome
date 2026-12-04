@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3390b52fdf88435691b30624dcca21ee, type: 3}
+  m_Name: Quest_00_VeNhaBa
+  m_EditorClassIdentifier: 
+  id: ve_nha_ba
+  title: "\u0110\u01B0\u1EDDng v\u1EC1 nh\u00E0"
+  description: "Theo con \u0111\u01B0\u1EDDng l\u00E0ng v\u1EC1 khu d\u00E2n c\u01B0 n\u01A1i b\u00E0 \u1EDF, k\u1ECBp \u0111\u00F3n T\u1EBFt c\u00F9ng gia \u0111\u00ECnh."
+  giverName: ""
+  order: 1
+  sequential: 1
+  objectives:
+  - type: 3
+    targetId: 03_ResidentialArea
+    amount: 1
+    description: "\u0110i theo \u0111\u01B0\u1EDDng l\u00E0ng v\u1EC1 khu d\u00E2n c\u01B0"
+    consumeItems: 0
+  autoStart: 1
+  requiredQuestId: 
+  itemsOnStart: []
+  coinReward: 0
+  itemRewards: []
+  trustReward: 5
+  trustPenalty: 0
+  nextQuestId: 

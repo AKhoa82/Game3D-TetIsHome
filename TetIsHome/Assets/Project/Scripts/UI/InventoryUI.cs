@@ -464,9 +464,8 @@ public class InventoryUI : MonoBehaviour
 
         // Tab loc
         AddTab(w, "Tất cả", null, 0);
-        AddTab(w, "Nhiệm vụ", ItemType.Quest, 1);
-        AddTab(w, "Nguyên liệu", ItemType.Material, 2);
-        AddTab(w, "Tiêu hao", ItemType.Consumable, 3);
+        AddTab(w, "Nguyên liệu", ItemType.Material, 1);
+        AddTab(w, "Tiêu hao", ItemType.Consumable, 2);
         currentTab = tabs[0];
 
         // Luoi o do

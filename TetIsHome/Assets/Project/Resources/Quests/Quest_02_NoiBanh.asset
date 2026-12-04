@@ -14,35 +14,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: noi_banh
   title: "N\u1ED3i b\u00E1nh c\u1EE7a b\u00E0"
-  description: "Gom \u0111\u1EE7 nguy\u00EAn li\u1EC7u \u0111\u1EC3 c\u00F9ng b\u00E0 g\u00F3i b\u00E1nh ch\u01B0ng."
+  description: "T\u00ECm nguy\u00EAn li\u1EC7u \u0111\u1EC3 c\u00F9ng b\u00E0 g\u00F3i b\u00E1nh ch\u01B0ng."
   giverName: "B\u00E0"
-  sequential: 1
+  order: 3
+  sequential: 0
   objectives:
   - type: 0
     targetId: dong_leaf
-    amount: 5
-    description: "Thu th\u1EADp l\u00E1 dong"
+    amount: 1
+    description: "H\u00E1i l\u00E1 dong"
     consumeItems: 1
   - type: 0
     targetId: lat_tre
-    amount: 3
-    description: "Thu th\u1EADp l\u1EA1t tre"
-    consumeItems: 1
-  - type: 0
-    targetId: gao_nep
-    amount: 2
-    description: "Mua g\u1EA1o n\u1EBFp"
-    consumeItems: 1
-  - type: 1
-    targetId: ba
     amount: 1
-    description: "Mang nguy\u00EAn li\u1EC7u v\u1EC1 cho b\u00E0"
-    consumeItems: 0
+    description: "T\u00ECm l\u1EA1t tre \u0111\u1EC3 bu\u1ED9c b\u00E1nh"
+    consumeItems: 1
+  autoStart: 1
+  requiredQuestId: ve_nha_ba
   itemsOnStart: []
   coinReward: 0
   itemRewards:
   - itemId: banh_chung
     amount: 2
   trustReward: 10
-  trustPenalty: 5
-  nextQuestId: cho_hoa
+  trustPenalty: 0
+  nextQuestId: 

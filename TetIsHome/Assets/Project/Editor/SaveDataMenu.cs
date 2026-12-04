@@ -13,7 +13,10 @@ public static class SaveDataMenu
             return;
 
         if (Application.isPlaying)
+        {
             InventoryManager.Instance.DeleteSave();
+            QuestManager.Instance.DeleteSave();
+        }
 
         SaveSystem.DeleteAll();
         Debug.Log("Đã xóa dữ liệu lưu: " + SaveSystem.SaveFolder);
