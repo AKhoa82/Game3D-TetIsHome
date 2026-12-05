@@ -71,6 +71,11 @@ public class InventoryUI : MonoBehaviour
     private Text detailType;
     private Text detailDescription;
     private Button useButton;
+    private Text useButtonLabel;
+    private string equippedItemId;
+
+    public bool IsEquipped(string itemId) => equippedItemId == itemId &&
+        InventoryManager.Instance.Has(itemId);
 
     private CanvasGroup toastGroup;
     private Image toastIcon;
@@ -237,6 +242,8 @@ public class InventoryUI : MonoBehaviour
 
     private void HandleInventoryChanged()
     {
+        if (equippedItemId != null && !InventoryManager.Instance.Has(equippedItemId))
+            equippedItemId = null;
         if (IsOpen)
             Refresh();
     }
@@ -307,7 +314,9 @@ public class InventoryUI : MonoBehaviour
         detailType.text = item.TypeLabel;
         detailDescription.text = item.description;
 
-        useButton.gameObject.SetActive(item.CanUse);
+        bool isMat = item.id == WovenMatQuestState.ItemId;
+        useButton.gameObject.SetActive(item.CanUse || isMat);
+        useButtonLabel.text = isMat ? "Cầm để trải" : "Sử dụng";
     }
 
     /// <summary>Co icon thi hien icon, khong thi ve vong tron vang + chu cai dau cua ten.</summary>
@@ -360,6 +369,13 @@ public class InventoryUI : MonoBehaviour
             return;
 
         var item = ItemDatabase.Get(selectedId);
+        if (item.id == WovenMatQuestState.ItemId && inventory.Has(item.id))
+        {
+            equippedItemId = item.id;
+            Close();
+            ShowToast(item, "Đến vị trí đánh dấu ngoài sân để trải chiếu");
+            return;
+        }
         if (inventory.Use(item))
             ShowToast(item, "Đã dùng <color=#FFD86B>" + item.DisplayName + "</color>");
     }
@@ -594,6 +610,7 @@ public class InventoryUI : MonoBehaviour
         var buttonText = CreateText("Label", buttonImage.transform, 26, Gold, TextAnchor.MiddleCenter);
         buttonText.fontStyle = FontStyle.Bold;
         buttonText.text = "Sử dụng";
+        useButtonLabel = buttonText;
         Stretch(buttonText.rectTransform);
 
         useButton = buttonImage.gameObject.AddComponent<Button>();
