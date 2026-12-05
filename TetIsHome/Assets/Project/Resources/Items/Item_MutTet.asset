@@ -15,7 +15,7 @@ MonoBehaviour:
   id: mut_tet
   displayName: "M\u1EE9t T\u1EBFt"
   description: "\u0110\u0129a m\u1EE9t g\u1EEBng, m\u1EE9t d\u1EEBa ng\u1ECDt ng\u00E0o. H\u1ED3i 15 m\u00E1u v\u00E0 15 th\u1EC3 l\u1EF1c."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 683c84c4eb834d68abd36c016ba92250, type: 3}
   iconColor: {r: 1.0, g: 0.6, b: 0.75, a: 1}
   type: 2
   maxStack: 10
