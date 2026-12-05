@@ -19,6 +19,18 @@ public class IntroCutscenePlayer : MonoBehaviour
 {
     private enum State { Intro, Title, Loading }
 
+    /// <summary>
+    /// Dat true truoc khi nap scene nay (vd nut "Ve man hinh chinh" trong menu Tam dung)
+    /// de vao thang man hinh tieu de, khong chieu lai video intro. Tu tat sau khi dung.
+    /// </summary>
+    public static bool SkipIntroOnce;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        SkipIntroOnce = false;
+    }
+
     [Header("Video")]
     [SerializeField] private VideoClip introClip;
     [Tooltip("Video nen lap lai cua man hinh tieu de (doan logo cuoi intro)")]
@@ -174,6 +186,13 @@ public class IntroCutscenePlayer : MonoBehaviour
         // Chuan bi san video nen de luc chuyen sang man hinh tieu de khong bi giat
         if (titleLoopClip != null)
             loopPlayer.Prepare();
+
+        if (SkipIntroOnce)
+        {
+            SkipIntroOnce = false;
+            ShowTitle();
+            yield break;
+        }
 
         if (introClip == null)
         {
