@@ -68,7 +68,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PorkBellyPotSource
   saveId: pork_belly_pot
-  initialPieces: 60
+  initialPieces: 10
 --- !u!1001 &676399753761994027
 PrefabInstance:
   m_ObjectHideFlags: 0

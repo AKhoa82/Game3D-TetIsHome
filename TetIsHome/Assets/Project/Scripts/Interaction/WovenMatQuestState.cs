@@ -10,7 +10,10 @@ public static class WovenMatQuestState
     public const string PlacedEvent = "chieu_da_trai";
     private const string SaveKey = "woven_mat_house";
 
+    // InInventory is kept only to read saves created before the mat was hand-carried.
     public enum Stage { InKitchen, InInventory, LaidOut }
+
+    public static bool IsCarried { get; private set; }
 
     [Serializable]
     private class SaveData { public Stage stage; }
@@ -20,15 +23,55 @@ public static class WovenMatQuestState
         get
         {
             if (SaveSystem.TryLoad(SaveKey, out SaveData data) &&
-                data.stage >= Stage.InKitchen && data.stage <= Stage.LaidOut)
-                return data.stage;
-            return InventoryManager.Instance.Has(ItemId) ? Stage.InInventory : Stage.InKitchen;
+                data.stage == Stage.LaidOut)
+                return Stage.LaidOut;
+            return Stage.InKitchen;
         }
     }
 
-    public static void Set(Stage stage)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetCarry()
     {
-        SaveSystem.Save(SaveKey, new SaveData { stage = stage });
-        OnChanged?.Invoke(stage);
+        IsCarried = false;
+        OnChanged = null;
+    }
+
+    public static void ReturnLegacyInventoryMat()
+    {
+        var inventory = InventoryManager.Instance;
+        int count = inventory.Count(ItemId);
+        if (count > 0 && inventory.Remove(ItemId, count))
+            inventory.SaveToDisk();
+        if (SaveSystem.TryLoad(SaveKey, out SaveData data) && data.stage == Stage.InInventory)
+            SaveSystem.Save(SaveKey, new SaveData { stage = Stage.InKitchen });
+    }
+
+    public static bool TryTake(GameObject rolledModel)
+    {
+        if (Current != Stage.InKitchen || IsCarried || rolledModel == null ||
+            BanhIngredientCarry.ItemId != null)
+            return false;
+        InventoryUI.Instance?.ClearHeldIngredient();
+        IsCarried = true;
+        RolledMatHandVisual.ShowOnPlayer(rolledModel);
+        return true;
+    }
+
+    public static bool TryPlace()
+    {
+        if (!IsCarried || !SaveSystem.Save(SaveKey, new SaveData { stage = Stage.LaidOut }))
+            return false;
+        IsCarried = false;
+        RolledMatHandVisual.ClearOnPlayer();
+        OnChanged?.Invoke(Stage.LaidOut);
+        return true;
+    }
+
+    public static void CancelCarry()
+    {
+        if (!IsCarried)
+            return;
+        IsCarried = false;
+        RolledMatHandVisual.ClearOnPlayer();
     }
 }

@@ -58,6 +58,10 @@ public class InventoryUI : MonoBehaviour
     public bool IsOpen { get; private set; }
 
     private GameObject windowRoot;
+    private GameObject guideButtonRoot;
+    private GameObject guidePanelRoot;
+    private bool guideOpen;
+    private bool wasSeated;
     private Text coinsText;
     private Text emptyText;
     private readonly List<SlotView> slotViews = new List<SlotView>();
@@ -74,8 +78,29 @@ public class InventoryUI : MonoBehaviour
     private Text useButtonLabel;
     private string equippedItemId;
 
-    public bool IsEquipped(string itemId) => equippedItemId == itemId &&
-        InventoryManager.Instance.Has(itemId);
+    public string EquippedIngredientId => BanhIngredientCarry.ItemId ??
+        (BanhChungRecipe.IsIngredient(equippedItemId) &&
+        InventoryManager.Instance.Has(equippedItemId) ? equippedItemId : null);
+
+    public void HoldIngredient(string itemId)
+    {
+        if (BanhIngredientCarry.ItemId != null || WovenMatQuestState.IsCarried)
+            return;
+        if (BanhChungRecipe.IsIngredient(itemId) && InventoryManager.Instance.Has(itemId))
+        {
+            equippedItemId = itemId;
+            BanhIngredientHandVisual.ShowOnPlayer(itemId);
+        }
+    }
+
+    public void ClearHeldIngredient()
+    {
+        if (BanhChungRecipe.IsIngredient(equippedItemId))
+        {
+            equippedItemId = null;
+            BanhIngredientHandVisual.ShowOnPlayer(null);
+        }
+    }
 
     private CanvasGroup toastGroup;
     private Image toastIcon;
@@ -131,6 +156,8 @@ public class InventoryUI : MonoBehaviour
         if (Instance != this)
             return;
 
+        if (guideOpen)
+            CloseGuide();
         if (IsOpen)
             Close();
 
@@ -148,17 +175,48 @@ public class InventoryUI : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        if (guideOpen)
+            CloseGuide();
         if (IsOpen)
             Close();
+        if (EquippedIngredientId != null)
+            StartCoroutine(RestoreHeldVisual());
+    }
+
+    private IEnumerator RestoreHeldVisual()
+    {
+        for (int frame = 0; frame < 60 && EquippedIngredientId != null; frame++)
+        {
+            if (FindFirstObjectByType<PlayerSeating>() != null)
+            {
+                BanhIngredientHandVisual.ShowOnPlayer(EquippedIngredientId);
+                yield break;
+            }
+            yield return null;
+        }
     }
 
     // ------------------------------------------------------------------ mo / dong
 
     private void Update()
     {
+        bool seated = FindFirstObjectByType<PlayerSeating>()?.IsSitting == true;
+        if (seated && !wasSeated)
+            EnsureEventSystem();
+        wasSeated = seated;
+        if (guideOpen && !seated)
+            CloseGuide();
+        guideButtonRoot.SetActive(seated && !guideOpen && !UIState.IsMenuOpen);
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
             return;
+
+        if (guideOpen && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            CloseGuide();
+            return;
+        }
 
         if (keyboard.iKey.wasPressedThisFrame)
         {
@@ -219,8 +277,9 @@ public class InventoryUI : MonoBehaviour
         windowRoot.SetActive(false);
 
         Time.timeScale = previousTimeScale > 0f ? previousTimeScale : 1f;
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        bool seated = FindFirstObjectByType<PlayerSeating>()?.IsSitting == true;
+        Cursor.lockState = seated ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = seated;
 
         if (EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(null);
@@ -243,7 +302,11 @@ public class InventoryUI : MonoBehaviour
     private void HandleInventoryChanged()
     {
         if (equippedItemId != null && !InventoryManager.Instance.Has(equippedItemId))
+        {
+            if (BanhChungRecipe.IsIngredient(equippedItemId))
+                BanhIngredientHandVisual.ShowOnPlayer(null);
             equippedItemId = null;
+        }
         if (IsOpen)
             Refresh();
     }
@@ -314,9 +377,9 @@ public class InventoryUI : MonoBehaviour
         detailType.text = item.TypeLabel;
         detailDescription.text = item.description;
 
-        bool isMat = item.id == WovenMatQuestState.ItemId;
-        useButton.gameObject.SetActive(item.CanUse || isMat);
-        useButtonLabel.text = isMat ? "Cầm để trải" : "Sử dụng";
+        bool isIngredient = BanhChungRecipe.IsIngredient(item.id);
+        useButton.gameObject.SetActive(item.CanUse || isIngredient);
+        useButtonLabel.text = isIngredient ? "Cầm để gói" : "Sử dụng";
     }
 
     /// <summary>Co icon thi hien icon, khong thi ve vong tron vang + chu cai dau cua ten.</summary>
@@ -369,11 +432,10 @@ public class InventoryUI : MonoBehaviour
             return;
 
         var item = ItemDatabase.Get(selectedId);
-        if (item.id == WovenMatQuestState.ItemId && inventory.Has(item.id))
+        if (BanhChungRecipe.IsIngredient(item.id) && inventory.Has(item.id))
         {
-            equippedItemId = item.id;
+            HoldIngredient(item.id);
             Close();
-            ShowToast(item, "Đến vị trí đánh dấu ngoài sân để trải chiếu");
             return;
         }
         if (inventory.Use(item))
@@ -384,6 +446,9 @@ public class InventoryUI : MonoBehaviour
 
     private void HandleItemAdded(ItemData item, int amount)
     {
+        if (item == null || BanhChungRecipe.IsIngredient(item.id))
+            return;
+
         ShowToast(item, "Nhận được <color=#FFD86B>" + item.DisplayName + "</color>" +
                         (amount > 1 ? " x" + amount : ""));
     }
@@ -450,6 +515,79 @@ public class InventoryUI : MonoBehaviour
 
         BuildToast(root);
         BuildWindow(root);
+        BuildBanhGuide(root);
+    }
+
+    private void BuildBanhGuide(Transform root)
+    {
+        var guideButton = CreateImage("BanhGuideButton", root, TetUISprites.Plaque, Color.white);
+        guideButton.type = Image.Type.Sliced;
+        guideButton.raycastTarget = true;
+        Place(guideButton.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+            new Vector2(-40f, 40f), new Vector2(230f, 64f));
+        guideButtonRoot = guideButton.gameObject;
+        var buttonLabel = CreateText("Label", guideButton.transform, 27, Gold, TextAnchor.MiddleCenter);
+        buttonLabel.fontStyle = FontStyle.Bold;
+        buttonLabel.text = "Hướng dẫn";
+        Stretch(buttonLabel.rectTransform);
+        guideButton.gameObject.AddComponent<Button>().onClick.AddListener(OpenGuide);
+        guideButtonRoot.SetActive(false);
+
+        var overlay = CreateImage("BanhGuideOverlay", root, null, new Color(0f, 0f, 0f, .78f));
+        Stretch(overlay.rectTransform);
+        overlay.raycastTarget = true;
+        guidePanelRoot = overlay.gameObject;
+
+        Sprite guideSprite = Resources.Load<Sprite>("huongdangoibanh");
+        if (guideSprite != null)
+        {
+            var guideImage = CreateImage("HuongDanGoiBanh", overlay.transform, guideSprite, Color.white);
+            guideImage.preserveAspect = true;
+            Stretch(guideImage.rectTransform, 72f);
+        }
+        else
+            Debug.LogError("Thiếu ảnh Resources/huongdangoibanh.png");
+
+        var closeImage = CreateImage("CloseGuide", overlay.transform, TetUISprites.Plaque, Color.white);
+        closeImage.type = Image.Type.Sliced;
+        closeImage.raycastTarget = true;
+        Place(closeImage.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-28f, -28f), new Vector2(64f, 64f));
+        var closeLabel = CreateText("X", closeImage.transform, 32, DarkText, TextAnchor.MiddleCenter);
+        closeLabel.fontStyle = FontStyle.Bold;
+        closeLabel.text = "X";
+        Stretch(closeLabel.rectTransform);
+        closeImage.gameObject.AddComponent<Button>().onClick.AddListener(CloseGuide);
+        guidePanelRoot.SetActive(false);
+    }
+
+    private void OpenGuide()
+    {
+        if (guideOpen || IsOpen || FindFirstObjectByType<PlayerSeating>()?.IsSitting != true)
+            return;
+        guideOpen = true;
+        UIState.OpenMenu();
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        EnsureEventSystem();
+        guideButtonRoot.SetActive(false);
+        guidePanelRoot.SetActive(true);
+    }
+
+    private void CloseGuide()
+    {
+        if (!guideOpen)
+            return;
+        guideOpen = false;
+        guidePanelRoot.SetActive(false);
+        UIState.CloseMenu();
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+        if (FindFirstObjectByType<PlayerSeating>()?.IsSitting != true && !UIState.IsMenuOpen)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 
     private void BuildWindow(Transform root)

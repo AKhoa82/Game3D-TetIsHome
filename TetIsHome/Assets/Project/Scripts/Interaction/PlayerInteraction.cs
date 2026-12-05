@@ -19,10 +19,12 @@ public class PlayerInteraction : MonoBehaviour
 
     private Interactable currentInteractable;
     private PlayerMovement movement;
+    private PlayerSeating seating;
 
     private void Start()
     {
         movement = GetComponent<PlayerMovement>();
+        seating = GetComponent<PlayerSeating>();
         if (playerCamera == null)
         {
             playerCamera = Camera.main;
@@ -35,7 +37,8 @@ public class PlayerInteraction : MonoBehaviour
     {
         if (GameSession.Instance.Health <= 0 ||
             (movement != null && !movement.isActiveAndEnabled) ||
-            Cursor.lockState != CursorLockMode.Locked)
+            UIState.BlocksGameplayInput ||
+            (Cursor.lockState != CursorLockMode.Locked && (seating == null || !seating.IsSitting)))
         {
             currentInteractable = null;
             HidePrompt();
@@ -96,8 +99,7 @@ public class PlayerInteraction : MonoBehaviour
             if (distance > interactionDistance)
                 return;
 
-            Interactable interactable =
-                hit.collider.GetComponentInParent<Interactable>();
+            Interactable interactable = ResolveInteractable(hit.collider);
 
             if (interactable != null && interactable.isActiveAndEnabled &&
                 !HasObstacleBetweenPlayerAndTarget(playerPosition, hit.point, interactable))
@@ -125,7 +127,7 @@ public class PlayerInteraction : MonoBehaviour
                      raycastMask, QueryTriggerInteraction.Ignore))
         {
             if (hit.collider.transform.IsChildOf(transform) ||
-                hit.collider.GetComponentInParent<Interactable>() == target)
+                ResolveInteractable(hit.collider) == target)
             {
                 continue;
             }
@@ -134,6 +136,14 @@ public class PlayerInteraction : MonoBehaviour
         }
 
         return false;
+    }
+
+    private static Interactable ResolveInteractable(Collider collider)
+    {
+        IngredientSetPickup ingredientSet =
+            collider.GetComponentInParent<IngredientSetPickup>();
+        return IngredientSetPickup.IsKitchenSet(ingredientSet)
+            ? ingredientSet : collider.GetComponentInParent<Interactable>();
     }
 
     private bool IsInteractPressed(KeyCode key)

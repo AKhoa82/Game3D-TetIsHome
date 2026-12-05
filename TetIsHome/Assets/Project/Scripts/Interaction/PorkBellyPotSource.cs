@@ -1,8 +1,8 @@
 using System;
 using UnityEngine;
 
-/// <summary>A pot of separate pork portions. Each successful pickup removes one visible piece.</summary>
-public class PorkBellyPotSource : Interactable
+/// <summary>A pot of separate pork portions. Pickup hides one piece until placement.</summary>
+public class PorkBellyPotSource : Interactable, BanhIngredientCarry.ISource
 {
     [Serializable]
     private class StockSaveData
@@ -12,7 +12,7 @@ public class PorkBellyPotSource : Interactable
     }
 
     [SerializeField] private string saveId = "pork_belly_pot";
-    [SerializeField, Min(1)] private int initialPieces = 60;
+    [SerializeField, Min(1)] private int initialPieces = 10;
 
     private int remainingPieces;
 
@@ -47,14 +47,17 @@ public class PorkBellyPotSource : Interactable
         if (!isActiveAndEnabled || player == null || remainingPieces <= 0)
             return;
 
-        // Keep the visible portion if the inventory cannot accept it.
-        if (InventoryManager.Instance.Add("thit_ba_chi", 1, "Thịt ba chỉ") != 1)
+        if (!BanhIngredientCarry.TryTake("thit_ba_chi", this))
             return;
 
         remainingPieces--;
         UpdatePieces();
-        SaveSystem.Save(SaveKey, new StockSaveData { remaining = remainingPieces, initial = initialPieces });
     }
+
+    public SaveFileWrite CreateStockWrite() => SaveFileWrite.Create(SaveKey,
+        new StockSaveData { remaining = remainingPieces, initial = initialPieces });
+
+    private void OnDestroy() => BanhIngredientCarry.ClearIfSource(this);
 
     private void UpdatePieces()
     {

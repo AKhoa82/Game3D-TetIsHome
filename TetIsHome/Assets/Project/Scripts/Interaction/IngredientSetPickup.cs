@@ -1,0 +1,158 @@
+using System;
+using UnityEngine;
+
+/// <summary>The four cake ingredients move together from grandma's kitchen to the mat.</summary>
+[RequireComponent(typeof(BoxCollider))]
+public class IngredientSetPickup : Interactable
+{
+    public const string ItemId = "bo_nguyen_lieu_banh_chung";
+    private const string SaveKey = "banh_chung_ingredient_set";
+    private const float MatOverlap = 0.12f;
+
+    private enum Stage { InKitchen, Carried, Placed }
+
+    [Serializable]
+    private class SaveData { public Stage stage; }
+
+    private static IngredientSetPickup current;
+    private BoxCollider pickupCollider;
+    private Stage stage;
+
+    public static bool CanPlaceOnMat => current != null && current.stage == Stage.Carried &&
+        WovenMatQuestState.Current == WovenMatQuestState.Stage.LaidOut &&
+        InventoryManager.Instance.Has(ItemId);
+
+    public static bool IsPlaced => current != null && current.stage == Stage.Placed;
+
+    public static bool IsKitchenSet(IngredientSetPickup set) =>
+        set != null && set.stage == Stage.InKitchen && set.isActiveAndEnabled;
+
+    private void Awake()
+    {
+        current = this;
+        pickupCollider = GetComponent<BoxCollider>();
+        pickupCollider.isTrigger = false;
+        FitPickupCollider();
+
+        if (SaveSystem.TryLoad(SaveKey, out SaveData saved) &&
+            saved.stage >= Stage.InKitchen && saved.stage <= Stage.Placed)
+            stage = saved.stage;
+        else if (InventoryManager.Instance.Has(ItemId))
+            stage = Stage.Carried;
+
+        ShowChildren(stage != Stage.Carried);
+        pickupCollider.enabled = stage == Stage.InKitchen;
+    }
+
+    private void Start()
+    {
+        if (stage == Stage.Placed)
+            TryRestorePlacement();
+    }
+
+    private void Update()
+    {
+        if (stage == Stage.Placed && transform.parent == null)
+            TryRestorePlacement();
+    }
+
+    public override string GetPrompt() => "Lấy bộ nguyên liệu gói bánh";
+
+    public override void Interact(GameObject player)
+    {
+        if (player == null || stage != Stage.InKitchen ||
+            WovenMatQuestState.Current != WovenMatQuestState.Stage.LaidOut)
+        {
+            if (player != null && stage == Stage.InKitchen && InventoryUI.Instance != null)
+                InventoryUI.Instance.ShowToast(null, "Trải chiếu ra sân trước khi lấy nguyên liệu");
+            return;
+        }
+
+        if (InventoryManager.Instance.Add(ItemId, 1, "Bộ nguyên liệu gói bánh") != 1)
+            return;
+
+        stage = Stage.Carried;
+        SaveSystem.Save(SaveKey, new SaveData { stage = stage });
+        pickupCollider.enabled = false;
+        ShowChildren(false);
+    }
+
+    public static bool PlaceOnMat(Transform mat)
+    {
+        if (!CanPlaceOnMat || mat == null ||
+            !InventoryManager.Instance.Remove(ItemId, 1))
+            return false;
+
+        current.stage = Stage.Placed;
+        SaveSystem.Save(SaveKey, new SaveData { stage = Stage.Placed });
+        current.ArrangeAt(mat);
+        return true;
+    }
+
+    private void TryRestorePlacement()
+    {
+        var spot = FindFirstObjectByType<MatPlacementSpot>();
+        if (spot != null && spot.PlacedMat != null)
+            ArrangeAt(spot.PlacedMat.transform);
+    }
+
+    private void ArrangeAt(Transform mat)
+    {
+        transform.SetParent(mat.parent, true);
+        transform.SetPositionAndRotation(mat.position, mat.rotation);
+        pickupCollider.enabled = false;
+        ShowChildren(true);
+
+        var matCollider = mat.GetComponent<Collider>();
+        if (matCollider == null)
+            return;
+
+        float edgeX = matCollider is BoxCollider box
+            ? mat.TransformVector(Vector3.right * box.size.x * 0.5f).magnitude
+            : matCollider.bounds.extents.x;
+        float surfaceY = matCollider.bounds.max.y;
+        float[] zPositions = { -1.24f, -0.41f, 0.41f, 1.24f };
+        for (int i = 0; i < transform.childCount && i < zPositions.Length; i++)
+        {
+            Transform ingredient = transform.GetChild(i);
+            ingredient.localRotation = Quaternion.identity;
+            ingredient.localPosition = new Vector3(edgeX, 0f, zPositions[i]);
+
+            Bounds bounds = GetVisualBounds(ingredient);
+            float halfWidth = Mathf.Max(0.05f, bounds.extents.x);
+            ingredient.localPosition += new Vector3(halfWidth - MatOverlap, 0f, 0f);
+            ingredient.position += Vector3.up * (surfaceY - bounds.min.y);
+        }
+    }
+
+    private void ShowChildren(bool visible)
+    {
+        for (int i = 0; i < transform.childCount; i++)
+            transform.GetChild(i).gameObject.SetActive(visible);
+    }
+
+    private void FitPickupCollider()
+    {
+        Bounds bounds = GetVisualBounds(transform);
+        pickupCollider.center = transform.InverseTransformPoint(bounds.center);
+        pickupCollider.size = new Vector3(bounds.size.x + 0.1f,
+            bounds.size.y + 0.1f, bounds.size.z + 0.1f);
+    }
+
+    private static Bounds GetVisualBounds(Transform root)
+    {
+        var renderers = root.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+            return new Bounds(root.position, Vector3.one * 0.2f);
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+        return bounds;
+    }
+
+    private void OnDestroy()
+    {
+        if (current == this)
+            current = null;
+    }
+}

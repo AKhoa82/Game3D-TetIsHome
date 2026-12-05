@@ -65,6 +65,8 @@ public class PlayerSeating : MonoBehaviour
         }
 
         currentSeat = seat;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
         seatSurfaceY = seat.SurfaceY;
         footIKWeight = 0f;
         lastSeatChangeFrame = Time.frameCount;
@@ -104,6 +106,11 @@ public class PlayerSeating : MonoBehaviour
 
         WovenMatSeat oldSeat = currentSeat;
         currentSeat = null;
+        if (!UIState.IsMenuOpen)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
         lastSeatChangeFrame = Time.frameCount;
         if (sitTransition != null)
         {

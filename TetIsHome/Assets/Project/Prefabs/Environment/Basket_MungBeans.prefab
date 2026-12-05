@@ -70,7 +70,7 @@ MonoBehaviour:
   itemId: dau_xanh
   itemName: "\u0111\u1EADu xanh"
   saveId: basket_mung_beans
-  initialPortions: 5
+  initialPortions: 10
 --- !u!1001 &2070975815509051811
 PrefabInstance:
   m_ObjectHideFlags: 0

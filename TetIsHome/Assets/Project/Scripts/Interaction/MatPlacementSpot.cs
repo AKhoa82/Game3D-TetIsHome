@@ -12,6 +12,8 @@ public class MatPlacementSpot : Interactable
     private GameObject placedMat;
     private WovenMatQuestState.Stage stage;
 
+    public GameObject PlacedMat => placedMat;
+
     private void Awake()
     {
         targetCollider = GetComponent<BoxCollider>();
@@ -40,21 +42,18 @@ public class MatPlacementSpot : Interactable
     private bool CanPlace()
     {
         return placedMat == null && openMatPrefab != null &&
-               stage == WovenMatQuestState.Stage.InInventory &&
+               stage == WovenMatQuestState.Stage.InKitchen &&
                QuestManager.Instance.IsActive(WovenMatQuestState.QuestId) &&
-               InventoryManager.Instance.Has(WovenMatQuestState.ItemId) &&
-               InventoryUI.Instance != null && InventoryUI.Instance.IsEquipped(WovenMatQuestState.ItemId);
+               WovenMatQuestState.IsCarried;
     }
 
     public override string GetPrompt() => "Trải chiếu ra sân";
 
     public override void Interact(GameObject player)
     {
-        if (player == null || !CanPlace() ||
-            !InventoryManager.Instance.Remove(WovenMatQuestState.ItemId, 1))
+        if (player == null || !CanPlace() || !WovenMatQuestState.TryPlace())
             return;
 
-        WovenMatQuestState.Set(WovenMatQuestState.Stage.LaidOut);
         stage = WovenMatQuestState.Stage.LaidOut;
         ShowOpenMat();
         targetCollider.enabled = false;
