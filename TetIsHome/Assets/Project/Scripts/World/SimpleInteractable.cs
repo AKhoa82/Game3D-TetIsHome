@@ -6,7 +6,8 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Vat / NPC don gian bam E de tuong tac: noi vai cau thoai, nhat vat pham, thuong tien.
-/// Ban tam cho Opening; sau nay co the thay bang he thong Dialogue / Inventory that.
+/// NPC (khong bien mat khi tuong tac) mo hop hoi thoai DialogueUI, co the kem lua chon;
+/// vat pham nhat duoc chi hien phu de GuideHUD.
 /// Khi nhieu vat cung trong tam, chi vat gan nhat nhan phim E.
 /// </summary>
 public class SimpleInteractable : MonoBehaviour
@@ -27,6 +28,10 @@ public class SimpleInteractable : MonoBehaviour
     [SerializeField] private List<GuideLine> repeatLines = new List<GuideLine>();
     [Tooltip("Muc tieu moi sau lan tuong tac dau tien (de trong = giu nguyen)")]
     [SerializeField] private string objectiveAfter = "";
+    [Tooltip("NPC: hien thoai trong hop hoi thoai (tat = phu de GuideHUD). Vat pham bien mat luon dung phu de.")]
+    [SerializeField] private bool useDialogueBox = true;
+    [Tooltip("Lua chon sau cau thoai cuoi cua lan noi chuyen dau tien (toi da 4)")]
+    [SerializeField] private List<DialogueChoice> choices = new List<DialogueChoice>();
 
     [Header("Vat pham")]
     [SerializeField] private bool destroyOnInteract;
@@ -69,6 +74,14 @@ public class SimpleInteractable : MonoBehaviour
         repeatLines = new List<GuideLine>(dialogue);
     }
 
+    public void SetChoices(params DialogueChoice[] options)
+    {
+        choices = new List<DialogueChoice>(options);
+    }
+
+    /// <summary>Thoai hien bang hop hoi thoai (NPC) thay vi phu de.</summary>
+    private bool UsesDialogueBox => useDialogueBox && !destroyOnInteract;
+
     private void OnEnable()
     {
         All.Add(this);
@@ -99,7 +112,8 @@ public class SimpleInteractable : MonoBehaviour
             player = movement.transform;
         }
 
-        if (Nearest(player.position) != this)
+        // Dang mo hoi thoai / tui do / tam dung: khong nhan phim E
+        if (UIState.BlocksGameplayInput || Nearest(player.position) != this)
         {
             GuideHUD.Instance.ClearPrompt(this);
             return;
@@ -123,7 +137,11 @@ public class SimpleInteractable : MonoBehaviour
         var hud = GuideHUD.Instance;
         var dialogue = used && repeatLines.Count > 0 ? repeatLines : lines;
 
-        if (dialogue.Count > 0)
+        var options = !used && UsesDialogueBox ? choices : null;
+        bool shownInBox = (dialogue.Count > 0 || (options != null && options.Count > 0)) &&
+                          UsesDialogueBox && DialogueUI.Play(dialogue, options);
+
+        if (!shownInBox && dialogue.Count > 0)
         {
             hud.ClearSubtitles();
             hud.PlayLines(dialogue);

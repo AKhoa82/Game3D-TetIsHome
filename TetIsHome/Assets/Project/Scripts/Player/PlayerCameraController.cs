@@ -88,8 +88,9 @@ public class PlayerCameraController : MonoBehaviour
             // Menu tu quan ly con tro
         }
         else if (keyboard != null &&
-            keyboard.escapeKey.wasPressedThisFrame)
+            (keyboard.escapeKey.wasPressedThisFrame || keyboard.leftAltKey.wasPressedThisFrame))
         {
+            // Left Alt: tha chuot de bam nut tren man hinh (Esc gio mo menu Tam dung)
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }

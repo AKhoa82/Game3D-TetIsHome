@@ -181,6 +181,11 @@ public static class TetUIIcons
         Segment(p, new Vector2(-0.5f, -0.5f), new Vector2(0.5f, 0.5f), 0.12f),
         Segment(p, new Vector2(-0.5f, 0.5f), new Vector2(0.5f, -0.5f), 0.12f)));
 
+    /// <summary>Hai vach dung (nut tam dung).</summary>
+    public static Sprite Pause => Get("Pause", p => Mathf.Min(
+        Box(p, new Vector2(-0.3f, 0f), new Vector2(0.15f, 0.56f), 0.07f),
+        Box(p, new Vector2(0.3f, 0f), new Vector2(0.15f, 0.56f), 0.07f)));
+
     public static Sprite CaretDown => Get("CaretDown", p =>
         Polygon(p, new Vector2(-0.62f, 0.32f), new Vector2(0.62f, 0.32f), new Vector2(0f, -0.4f)));
 
