@@ -4,7 +4,9 @@ public class RolledMatPickup : Interactable
 {
     private void Start()
     {
-        if (WovenMatQuestState.Current != WovenMatQuestState.Stage.InKitchen)
+        WovenMatQuestState.ReturnLegacyInventoryMat();
+        if (WovenMatQuestState.Current != WovenMatQuestState.Stage.InKitchen ||
+            WovenMatQuestState.IsCarried)
             gameObject.SetActive(false);
     }
 
@@ -16,7 +18,8 @@ public class RolledMatPickup : Interactable
 
     public override void Interact(GameObject player)
     {
-        if (player == null || WovenMatQuestState.Current != WovenMatQuestState.Stage.InKitchen)
+        if (player == null || WovenMatQuestState.Current != WovenMatQuestState.Stage.InKitchen ||
+            WovenMatQuestState.IsCarried)
             return;
 
         if (!QuestManager.Instance.IsActive(WovenMatQuestState.QuestId))
@@ -27,11 +30,13 @@ public class RolledMatPickup : Interactable
             return;
         }
 
-        if (InventoryManager.Instance.Add(WovenMatQuestState.ItemId, 1, "Chiếu cuộn") != 1)
+        if (transform.childCount == 0 ||
+            !WovenMatQuestState.TryTake(transform.GetChild(0).gameObject))
             return;
 
-        WovenMatQuestState.Set(WovenMatQuestState.Stage.InInventory);
         QuestManager.Instance.Report(ObjectiveType.Custom, WovenMatQuestState.PickedEvent);
         gameObject.SetActive(false);
     }
+
+    private void OnDestroy() => WovenMatQuestState.CancelCarry();
 }

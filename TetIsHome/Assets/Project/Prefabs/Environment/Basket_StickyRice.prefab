@@ -70,7 +70,7 @@ MonoBehaviour:
   itemId: gao_nep
   itemName: "g\u1EA1o n\u1EBFp"
   saveId: basket_sticky_rice
-  initialPortions: 5
+  initialPortions: 10
 --- !u!1001 &1706150310305829684
 PrefabInstance:
   m_ObjectHideFlags: 0

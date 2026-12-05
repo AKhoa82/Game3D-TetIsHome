@@ -26,7 +26,7 @@ def mesh_object(name, verts, faces, mat):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
     mesh.update()
-    if "grain" in name.lower() or "bean" in name.lower():
+    if "grain" in name.lower() or "bean" in name.lower() or "leaf" in name.lower():
         for polygon in mesh.polygons:
             polygon.use_smooth = True
     obj = bpy.data.objects.new(name, mesh)
@@ -297,30 +297,93 @@ def food_handful(kind, m):
     mesh_object("Visible individual " + kind + " grains on portion",verts,faces,grain)
 
 
+def leaf_texture(name, output, reverse=False):
+    """Paint dense curved ribs, a pale midrib and small colour variations."""
+    width, height = 512, 1024
+    image = bpy.data.images.new(name, width=width, height=height, alpha=True)
+    pixels = [0.0] * (width * height * 4)
+    for y in range(height):
+        t = (y + .5) / height
+        for x in range(width):
+            u = (x + .5) / width * 2 - 1
+            distance = abs(u)
+            phase = ((t - .06 * distance**1.3 + .0025 * math.sin(t * 23 + u * 5))
+                     * 43) * 2 * math.pi
+            ridge = max(0, math.cos(phase)) ** 4
+            groove = max(0, math.cos(phase + .9)) ** 7
+            midrib = math.exp(-(u / .035) ** 2) * math.sin(math.pi * t) ** .5
+            edge = max(0, (distance - .82) / .18)
+            grain = (.5 * math.sin(x * .13 + y * .037)
+                     + .3 * math.sin(x * .047 - y * .091)
+                     + .2 * math.sin(x * .31 + y * .23))
+            broad = (.035 * math.sin(t * 14 + u * 3)
+                     + .018 * math.sin(u * 32 + t * 2)
+                     + .018 * grain)
+            if reverse:
+                base = (.20, .43, .14)
+                vein = .09 * ridge - .023 * groove + .20 * midrib
+            else:
+                base = (.11, .45, .075)
+                vein = .14 * ridge - .045 * groove + .24 * midrib
+            shade = broad + vein - .055 * edge - .028 * distance
+            index = (y * width + x) * 4
+            pixels[index:index + 4] = (
+                max(0, min(1, base[0] + shade * .70)),
+                max(0, min(1, base[1] + shade)),
+                max(0, min(1, base[2] + shade * .38)), 1.0)
+    image.pixels.foreach_set(pixels)
+    image.filepath_raw = str(output / (name + ".png"))
+    image.file_format = "PNG"
+    image.save()
+    return image
+
+
+def apply_leaf_texture(mat, image, roughness):
+    nodes = mat.node_tree.nodes
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = image
+    bsdf = nodes.get("Principled BSDF")
+    mat.node_tree.links.new(texture.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = roughness
+
+
 def add_leaf(name, origin, angle, height, mats, scale=1.0):
     verts, faces, under_faces = [], [], []
-    rows, cols = 20, 8
+    rows, cols = 144, 24
+    def surface(u, t, lift=0):
+        y = (t - .48) * .62 * scale
+        half = .145 * math.sin(math.pi * t) ** .73 * scale
+        half *= 1 + .025 * math.sin(t * math.pi * 5 + angle)
+        x = half * u + .003 * math.sin(t * math.pi * 2 + angle) * math.sin(math.pi * t)
+        rib_phase = ((t - .06 * abs(u)**1.3) * 43) * 2 * math.pi
+        rib_relief = .00095 * max(0, math.cos(rib_phase)) ** 6
+        z = height + .008 * (1-u*u) * math.sin(math.pi*t) + .005*u*u
+        z += .002 * math.sin(t*math.pi*5+u*2)
+        z += .0035 * math.exp(-(u / .065) ** 2) * math.sin(math.pi*t)
+        z += rib_relief * math.sin(math.pi*t) * min(1, abs(u) * 5)
+        z += lift
+        return (x*math.cos(angle)-y*math.sin(angle)+origin[0],
+                x*math.sin(angle)+y*math.cos(angle)+origin[1], z)
     for i in range(rows+1):
         t = i/rows
-        y = (t-.48)*.62*scale
-        # Smooth pointed oval, broadest just below the center.
-        half = .122 * math.sin(math.pi*t)**.75 * scale
         for j in range(cols+1):
             u = j/cols*2-1
-            x = half*u
-            z = height + .008*(1-u*u)*math.sin(math.pi*t) + .005*u*u
-            z += .002*math.sin(t*math.pi*5+u*2)
-            rx = x*math.cos(angle)-y*math.sin(angle)+origin[0]
-            ry = x*math.sin(angle)+y*math.cos(angle)+origin[1]
-            verts.append((rx,ry,z))
+            verts.append(surface(u, t))
     for i in range(rows):
         for j in range(cols):
             a = i*(cols+1)+j
             faces.append((a,a+1,a+cols+2,a+cols+1))
             under_faces.append((a+cols+1,a+cols+2,a+1,a))
-    mesh_object(name + " green face", verts, faces, mats["leaf"])
-    mesh_object(name + " reverse face", verts, under_faces, mats["leaf_back"])
-    # Midrib and paired veins as slim raised ribbons.
+    for label, polygons, material_key in ((" green face", faces, "leaf"),
+                                          (" reverse face", under_faces, "leaf_back")):
+        obj = mesh_object(name + label, verts, polygons, mats[material_key])
+        uv = obj.data.uv_layers.new(name="Leaf UV")
+        for polygon in obj.data.polygons:
+            for loop_index in polygon.loop_indices:
+                vertex_index = obj.data.loops[loop_index].vertex_index
+                uv.data[loop_index].uv = ((vertex_index % (cols + 1)) / cols,
+                                          (vertex_index // (cols + 1)) / rows)
+    # Raised midrib and many thin veins follow the curved surface.
     vein_verts, vein_faces = [], []
     def ribbon(points, width):
         start = len(vein_verts)
@@ -338,14 +401,13 @@ def add_leaf(name, origin, angle, height, mats, scale=1.0):
     def pos(x,y,z):
         return (x*math.cos(angle)-y*math.sin(angle)+origin[0],
                 x*math.sin(angle)+y*math.cos(angle)+origin[1],z)
-    ribbon([pos(0,(i/20-.48)*.62*scale,height+.010) for i in range(21)], .0022*scale)
+    ribbon([surface(0, i/100, .0012) for i in range(101)], .0024*scale)
     for side in (-1,1):
-        for i in range(2,19,2):
-            t=i/20
-            y=(t-.48)*.62*scale
-            edge=.122*math.sin(math.pi*t)**.75*scale*.78
-            ribbon([pos(side*edge*k/5, y+(.017*k/5)*scale,
-                        height+.009+.001*k/5) for k in range(6)], .0009*scale)
+        for i in range(2, 42):
+            t0 = i/43 + .003 * math.sin(i * 12.98)
+            ribbon([surface(side * (.045 + .88*k/8),
+                            min(.995, t0 + .06 * (k/8)**1.3), .0009)
+                    for k in range(9)], .00055*scale)
     mesh_object(name + " veins", vein_verts, vein_faces, mats["vein"])
     # Long cut stalk at the base.
     stem_verts, stem_faces = [], []
@@ -360,10 +422,10 @@ def add_leaf(name, origin, angle, height, mats, scale=1.0):
 
 
 def leaf_bundle(m):
-    for i in range(6):
-        add_leaf("Dong leaf %02d" % (i+1), ((i-2.5)*.014,0),
-                 math.radians((i-2.5)*7), .012+i*.004, m, 1.0-(i%3)*.025)
-    # A thin reddish tie around the six stalks.
+    for i in range(12):
+        add_leaf("Dong leaf %02d" % (i+1), ((i-5.5)*.010,0),
+                 math.radians((i-5.5)*4), .012+i*.002, m, 1.0-(i%3)*.025)
+    # A thin reddish tie around the twelve stalks.
     verts,faces=[],[]
     for j in range(2):
         y=-.321+j*.008
@@ -375,14 +437,15 @@ def leaf_bundle(m):
     mesh_object("Red tie around dong leaf stalks",verts,faces,m["tie"])
 
 
-def export(name, builder, mats, output):
+def export(name, builder, mats, output, save_blend=True):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     builder(mats)
     for obj in bpy.context.scene.objects:
         obj.select_set(True)
     bpy.context.view_layer.objects.active = next(iter(bpy.context.scene.objects))
-    bpy.ops.wm.save_as_mainfile(filepath=str(output/(name+".blend")))
+    if save_blend:
+        bpy.ops.wm.save_as_mainfile(filepath=str(output/(name+".blend")))
     bpy.ops.export_scene.fbx(filepath=str(output/(name+".fbx")), use_selection=True,
                              apply_unit_scale=True, object_types={"MESH"},
                              axis_forward="-Z", axis_up="Y", add_leaf_bones=False)
@@ -392,6 +455,8 @@ def export(name, builder, mats, output):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--only-leaves", action="store_true")
+    parser.add_argument("--only-bundle", action="store_true")
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     output=args.output
     output.mkdir(parents=True,exist_ok=True)
@@ -410,14 +475,22 @@ def main():
         "stem":material("Dong leaf stalk",(.17,.29,.10)),
         "tie":material("Dong leaf red tie",(.55,.13,.12)),
     }
-    export("Basket_StickyRice", lambda m:(basket(m),food_volume("rice",m)), mats, output)
-    export("Basket_MungBeans", lambda m:(basket(m),food_volume("mung",m)), mats, output)
-    export("StickyRice_Grain", lambda m:single_grain("rice",m), mats, output)
-    export("MungBean_SplitGrain", lambda m:single_grain("mung",m), mats, output)
-    export("StickyRice_Handful", lambda m:food_handful("rice",m), mats, output)
-    export("MungBean_Handful", lambda m:food_handful("mung",m), mats, output)
-    export("DongLeaf_Single", lambda m:add_leaf("Dong leaf",(0,0),0,.012,m), mats, output)
-    export("DongLeaves_Bundle", leaf_bundle, mats, output)
+    front = leaf_texture("DongLeaf_Front", output)
+    back = leaf_texture("DongLeaf_Back", output, reverse=True)
+    apply_leaf_texture(mats["leaf"], front, .36)
+    apply_leaf_texture(mats["leaf_back"], back, .57)
+    if not args.only_leaves and not args.only_bundle:
+        export("Basket_StickyRice", lambda m:(basket(m),food_volume("rice",m)), mats, output)
+        export("Basket_MungBeans", lambda m:(basket(m),food_volume("mung",m)), mats, output)
+        export("StickyRice_Grain", lambda m:single_grain("rice",m), mats, output)
+        export("MungBean_SplitGrain", lambda m:single_grain("mung",m), mats, output)
+        export("StickyRice_Handful", lambda m:food_handful("rice",m), mats, output)
+        export("MungBean_Handful", lambda m:food_handful("mung",m), mats, output)
+    if not args.only_bundle:
+        export("DongLeaf_Single", lambda m:add_leaf("Dong leaf",(0,0),0,.012,m), mats, output,
+               save_blend=not args.only_leaves)
+    export("DongLeaves_Bundle", leaf_bundle, mats, output,
+           save_blend=not (args.only_leaves or args.only_bundle))
 
 
 if __name__=="__main__":

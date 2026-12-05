@@ -3,14 +3,15 @@ using UnityEngine;
 
 /// <summary>
 /// One basket holds a finite number of ingredient portions. The visible fill
-/// level and remaining stock are saved together after every successful pickup.
+/// level changes on pickup; stock is saved only when that portion is placed.
 /// </summary>
-public class BasketIngredientSource : Interactable
+public class BasketIngredientSource : Interactable, BanhIngredientCarry.ISource
 {
     [Serializable]
     private class StockSaveData
     {
         public int remaining;
+        public int initial;
     }
 
     [SerializeField] private string itemId = "gao_nep";
@@ -27,7 +28,11 @@ public class BasketIngredientSource : Interactable
     {
         remainingPortions = Mathf.Max(1, initialPortions);
         if (Application.isPlaying && SaveSystem.TryLoad(SaveKey, out StockSaveData data))
-            remainingPortions = Mathf.Clamp(data.remaining, 0, initialPortions);
+        {
+            int oldInitial = data.initial > 0 ? data.initial : 5;
+            int taken = Mathf.Clamp(oldInitial - data.remaining, 0, oldInitial);
+            remainingPortions = Mathf.Clamp(initialPortions - taken, 0, initialPortions);
+        }
         UpdateFillVisual();
     }
 
@@ -43,20 +48,28 @@ public class BasketIngredientSource : Interactable
         if (!isActiveAndEnabled || player == null || remainingPortions <= 0)
             return;
 
-        // Add returns zero when the bag is full. In that case stock stays put.
-        int added = InventoryManager.Instance.Add(itemId, 1, itemName);
-        if (added != 1)
+        if (!BanhIngredientCarry.TryTake(itemId, this))
             return;
 
         remainingPortions--;
         UpdateFillVisual();
-        SaveSystem.Save(SaveKey, new StockSaveData { remaining = remainingPortions });
     }
+
+    public SaveFileWrite CreateStockWrite() => SaveFileWrite.Create(SaveKey, new StockSaveData
+        {
+            remaining = remainingPortions,
+            initial = initialPortions
+        });
+
+    private void OnDestroy() => BanhIngredientCarry.ClearIfSource(this);
 
     private string SaveKey => "basket_stock_" + saveId;
 
     private void UpdateFillVisual()
     {
+        // Existing basket models have five fill meshes. Two rice portions share
+        // each visible step when the basket holds ten portions.
+        int visibleStage = Mathf.CeilToInt(5f * remainingPortions / initialPortions);
         foreach (var renderer in GetComponentsInChildren<Renderer>(true))
         {
             string name = renderer.gameObject.name;
@@ -64,7 +77,7 @@ public class BasketIngredientSource : Interactable
                 continue;
             int position = "FillStage_".Length;
             if (position < name.Length && char.IsDigit(name[position]))
-                renderer.enabled = name[position] - '0' == remainingPortions;
+                renderer.enabled = name[position] - '0' == visibleStage;
         }
     }
 }

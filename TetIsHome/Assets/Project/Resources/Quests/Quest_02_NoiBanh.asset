@@ -19,16 +19,16 @@ MonoBehaviour:
   order: 3
   sequential: 0
   objectives:
-  - type: 0
-    targetId: dong_leaf
+  - type: 5
+    targetId: la_dong_da_dat
     amount: 1
-    description: "H\u00E1i l\u00E1 dong"
-    consumeItems: 1
+    description: "\u0110\u1EB7t l\u00E1 dong l\u00EAn chi\u1EBFu"
+    consumeItems: 0
   - type: 0
     targetId: lat_tre
     amount: 1
     description: "T\u00ECm l\u1EA1t tre \u0111\u1EC3 bu\u1ED9c b\u00E1nh"
-    consumeItems: 1
+    consumeItems: 0
   - type: 5
     targetId: chieu_da_nhat
     amount: 1
@@ -39,20 +39,18 @@ MonoBehaviour:
     amount: 1
     description: "Tr\u1EA3i chi\u1EBFu ngo\u00E0i s\u00E2n"
     consumeItems: 0
-  - type: 2
-    targetId: goi_banh
-    amount: 1
-    description: "Trở về nhà bà để gói bánh chưng"
+  - type: 5
+    targetId: banh_da_goi
+    amount: 5
+    description: "Gói 5 bánh chưng trên chiếu"
     consumeItems: 0
-  requiresTurnIn: 1
-  turnInScene: 02_House
+  requiresTurnIn: 0
+  turnInScene:
   autoStart: 1
   requiredQuestId: ve_nha_ba
   itemsOnStart: []
   coinReward: 0
-  itemRewards:
-  - itemId: banh_chung
-    amount: 2
+  itemRewards: []
   trustReward: 10
   trustPenalty: 0
   nextQuestId: 
