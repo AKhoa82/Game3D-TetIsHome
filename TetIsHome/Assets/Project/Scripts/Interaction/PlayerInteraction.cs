@@ -44,7 +44,7 @@ public class PlayerInteraction : MonoBehaviour
 
         DetectInteractable();
 
-        if (currentInteractable != null && IsInteractPressed())
+        if (currentInteractable != null && IsInteractPressed(currentInteractable.InteractionKey))
         {
             currentInteractable.Interact(gameObject);
             // Refresh immediately after a pickup or door toggle.
@@ -104,7 +104,7 @@ public class PlayerInteraction : MonoBehaviour
             {
                 currentInteractable = interactable;
 
-                ShowPrompt(interactable.GetPrompt());
+                ShowPrompt(interactable);
             }
 
             // A solid object in front must occlude everything behind it.
@@ -136,23 +136,27 @@ public class PlayerInteraction : MonoBehaviour
         return false;
     }
 
-    private bool IsInteractPressed()
+    private bool IsInteractPressed(KeyCode key)
     {
 #if ENABLE_INPUT_SYSTEM
-        return Keyboard.current != null &&
-               Keyboard.current.fKey.wasPressedThisFrame;
+        if (Keyboard.current == null)
+            return false;
+
+        return key == KeyCode.G
+            ? Keyboard.current.gKey.wasPressedThisFrame
+            : Keyboard.current.fKey.wasPressedThisFrame;
 #elif ENABLE_LEGACY_INPUT_MANAGER
-        return Input.GetKeyDown(KeyCode.F);
+        return Input.GetKeyDown(key);
 #else
         return false;
 #endif
     }
 
-    private void ShowPrompt(string message)
+    private void ShowPrompt(Interactable interactable)
     {
         if (interactionText != null)
         {
-            interactionText.text = "[F] " + message;
+            interactionText.text = "[" + interactable.InteractionKey + "] " + interactable.GetPrompt();
             interactionText.enabled = true;
         }
     }

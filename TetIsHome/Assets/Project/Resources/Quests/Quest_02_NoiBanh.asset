@@ -29,6 +29,16 @@ MonoBehaviour:
     amount: 1
     description: "T\u00ECm l\u1EA1t tre \u0111\u1EC3 bu\u1ED9c b\u00E1nh"
     consumeItems: 1
+  - type: 5
+    targetId: chieu_da_nhat
+    amount: 1
+    description: "Nh\u1EB7t chi\u1EBFu cu\u1ED9n trong b\u1EBFp"
+    consumeItems: 0
+  - type: 5
+    targetId: chieu_da_trai
+    amount: 1
+    description: "Tr\u1EA3i chi\u1EBFu ngo\u00E0i s\u00E2n"
+    consumeItems: 0
   - type: 2
     targetId: goi_banh
     amount: 1

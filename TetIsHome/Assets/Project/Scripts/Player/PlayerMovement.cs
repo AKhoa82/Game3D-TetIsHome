@@ -20,6 +20,9 @@ public class PlayerMovement : MonoBehaviour
     private float verticalVelocity;
     private PlayerStamina playerStamina;
     private PlayerCombat playerCombat;
+    private bool movementLocked;
+
+    public bool IsMovementLocked => movementLocked;
 
     [Header("Animation")]
     [SerializeField] private Animator animator;
@@ -39,6 +42,9 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        if (movementLocked)
+            return;
+
         Vector2 input = ReadMoveInput();
         Vector3 direction = GetWorldDirection(input);
 
@@ -196,6 +202,14 @@ public class PlayerMovement : MonoBehaviour
     public void ResetVerticalVelocity()
     {
         verticalVelocity = -2f;
+    }
+
+    public void SetMovementLocked(bool locked)
+    {
+        movementLocked = locked;
+        verticalVelocity = locked ? 0f : -2f;
+        if (locked && animator != null)
+            animator.SetFloat("Speed", 0f);
     }
 
     public Vector3 GetMoveDirection()
