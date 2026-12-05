@@ -181,6 +181,16 @@ public static class TetUIIcons
         Segment(p, new Vector2(-0.5f, -0.5f), new Vector2(0.5f, 0.5f), 0.12f),
         Segment(p, new Vector2(-0.5f, 0.5f), new Vector2(0.5f, -0.5f), 0.12f)));
 
+    /// <summary>Trai tim (Mau).</summary>
+    public static Sprite Heart => Get("Heart", p => Mathf.Min(
+        Mathf.Min(Circle(p, new Vector2(-0.3f, 0.25f), 0.38f), Circle(p, new Vector2(0.3f, 0.25f), 0.38f)),
+        Polygon(p, new Vector2(-0.66f, 0.12f), new Vector2(0f, -0.8f), new Vector2(0.66f, 0.12f))));
+
+    /// <summary>Tia set (The luc / Stamina).</summary>
+    public static Sprite Bolt => Get("Bolt", p => Mathf.Min(
+        Polygon(p, new Vector2(0.22f, 0.9f), new Vector2(-0.5f, -0.1f), new Vector2(0.12f, -0.1f)),
+        Polygon(p, new Vector2(-0.12f, 0.1f), new Vector2(0.5f, 0.1f), new Vector2(-0.22f, -0.9f))));
+
     /// <summary>Hai vach dung (nut tam dung).</summary>
     public static Sprite Pause => Get("Pause", p => Mathf.Min(
         Box(p, new Vector2(-0.3f, 0f), new Vector2(0.15f, 0.56f), 0.07f),

@@ -163,8 +163,10 @@ public class GuideHUD : MonoBehaviour
             var line = subtitleQueue.Dequeue();
             bool isThought = string.IsNullOrEmpty(line.speaker);
 
-            subtitleSpeaker.text = isThought ? "" : line.speaker;
-            subtitleBody.text = isThought ? "<i>" + line.text + "</i>" : line.text;
+            // {ten} trong cau thoai = ten nguoi choi
+            string body = PlayerProfile.Format(line.text);
+            subtitleSpeaker.text = isThought ? "" : PlayerProfile.Format(line.speaker);
+            subtitleBody.text = isThought ? "<i>" + body + "</i>" : body;
 
             SetVisible(subtitleGroup, true);
             yield return new WaitForSeconds(line.duration);
@@ -294,9 +296,10 @@ public class GuideHUD : MonoBehaviour
 
         var root = canvasGO.transform;
 
-        // Muc tieu - goc tren trai
+        // Muc tieu - goc tren trai, ngay duoi khung Mau / The luc / Tien (PlayerStatusHUD)
         objectiveGroup = CreatePanel("Objective", root,
-            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -32f), new Vector2(560f, 92f));
+            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -(PlayerStatusHUD.BottomFromTop + 14f)),
+            new Vector2(560f, 92f));
         var title = CreateText("Title", objectiveGroup.transform, 20, Gold, TextAnchor.UpperLeft,
             new Vector2(20f, -10f), new Vector2(-20f, -10f), 28f);
         title.text = objectiveTitle;

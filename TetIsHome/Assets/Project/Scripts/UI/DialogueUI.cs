@@ -38,6 +38,7 @@ public class DialogueChoice
 /// Tu tao khi chay (khong can prefab). Goi DialogueUI.Play(lines, choices, onFinished).
 /// Dieu khien: [E] / Space / Enter / click = hien het cau hoac sang cau tiep,
 /// [1]-[4] hoac chuot = chon, [Esc] = bo qua toi phan lua chon (hoac ket thuc).
+/// Viet {ten} trong cau thoai / lua chon de chen ten nguoi choi.
 /// Trong luc hoi thoai game tam dung (giong tui do).
 /// </summary>
 public class DialogueUI : MonoBehaviour
@@ -335,11 +336,12 @@ public class DialogueUI : MonoBehaviour
         bool isThought = string.IsNullOrEmpty(line.speaker);
 
         nameplate.gameObject.SetActive(!isThought);
-        speakerText.text = isThought ? "" : line.speaker;
+        speakerText.text = isThought ? "" : PlayerProfile.Format(line.speaker);
         bodyText.fontStyle = isThought ? FontStyle.Italic : FontStyle.Normal;
         bodyText.color = isThought ? ThoughtColor : Cream;
 
-        fullText = line.text ?? "";
+        // {ten} trong cau thoai = ten nguoi choi
+        fullText = PlayerProfile.Format(line.text ?? "");
         visibleChars = 0f;
         typing = true;
         bodyText.text = "";
@@ -378,7 +380,7 @@ public class DialogueUI : MonoBehaviour
 
             if (used)
             {
-                choiceLabels[i].text = (i + 1) + ".  " + pendingChoices[i].text;
+                choiceLabels[i].text = (i + 1) + ".  " + PlayerProfile.Format(pendingChoices[i].text);
                 button.PlayEntrance(i * 0.08f);
             }
         }
