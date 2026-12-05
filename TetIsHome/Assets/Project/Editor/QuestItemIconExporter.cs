@@ -8,7 +8,7 @@ public static class QuestItemIconExporter
     private const string SourceFolder =
         "Assets/Project/Prefabs/QuestItems";
 
-    private const string OutputFolder =
+    internal const string OutputFolder =
         "Assets/Project/ItemIcons";
 
     private const int IconSize = 512;
@@ -43,7 +43,11 @@ public static class QuestItemIconExporter
         Debug.Log("Da xuat " + exported + " icon!");
     }
 
-    private static bool ExportPrefabIcon(GameObject prefab)
+    /// <summary>
+    /// Chup icon cho prefab, luu PNG vao OutputFolder (ten file = fileName hoac ten prefab)
+    /// va import thanh Sprite. ItemIconTools dung lai ham nay cho prefab ngoai thu muc QuestItems.
+    /// </summary>
+    internal static bool ExportPrefabIcon(GameObject prefab, string fileName = null)
     {
         GameObject instance = null;
         GameObject cameraGO = null;
@@ -187,7 +191,7 @@ public static class QuestItemIconExporter
             }
 
             string outputPath =
-                OutputFolder + "/" + prefab.name + ".png";
+                OutputFolder + "/" + (string.IsNullOrEmpty(fileName) ? prefab.name : fileName) + ".png";
 
             File.WriteAllBytes(
                 outputPath, image.EncodeToPNG());

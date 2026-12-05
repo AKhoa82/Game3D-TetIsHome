@@ -15,7 +15,7 @@ MonoBehaviour:
   id: banh_chung
   displayName: "B\u00E1nh ch\u01B0ng"
   description: "Mi\u1EBFng b\u00E1nh ch\u01B0ng n\u00F3ng h\u1ED5i. H\u1ED3i 30 m\u00E1u."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 806dd2356ae14861a9638de2e91d0b34, type: 3}
   iconColor: {r: 0.45, g: 0.8, b: 0.35, a: 1}
   type: 2
   maxStack: 10
