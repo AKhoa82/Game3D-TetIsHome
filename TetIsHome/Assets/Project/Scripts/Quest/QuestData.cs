@@ -59,6 +59,11 @@ public class QuestData : ScriptableObject
     public bool sequential = true;
     public List<QuestObjective> objectives = new List<QuestObjective>();
 
+    [Tooltip("Muc tieu cuoi la tuong tac tra nhiem vu, chi mo khi cac muc tieu truoc da xong.")]
+    public bool requiresTurnIn;
+    [Tooltip("Scene duoc phep tra nhiem vu (de trong = bat ky scene nao).")]
+    public string turnInScene;
+
     [Header("Tu nhan nhiem vu")]
     [Tooltip("Tu nhan khi Player vao map choi (khong can nguoi giao)")]
     public bool autoStart;

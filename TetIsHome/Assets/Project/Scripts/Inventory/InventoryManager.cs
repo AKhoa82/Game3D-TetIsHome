@@ -66,6 +66,7 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] private bool autoSave = true;
 
     private bool dirty;
+    private float retrySaveAt;
 
     private readonly List<InventorySlot> slots = new List<InventorySlot>();
 
@@ -124,7 +125,7 @@ public class InventoryManager : MonoBehaviour
     // Gom moi thay doi trong mot frame thanh mot lan ghi file
     private void LateUpdate()
     {
-        if (dirty)
+        if (dirty && Time.unscaledTime >= retrySaveAt)
             SaveToDisk();
     }
 
@@ -136,8 +137,10 @@ public class InventoryManager : MonoBehaviour
 
     public bool SaveToDisk()
     {
-        dirty = false;
-        return SaveSystem.Save(SaveKey, CreateSaveData());
+        bool saved = SaveSystem.Save(SaveKey, CreateSaveData());
+        dirty = !saved;
+        if (!saved) retrySaveAt = Time.unscaledTime + 1f;
+        return saved;
     }
 
     /// <summary>Nap tui do tu file. Chua co file thi giu tui trong.</summary>
@@ -210,6 +213,111 @@ public class InventoryManager : MonoBehaviour
         if (item == null || amount <= 0)
             return 0;
 
+        int added = AddWithoutEvents(item, amount);
+        NotifyAdded(item, amount, added);
+        return added;
+    }
+
+    /// <summary>Publish pickup events only after its inventory/world save is committed.</summary>
+    public int AddAndPersist(string id, int amount, string fallbackName,
+        Func<InventorySaveData, int, bool> persist)
+    {
+        var item = ItemDatabase.Get(id, fallbackName);
+        if (item == null || amount <= 0 || persist == null) return 0;
+        var before = slots.ToArray();
+        var counts = Array.ConvertAll(before, slot => slot.count);
+        int added;
+        bool accepted;
+        try
+        {
+            added = AddWithoutEvents(item, amount);
+            accepted = added == 0 || persist(CreateSaveData(), added);
+        }
+        catch (Exception error)
+        {
+            Debug.LogException(error);
+            added = 0;
+            accepted = false;
+        }
+        if (!accepted)
+        {
+            slots.Clear();
+            for (int i = 0; i < before.Length; i++)
+            {
+                before[i].count = counts[i];
+                slots.Add(before[i]);
+            }
+            return 0;
+        }
+        // Do not roll back accepted data if a gameplay event handler throws.
+        NotifyAdded(item, amount, added);
+        return added;
+    }
+
+    /// <summary>Exchange all ingredients/rewards, publishing events only after the complete save commits.</summary>
+    internal bool ExchangeAndPersist(List<ItemReward> costs, List<ItemReward> rewards,
+        Func<InventorySaveData, bool> persist, Action committed)
+    {
+        var before = slots.ToArray();
+        var counts = Array.ConvertAll(before, slot => slot.count);
+        bool accepted = false;
+        try
+        {
+            foreach (var cost in costs)
+            {
+                if (cost.amount <= 0 || !Has(cost.itemId, cost.amount)) return false;
+                int remaining = cost.amount;
+                for (int i = slots.Count - 1; i >= 0 && remaining > 0; i--)
+                {
+                    var slot = slots[i];
+                    if (slot.item.id != cost.itemId) continue;
+                    int take = Mathf.Min(remaining, slot.count);
+                    slot.count -= take;
+                    remaining -= take;
+                    if (slot.count == 0) slots.RemoveAt(i);
+                }
+            }
+            foreach (var reward in rewards)
+            {
+                if (reward.amount <= 0 ||
+                    AddWithoutEvents(ItemDatabase.Get(reward.itemId), reward.amount) != reward.amount)
+                {
+                    Debug.LogWarning("Không đủ chỗ nhận toàn bộ phần thưởng; giữ nguyên nguyên liệu và nhiệm vụ.");
+                    return false;
+                }
+            }
+            accepted = persist(CreateSaveData());
+        }
+        catch (Exception error)
+        {
+            Debug.LogException(error);
+        }
+        finally
+        {
+            if (!accepted)
+            {
+                slots.Clear();
+                for (int i = 0; i < before.Length; i++)
+                {
+                    before[i].count = counts[i];
+                    slots.Add(before[i]);
+                }
+            }
+        }
+        if (!accepted) return false;
+
+        // Mark the quest completed before inventory events can re-enter QuestManager.
+        committed();
+        foreach (var cost in costs)
+            OnItemRemoved?.Invoke(ItemDatabase.Get(cost.itemId), cost.amount);
+        foreach (var reward in rewards)
+            OnItemAdded?.Invoke(ItemDatabase.Get(reward.itemId), reward.amount);
+        OnChanged?.Invoke();
+        return true;
+    }
+
+    private int AddWithoutEvents(ItemData item, int amount)
+    {
         int remaining = amount;
         int maxStack = Mathf.Max(1, item.maxStack);
 
@@ -235,18 +343,19 @@ public class InventoryManager : MonoBehaviour
             remaining -= put;
         }
 
-        int added = amount - remaining;
+        return amount - remaining;
+    }
 
+    private void NotifyAdded(ItemData item, int amount, int added)
+    {
         if (added > 0)
         {
             OnItemAdded?.Invoke(item, added);
             OnChanged?.Invoke();
         }
 
-        if (remaining > 0)
+        if (added < amount)
             OnInventoryFull?.Invoke(item);
-
-        return added;
     }
 
     // ------------------------------------------------------------------ kiem tra

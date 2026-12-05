@@ -16,6 +16,8 @@ public class QuestProgress
     public int CurrentIndex { get; internal set; }
 
     internal readonly int[] progress;
+    // The turn-in transaction already includes Village Trust; its event must not award it again.
+    internal bool RewardsCommitted { get; set; }
 
     public QuestProgress(QuestData quest)
     {
@@ -31,10 +33,20 @@ public class QuestProgress
     public bool IsObjectiveDone(int index) => progress[index] >= Quest.objectives[index].amount;
 
     /// <summary>Quest lan luot: chi hien muc tieu da xong va muc tieu dang lam.</summary>
-    public bool IsObjectiveVisible(int index) => !Quest.sequential || index <= CurrentIndex;
+    public bool IsObjectiveVisible(int index) => PrerequisitesDone(index) && (!Quest.sequential || index <= CurrentIndex);
 
     /// <summary>Muc tieu dang nhan tien do (quest lan luot: chi muc tieu hien tai).</summary>
-    public bool IsObjectiveOpen(int index) => Quest.sequential ? index == CurrentIndex : !IsObjectiveDone(index);
+    public bool IsObjectiveOpen(int index) => PrerequisitesDone(index) &&
+        (Quest.sequential ? index == CurrentIndex : !IsObjectiveDone(index));
+
+    private bool PrerequisitesDone(int index)
+    {
+        if (!Quest.requiresTurnIn || index != ObjectiveCount - 1)
+            return true;
+        for (int i = 0; i < index; i++)
+            if (!IsObjectiveDone(i)) return false;
+        return true;
+    }
 
     public bool AllObjectivesDone
     {

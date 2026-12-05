@@ -30,7 +30,7 @@ public static class GameProgress
 
     /// <summary>Co du lieu de "Choi tiep" khong.</summary>
     public static bool HasSave => SaveSystem.Exists(SaveKey) || SaveSystem.Exists(InventoryManager.SaveKey) ||
-                                  SaveSystem.Exists(QuestManager.SaveKey);
+                                  SaveSystem.Exists(QuestManager.SaveKey) || SaveSystem.Exists(GameSession.SaveKey);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Hook()
@@ -58,6 +58,8 @@ public static class GameProgress
     /// </summary>
     public static string PrepareContinue()
     {
+        WorldState.PrepareContinue();
+        GameSession.RestoreForContinue();
         pendingRestore = SaveSystem.TryLoad(SaveKey, out ProgressSaveData data) ? data : null;
         return pendingRestore?.lastScene;
     }
@@ -147,19 +149,18 @@ public static class GameProgress
 
     /// <summary>
     /// Bat dau van moi: xoa moi file luu, lam trong tui do, xoa tien do nhiem vu, Niem Tin ve diem dau,
-    /// va bo GameSession cu (mau/the luc/xu se ve mac dinh khi GameSession duoc tao lai).
+    /// va reset GameSession ve HP = 100, Stamina = 100, Coins = 0.
     /// </summary>
     public static void StartNewGame()
     {
         current = null;
         pendingRestore = null;
+        // Reset in place so a deferred Destroy cannot leave stale stats for the next scene.
+        GameSession.ResetForNewGame();
         SaveSystem.DeleteAll();
+        WorldState.ResetForNewGame();
         InventoryManager.Instance.DeleteSave();
         QuestManager.Instance.DeleteSave();
         VillageTrustManager.Instance.ResetToStart();
-
-        var session = UnityEngine.Object.FindFirstObjectByType<GameSession>();
-        if (session != null)
-            UnityEngine.Object.Destroy(session.gameObject);
     }
 }

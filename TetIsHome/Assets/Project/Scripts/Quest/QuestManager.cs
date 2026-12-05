@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>Du lieu nhiem vu ghi ra file (chi luu id, trang thai va tien do).</summary>
 [Serializable]
@@ -237,6 +238,11 @@ public class QuestManager : MonoBehaviour
 
         foreach (var p in GetQuests(QuestState.Active))
         {
+            // Recheck ingredients before accepting the final NPC interaction.
+            if (p.Quest.requiresTurnIn)
+                Evaluate(p);
+            if (p.State != QuestState.Active)
+                continue;
             bool changed = false;
 
             for (int i = 0; i < p.ObjectiveCount; i++)
@@ -246,14 +252,18 @@ public class QuestManager : MonoBehaviour
                     !string.Equals(objective.targetId, targetId, StringComparison.OrdinalIgnoreCase))
                     continue;
 
+                if (p.Quest.requiresTurnIn && i == p.ObjectiveCount - 1 &&
+                    !string.IsNullOrEmpty(p.Quest.turnInScene) &&
+                    SceneManager.GetActiveScene().name != p.Quest.turnInScene)
+                    continue;
+
                 p.progress[i] = Mathf.Min(objective.amount, p.progress[i] + amount);
                 changed = true;
             }
 
             if (changed)
             {
-                any = true;
-                Evaluate(p, true);
+                any |= Evaluate(p, true);
             }
         }
 
@@ -264,7 +274,7 @@ public class QuestManager : MonoBehaviour
     public void ForceCompleteCurrentObjective(string id)
     {
         var p = Get(id);
-        if (p == null || p.State != QuestState.Active)
+        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn)
             return;
 
         for (int i = 0; i < p.ObjectiveCount; i++)
@@ -310,10 +320,10 @@ public class QuestManager : MonoBehaviour
     /// Cap nhat muc tieu Collect, chuyen sang muc tieu ke, hoan thanh neu xong het.
     /// progressChanged = vua cong tien do tu ben ngoai (Report), luon bao cho UI.
     /// </summary>
-    private void Evaluate(QuestProgress p, bool progressChanged = false)
+    private bool Evaluate(QuestProgress p, bool progressChanged = false)
     {
         if (p.State != QuestState.Active)
-            return;
+            return false;
 
         var inventory = InventoryManager.Instance;
         bool changed = progressChanged;
@@ -351,8 +361,16 @@ public class QuestManager : MonoBehaviour
 
         if (p.AllObjectivesDone)
         {
-            Complete(p);
-            return;
+            if (Complete(p)) return true;
+            // A rejected turn-in (full bag / save failure) remains available to retry.
+            if (p.Quest.requiresTurnIn && p.ObjectiveCount > 0)
+            {
+                p.progress[p.ObjectiveCount - 1] = 0;
+                p.CurrentIndex = Mathf.Min(p.CurrentIndex, p.ObjectiveCount - 1);
+            }
+            OnQuestUpdated?.Invoke(p);
+            OnChanged?.Invoke();
+            return false;
         }
 
         if (changed)
@@ -360,6 +378,7 @@ public class QuestManager : MonoBehaviour
             OnQuestUpdated?.Invoke(p);
             OnChanged?.Invoke();
         }
+        return true;
     }
 
     // ------------------------------------------------------------------ hoan thanh / that bai
@@ -367,31 +386,38 @@ public class QuestManager : MonoBehaviour
     public bool CompleteQuest(string id)
     {
         var p = Get(id);
-        if (p == null || p.State != QuestState.Active)
+        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn)
             return false;
 
-        Complete(p);
-        return true;
+        return Complete(p);
     }
 
-    private void Complete(QuestProgress p)
+    private bool Complete(QuestProgress p)
     {
-        // Doi trang thai truoc de cac thay doi tui do ben duoi khong danh gia lai quest nay
-        p.State = QuestState.Completed;
-        var quest = p.Quest;
-        var inventory = InventoryManager.Instance;
-
-        foreach (var objective in quest.objectives)
+        if (p.State != QuestState.Active) return false;
+        if (p.Quest.requiresTurnIn)
         {
-            if (objective.type == ObjectiveType.Collect && objective.consumeItems)
-                inventory.Remove(objective.targetId, Mathf.Min(objective.amount, inventory.Count(objective.targetId)));
+            if (!CommitTurnIn(p)) return false;
         }
+        else
+        {
+            // Doi trang thai truoc de cac thay doi tui do ben duoi khong danh gia lai quest nay
+            p.State = QuestState.Completed;
+            var quest = p.Quest;
+            var inventory = InventoryManager.Instance;
 
-        if (quest.coinReward > 0)
-            GameSession.Instance.AddCoins(quest.coinReward);
+            foreach (var objective in quest.objectives)
+            {
+                if (objective.type == ObjectiveType.Collect && objective.consumeItems)
+                    inventory.Remove(objective.targetId, Mathf.Min(objective.amount, inventory.Count(objective.targetId)));
+            }
 
-        foreach (var reward in quest.itemRewards)
-            inventory.Add(reward.itemId, reward.amount);
+            if (quest.coinReward > 0)
+                GameSession.Instance.AddCoins(quest.coinReward);
+
+            foreach (var reward in quest.itemRewards)
+                inventory.Add(reward.itemId, reward.amount);
+        }
 
         if (Tracked == p)
             Tracked = FirstActive();
@@ -399,10 +425,56 @@ public class QuestManager : MonoBehaviour
         OnQuestCompleted?.Invoke(p);
         OnChanged?.Invoke();
 
-        if (!string.IsNullOrEmpty(quest.nextQuestId))
-            StartQuest(quest.nextQuestId);
+        if (!string.IsNullOrEmpty(p.Quest.nextQuestId))
+            StartQuest(p.Quest.nextQuestId);
 
         StartAvailableQuests();
+        return true;
+    }
+
+    private bool CommitTurnIn(QuestProgress p)
+    {
+        if (!p.AllObjectivesDone || (!string.IsNullOrEmpty(p.Quest.turnInScene) &&
+            SceneManager.GetActiveScene().name != p.Quest.turnInScene)) return false;
+
+        var costs = new List<ItemReward>();
+        foreach (var objective in p.Quest.objectives)
+            if (objective.type == ObjectiveType.Collect && objective.consumeItems)
+                costs.Add(new ItemReward { itemId = objective.targetId, amount = objective.amount });
+
+        var trust = VillageTrustManager.Instance;
+        trust.HookQuests();
+        var trustData = trust.CreateQuestRewardSaveData(p.Quest);
+        var session = GameSession.Instance;
+        return InventoryManager.Instance.ExchangeAndPersist(costs, p.Quest.itemRewards, inventoryData =>
+        {
+            var questData = CreateSaveData();
+            questData.quests.Find(saved => saved.id == p.Quest.id).state = QuestState.Completed;
+            if (questData.trackedId == p.Quest.id)
+                questData.trackedId = questData.quests.Find(saved => saved.id != p.Quest.id && saved.state == QuestState.Active)?.id;
+            var writes = new List<SaveFileWrite>
+            {
+                SaveFileWrite.Create(InventoryManager.SaveKey, inventoryData),
+                SaveFileWrite.Create(SaveKey, questData),
+                SaveFileWrite.Create(VillageTrustManager.SaveKey, trustData)
+            };
+            if (p.Quest.coinReward > 0)
+                writes.Add(SaveFileWrite.Create(GameSession.SaveKey, new SessionSaveData
+                {
+                    version = 1,
+                    health = session.Health <= 0 ? session.MaxHealth : session.Health,
+                    stamina = session.Health <= 0 ? session.MaxStamina : session.Stamina,
+                    coins = (int)Math.Min(int.MaxValue, (long)session.Coins + p.Quest.coinReward)
+                }));
+            // Reuse the existing World State journal: all rewards and completion commit together.
+            return SaveSystem.SaveBatch(writes.ToArray());
+        }, () =>
+        {
+            p.State = QuestState.Completed;
+            p.RewardsCommitted = true;
+            if (p.Quest.coinReward > 0) session.AddCoins(p.Quest.coinReward);
+            trust.ApplyCommittedQuestReward(p.Quest, trustData);
+        });
     }
 
     /// <summary>Danh dau that bai (vd: noi banh bi chuot pha, het thoi gian).</summary>
@@ -452,8 +524,9 @@ public class QuestManager : MonoBehaviour
 
     public bool SaveToDisk()
     {
-        dirty = false;
-        return SaveSystem.Save(SaveKey, CreateSaveData());
+        bool saved = SaveSystem.Save(SaveKey, CreateSaveData());
+        dirty = !saved;
+        return saved;
     }
 
     public bool LoadFromDisk()

@@ -190,6 +190,8 @@ public class VillageTrustManager : MonoBehaviour
 
     private void HandleQuestCompleted(QuestProgress p)
     {
+        if (p.RewardsCommitted)
+            return;
         if (p.Quest.trustReward != 0)
             Add(p.Quest.trustReward, "Hoàn thành: " + p.Quest.Title);
     }
@@ -237,6 +239,30 @@ public class VillageTrustManager : MonoBehaviour
     {
         EnsureLoaded();
         return new VillageTrustSaveData { value = value, history = new List<TrustChange>(history) };
+    }
+
+    /// <summary>Prepare a reward snapshot without publishing or saving a partial turn-in.</summary>
+    internal VillageTrustSaveData CreateQuestRewardSaveData(QuestData quest)
+    {
+        var data = CreateSaveData();
+        int next = Mathf.Clamp(data.value + quest.trustReward, MinValue, MaxValue);
+        if (next != data.value)
+        {
+            data.history.Add(new TrustChange { delta = next - data.value, reason = "Hoàn thành: " + quest.Title });
+            while (data.history.Count > maxHistory && data.history.Count > 0)
+                data.history.RemoveAt(0);
+        }
+        data.value = next;
+        return data;
+    }
+
+    internal void ApplyCommittedQuestReward(QuestData quest, VillageTrustSaveData data)
+    {
+        int before = Value;
+        LoadSaveData(data, false);
+        int applied = value - before;
+        if (applied != 0)
+            OnChanged?.Invoke(value, applied, "Hoàn thành: " + quest.Title);
     }
 
     public void LoadSaveData(VillageTrustSaveData data, bool notify = true)

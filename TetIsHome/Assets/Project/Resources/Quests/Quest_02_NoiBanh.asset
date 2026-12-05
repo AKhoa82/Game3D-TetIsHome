@@ -29,6 +29,13 @@ MonoBehaviour:
     amount: 1
     description: "T\u00ECm l\u1EA1t tre \u0111\u1EC3 bu\u1ED9c b\u00E1nh"
     consumeItems: 1
+  - type: 2
+    targetId: goi_banh
+    amount: 1
+    description: "Trở về nhà bà để gói bánh chưng"
+    consumeItems: 0
+  requiresTurnIn: 1
+  turnInScene: 02_House
   autoStart: 1
   requiredQuestId: ve_nha_ba
   itemsOnStart: []
