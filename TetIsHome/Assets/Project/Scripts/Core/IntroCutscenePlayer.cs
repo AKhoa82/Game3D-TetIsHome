@@ -66,6 +66,13 @@ public class IntroCutscenePlayer : MonoBehaviour
         "Bắt đầu chơi mới?\nTúi đồ và tiến trình đã lưu sẽ bị xóa.";
     [SerializeField] private string cancelLabel = "Hủy";
 
+    [Header("Nhap ten khi Choi moi")]
+    [SerializeField] private string nameEntryTitle = "Nhập tên của bạn";
+    [SerializeField] private string nameEntryPlaceholder = "Ví dụ: Minh";
+    [SerializeField] private string nameEntryEmptyWarning = "Hãy nhập tên trước khi bắt đầu nhé!";
+    [SerializeField] private string startLabel = "Bắt đầu";
+    [SerializeField] private string backLabel = "Quay lại";
+
     [Header("Chuyen canh")]
     [SerializeField] private float crossfadeSeconds = 0.8f;
     [SerializeField] private float fadeOutSeconds = 0.8f;
@@ -92,6 +99,12 @@ public class IntroCutscenePlayer : MonoBehaviour
     private TitleMenuButton[] confirmButtons;
     private Button confirmCancelButton;
     private bool confirmOpen;
+
+    private CanvasGroup nameGroup;
+    private TitleMenuButton[] nameButtons;
+    private InputField nameInput;
+    private Text nameWarning;
+    private bool nameOpen;
 
     private Font menuFont;
     private Button settingsButton;
@@ -260,6 +273,10 @@ public class IntroCutscenePlayer : MonoBehaviour
         {
             UpdateSkip();
         }
+        else if (state == State.Title && nameOpen)
+        {
+            UpdateNameEntry();
+        }
         else if (state == State.Title && confirmOpen)
         {
             Keyboard keyboard = Keyboard.current;
@@ -427,7 +444,7 @@ public class IntroCutscenePlayer : MonoBehaviour
     // Choi tiep: vao lai map va vi tri luc dung choi (tui do, nhiem vu da tu nap tu file luu)
     private void OnContinueClicked()
     {
-        if (state != State.Title || confirmOpen || settingsOpen)
+        if (state != State.Title || confirmOpen || settingsOpen || nameOpen)
             return;
 
         // Nap lai dung map va vi tri luc dung choi
@@ -438,13 +455,13 @@ public class IntroCutscenePlayer : MonoBehaviour
 
     private void OnNewGameClicked()
     {
-        if (state != State.Title || confirmOpen || settingsOpen)
+        if (state != State.Title || confirmOpen || settingsOpen || nameOpen)
             return;
 
         if (hasSave)
             ShowNewGameConfirm();
         else
-            BeginNewGame();
+            ShowNameEntry();
     }
 
     private void OnConfirmNewGame()
@@ -453,7 +470,7 @@ public class IntroCutscenePlayer : MonoBehaviour
             return;
 
         HideNewGameConfirm(false);
-        BeginNewGame();
+        ShowNameEntry();
     }
 
     private void OnCancelNewGame()
@@ -462,10 +479,96 @@ public class IntroCutscenePlayer : MonoBehaviour
             HideNewGameConfirm(true);
     }
 
-    private void BeginNewGame()
+    private void BeginNewGame(string playerName)
     {
         GameProgress.StartNewGame();
+        // Luu ten sau khi xoa du lieu cu (StartNewGame xoa moi file luu)
+        PlayerProfile.SetName(playerName);
         StartLoading(nextSceneName, nextSpawnId);
+    }
+
+    // ------------------------------------------------------------------ nhap ten
+
+    private void ShowNameEntry()
+    {
+        nameOpen = true;
+        menuGroup.interactable = false;
+
+        nameGroup.alpha = 1f;
+        nameGroup.interactable = true;
+        nameGroup.blocksRaycasts = true;
+        nameWarning.text = "";
+        nameInput.text = PlayerProfile.HasName ? PlayerProfile.Name : "";
+
+        for (int i = 0; i < nameButtons.Length; i++)
+        {
+            nameButtons[i].ResetEntrance();
+            nameButtons[i].PlayEntrance(i * 0.08f);
+        }
+
+        // Dat con tro vao o nhap ten de go ngay
+        EventSystem.current?.SetSelectedGameObject(nameInput.gameObject);
+        nameInput.ActivateInputField();
+    }
+
+    private void HideNameEntry(bool backToMenu)
+    {
+        nameOpen = false;
+        nameInput.DeactivateInputField();
+        nameGroup.alpha = 0f;
+        nameGroup.interactable = false;
+        nameGroup.blocksRaycasts = false;
+        foreach (var item in nameButtons)
+            item.ResetEntrance();
+
+        if (!backToMenu)
+            return;
+
+        menuGroup.interactable = true;
+        EventSystem.current?.SetSelectedGameObject(newGameButton.gameObject);
+    }
+
+    private void UpdateNameEntry()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+            return;
+
+        // Enter trong o ten xu ly o onEndEdit (tranh trung voi Enter khi dang chon nut)
+        if (keyboard.escapeKey.wasPressedThisFrame)
+            HideNameEntry(true);
+    }
+
+    private void OnNameEndEdit(string _)
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null &&
+            (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+            OnStartWithName();
+    }
+
+    private void OnStartWithName()
+    {
+        if (!nameOpen)
+            return;
+
+        string playerName = PlayerProfile.Sanitize(nameInput.text);
+        if (playerName.Length == 0)
+        {
+            nameWarning.text = nameEntryEmptyWarning;
+            EventSystem.current?.SetSelectedGameObject(nameInput.gameObject);
+            nameInput.ActivateInputField();
+            return;
+        }
+
+        HideNameEntry(false);
+        BeginNewGame(playerName);
+    }
+
+    private void OnNameBack()
+    {
+        if (nameOpen)
+            HideNameEntry(true);
     }
 
     private void StartLoading(string sceneName, string spawnId)
@@ -518,7 +621,7 @@ public class IntroCutscenePlayer : MonoBehaviour
 
     private void OnSettingsClicked()
     {
-        if (state != State.Title || confirmOpen || settingsOpen)
+        if (state != State.Title || confirmOpen || settingsOpen || nameOpen)
             return;
 
         settingsOpen = true;
@@ -659,6 +762,7 @@ public class IntroCutscenePlayer : MonoBehaviour
 
         BuildMenu(canvasGO.transform, font);
         BuildNewGameConfirm(canvasGO.transform, font);
+        BuildNameEntry(canvasGO.transform, font);
         BuildSkipHint(canvasGO.transform, font);
 
         // Lop den tren cung de mo den khi chuyen canh
@@ -830,6 +934,148 @@ public class IntroCutscenePlayer : MonoBehaviour
             { mode = Navigation.Mode.Explicit, selectOnLeft = no.Button, selectOnRight = no.Button };
         no.Button.navigation = new Navigation
             { mode = Navigation.Mode.Explicit, selectOnLeft = yes.Button, selectOnRight = yes.Button };
+    }
+
+    // Bang nhap ten nhan vat khi Choi moi
+    private void BuildNameEntry(Transform parent, Font font)
+    {
+        var root = new GameObject("NameEntry", typeof(RectTransform));
+        root.transform.SetParent(parent, false);
+        Stretch(root.GetComponent<RectTransform>());
+
+        nameGroup = root.AddComponent<CanvasGroup>();
+        nameGroup.alpha = 0f;
+        nameGroup.interactable = false;
+        nameGroup.blocksRaycasts = false;
+
+        var dim = CreateImage("Dim", root.transform, new Color(0f, 0f, 0f, 0.6f));
+        dim.raycastTarget = true;
+        Stretch(dim.rectTransform);
+
+        var panel = CreateImage("Panel", root.transform, Color.white);
+        panel.sprite = TetUISprites.Plaque;
+        panel.type = Image.Type.Sliced;
+        var panelRect = panel.rectTransform;
+        panelRect.anchorMin = panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = new Vector2(820f, 440f);
+
+        var mai = CreateImage("Mai", panel.transform, Color.white);
+        mai.sprite = TetUISprites.MaiFlower;
+        mai.rectTransform.anchorMin = mai.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+        mai.rectTransform.sizeDelta = new Vector2(52f, 52f);
+        mai.rectTransform.anchoredPosition = new Vector2(0f, -56f);
+
+        var title = CreateUIText("Title", panel.transform, font, 38, new Color(1f, 0.85f, 0.42f, 1f));
+        title.fontStyle = FontStyle.Bold;
+        title.text = nameEntryTitle;
+        PlaceTop(title.rectTransform, -92f, 52f, 48f);
+
+        // O nhap ten: nen do sam, vien vang, chu kem
+        var field = CreateImage("NameField", panel.transform, new Color(0.30f, 0.04f, 0.03f, 1f));
+        field.sprite = TetUIIcons.RoundRect;
+        field.type = Image.Type.Sliced;
+        field.raycastTarget = true;
+        var fieldRect = field.rectTransform;
+        fieldRect.anchorMin = fieldRect.anchorMax = new Vector2(0.5f, 1f);
+        fieldRect.pivot = new Vector2(0.5f, 1f);
+        fieldRect.anchoredPosition = new Vector2(0f, -160f);
+        fieldRect.sizeDelta = new Vector2(560f, 76f);
+
+        var fieldOutline = CreateImage("Outline", field.transform, new Color(1f, 0.85f, 0.42f, 0.9f));
+        fieldOutline.sprite = TetUIIcons.RoundRectOutline;
+        fieldOutline.type = Image.Type.Sliced;
+        Stretch(fieldOutline.rectTransform);
+
+        var placeholder = CreateUIText("Placeholder", field.transform, font, 32, new Color(1f, 0.95f, 0.84f, 0.4f));
+        placeholder.fontStyle = FontStyle.Italic;
+        placeholder.text = nameEntryPlaceholder;
+        StretchInset(placeholder.rectTransform, 24f);
+
+        var inputText = CreateUIText("Text", field.transform, font, 34, new Color(1f, 0.95f, 0.84f, 1f));
+        inputText.supportRichText = false;
+        StretchInset(inputText.rectTransform, 24f);
+
+        nameInput = field.gameObject.AddComponent<InputField>();
+        nameInput.targetGraphic = field;
+        nameInput.textComponent = inputText;
+        nameInput.placeholder = placeholder;
+        nameInput.characterLimit = PlayerProfile.MaxNameLength;
+        nameInput.lineType = InputField.LineType.SingleLine;
+        nameInput.caretColor = new Color(1f, 0.85f, 0.42f, 1f);
+        nameInput.caretWidth = 3;
+        nameInput.selectionColor = new Color(1f, 0.85f, 0.42f, 0.35f);
+        nameInput.onValueChanged.AddListener(_ => nameWarning.text = "");
+        nameInput.onEndEdit.AddListener(OnNameEndEdit);
+        var colors = nameInput.colors;
+        colors.normalColor = new Color(0.9f, 0.9f, 0.9f, 1f);
+        colors.highlightedColor = Color.white;
+        colors.selectedColor = Color.white;
+        nameInput.colors = colors;
+
+        nameWarning = CreateUIText("Warning", panel.transform, font, 24, new Color(1f, 0.62f, 0.5f, 1f));
+        PlaceTop(nameWarning.rectTransform, -244f, 32f, 48f);
+
+        var row = new GameObject("Buttons", typeof(RectTransform));
+        row.transform.SetParent(panel.transform, false);
+        var rowRect = row.GetComponent<RectTransform>();
+        rowRect.anchorMin = rowRect.anchorMax = new Vector2(0.5f, 0f);
+        rowRect.pivot = new Vector2(0.5f, 0f);
+        rowRect.anchoredPosition = new Vector2(0f, 40f);
+        rowRect.sizeDelta = new Vector2(620f, 76f);
+
+        var rowLayout = row.AddComponent<HorizontalLayoutGroup>();
+        rowLayout.spacing = 40f;
+        rowLayout.childControlWidth = true;
+        rowLayout.childControlHeight = true;
+        rowLayout.childForceExpandWidth = true;
+        rowLayout.childForceExpandHeight = true;
+
+        var start = TitleMenuButton.Create(row.transform, startLabel, font, 32, 76f, OnStartWithName);
+        var back = TitleMenuButton.Create(row.transform, backLabel, font, 32, 76f, OnNameBack);
+        nameButtons = new[] { start, back };
+
+        start.Button.navigation = new Navigation
+            { mode = Navigation.Mode.Explicit, selectOnLeft = back.Button, selectOnRight = back.Button, selectOnUp = nameInput };
+        back.Button.navigation = new Navigation
+            { mode = Navigation.Mode.Explicit, selectOnLeft = start.Button, selectOnRight = start.Button, selectOnUp = nameInput };
+        nameInput.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnDown = start.Button };
+    }
+
+    private static Text CreateUIText(string objectName, Transform parent, Font font, int size, Color color)
+    {
+        var go = new GameObject(objectName, typeof(RectTransform), typeof(Text));
+        go.transform.SetParent(parent, false);
+        var text = go.GetComponent<Text>();
+        text.font = font;
+        text.fontSize = size;
+        text.color = color;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.raycastTarget = false;
+        var shadow = go.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+        shadow.effectDistance = new Vector2(2f, -2f);
+        return text;
+    }
+
+    /// <summary>Dai ngang trong panel, cach mep tren 'top', cao 'height', le trai/phai 'inset'.</summary>
+    private static void PlaceTop(RectTransform rect, float top, float height, float inset)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.offsetMin = new Vector2(inset, top - height);
+        rect.offsetMax = new Vector2(-inset, top);
+    }
+
+    private static void StretchInset(RectTransform rect, float inset)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(inset, 0f);
+        rect.offsetMax = new Vector2(-inset, 0f);
     }
 
     private static void SetVerticalNavigation(Button button, Button up, Button down)

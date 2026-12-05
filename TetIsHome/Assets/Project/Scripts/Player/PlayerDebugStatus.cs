@@ -33,21 +33,5 @@ public class PlayerDebugStatus : MonoBehaviour
         }
     }
 
-    private void OnGUI()
-    {
-        GameSession s = GameSession.Instance;
-
-        GUI.Box(
-            new Rect(15, 15, 260, 125),
-            "GAME SESSION - TEST");
-
-        GUI.Label(new Rect(30, 45, 240, 25),
-            "HP: " + s.Health + "/" + s.MaxHealth);
-
-        GUI.Label(new Rect(30, 70, 240, 25),
-            "Stamina: " + s.Stamina + "/" + s.MaxStamina);
-
-        GUI.Label(new Rect(30, 95, 240, 25),
-            "Coins: " + s.Coins);
-    }
+    // O "GAME SESSION - TEST" (OnGUI) da duoc thay bang PlayerStatusHUD o goc tren trai.
 }
