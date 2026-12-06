@@ -64,7 +64,10 @@ public class BanhIngredientShop : Interactable
         InventoryUI.Instance?.ShowToast(item, "Đã mua " + item.DisplayName + " (-" + price + " xu)");
     }
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    // Tat he thong ban nguyen lieu cu.
+    // Da duoc thay the bang ShopNPC va ShopUI.
+
+    // [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void RegisterMarket()
     {
         SceneManager.sceneLoaded += HandleSceneLoaded;
