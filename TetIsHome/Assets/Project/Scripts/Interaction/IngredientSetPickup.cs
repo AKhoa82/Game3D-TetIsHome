@@ -27,6 +27,12 @@ public class IngredientSetPickup : Interactable
     public static bool IsKitchenSet(IngredientSetPickup set) =>
         set != null && set.stage == Stage.InKitchen && set.isActiveAndEnabled;
 
+    private static bool HasPreparedIngredient =>
+        IngredientPreparationState.Prepared("dong_leaf") > 0 ||
+        IngredientPreparationState.Prepared("gao_nep") > 0 ||
+        IngredientPreparationState.Prepared("dau_xanh") > 0 ||
+        IngredientPreparationState.Prepared("thit_ba_chi") > 0;
+
     private void Awake()
     {
         current = this;
@@ -41,8 +47,12 @@ public class IngredientSetPickup : Interactable
             stage = Stage.Carried;
 
         ShowChildren(stage != Stage.Carried);
-        pickupCollider.enabled = stage == Stage.InKitchen;
+        IngredientPreparationState.OnChanged += RefreshPickupCollider;
+        RefreshPickupCollider();
     }
+
+    private void RefreshPickupCollider() =>
+        pickupCollider.enabled = stage == Stage.InKitchen && HasPreparedIngredient;
 
     private void Start()
     {
@@ -65,6 +75,12 @@ public class IngredientSetPickup : Interactable
         {
             if (player != null && stage == Stage.InKitchen && InventoryUI.Instance != null)
                 InventoryUI.Instance.ShowToast(null, "Trải chiếu ra sân trước khi lấy nguyên liệu");
+            return;
+        }
+
+        if (!HasPreparedIngredient)
+        {
+            InventoryUI.Instance?.ShowToast(null, "Hãy sơ chế nguyên liệu ở bồn rửa trước");
             return;
         }
 
@@ -152,6 +168,7 @@ public class IngredientSetPickup : Interactable
 
     private void OnDestroy()
     {
+        IngredientPreparationState.OnChanged -= RefreshPickupCollider;
         if (current == this)
             current = null;
     }

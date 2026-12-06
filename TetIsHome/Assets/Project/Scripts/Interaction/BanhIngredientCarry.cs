@@ -47,6 +47,7 @@ public static class BanhIngredientCarry
     {
         if (!ReferenceEquals(source, from))
             return;
+        IngredientPreparationState.ReturnUnplaced(itemId);
         Clear();
         BanhIngredientHandVisual.ShowOnPlayer(null);
     }

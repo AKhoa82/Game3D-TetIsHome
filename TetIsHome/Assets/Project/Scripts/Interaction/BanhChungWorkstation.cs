@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Places each ingredient on the mat in order, then displays finished cakes beside it.</summary>
@@ -53,7 +52,7 @@ public class BanhChungWorkstation : Interactable
         bool available = IngredientSetPickup.IsPlaced && seat != null && seat.IsOccupied &&
             state.finished < BanhChungRecipe.CakesForQuest &&
             (state.step == BanhChungRecipe.StepItems.Length ||
-             InventoryUI.Instance?.EquippedIngredientId != null);
+             BanhIngredientCarry.ItemId != null);
         targetCollider.enabled = available;
     }
 
@@ -80,31 +79,15 @@ public class BanhChungWorkstation : Interactable
 
     private void PlaceNextIngredient()
     {
-        string itemId = InventoryUI.Instance?.EquippedIngredientId;
+        string itemId = BanhIngredientCarry.ItemId;
         if (itemId == null)
             return;
 
         bool correct = itemId == BanhChungRecipe.StepItems[state.step];
         var next = new WorkSaveData { step = state.step + (correct ? 1 : 0),
             finished = state.finished };
-        bool placed;
-        if (BanhIngredientCarry.ItemId == itemId)
-        {
-            placed = BanhIngredientCarry.TryPlace(SaveFileWrite.Create(SaveKey, next));
-            if (placed)
-                state = next;
-        }
-        else
-        {
-            if (!InventoryManager.Instance.Has(itemId))
-                return;
-            var costs = new List<ItemReward> { new ItemReward { itemId = itemId, amount = 1 } };
-            placed = InventoryManager.Instance.ExchangeAndPersist(costs, new List<ItemReward>(),
-                inventory => SaveSystem.SaveBatch(
-                    SaveFileWrite.Create(InventoryManager.SaveKey, inventory),
-                    SaveFileWrite.Create(SaveKey, next)),
-                () => state = next);
-        }
+        bool placed = BanhIngredientCarry.TryPlace(SaveFileWrite.Create(SaveKey, next));
+        if (placed) state = next;
         if (placed)
         {
             InventoryUI.Instance?.ClearHeldIngredient();

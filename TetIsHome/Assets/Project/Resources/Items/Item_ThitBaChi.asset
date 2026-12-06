@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   id: thit_ba_chi
   displayName: "Th\u1ECBt ba ch\u1EC9"
-  description: "Th\u1ECBt ba ch\u1EC9 \u0111\xE3 c\u1EAFt mi\u1EBFng \u0111\u1EC3
-    l\xE0m nh\xE2n b\xE1nh ch\u01B0ng."
+  description: "Th\u1ECBt ba ch\u1EC9 ch\u01B0a s\u01A1 ch\u1EBF. Mang v\u1EC1
+    b\u1ED3n r\u1EEDa \u0111\u1EC3 r\u1EEDa v\xE0 \u01B0\u1EDBp tr\u01B0\u1EDBc khi g\xF3i b\xE1nh."
   icon: {fileID: 21300000, guid: 2349e111db40161468e9a4b103364b32, type: 3}
   iconColor: {r: 0.81, g: 0.46, b: 0.46, a: 1}
   type: 1

@@ -76,30 +76,11 @@ public class InventoryUI : MonoBehaviour
     private Text detailDescription;
     private Button useButton;
     private Text useButtonLabel;
-    private string equippedItemId;
-
-    public string EquippedIngredientId => BanhIngredientCarry.ItemId ??
-        (BanhChungRecipe.IsIngredient(equippedItemId) &&
-        InventoryManager.Instance.Has(equippedItemId) ? equippedItemId : null);
-
-    public void HoldIngredient(string itemId)
-    {
-        if (BanhIngredientCarry.ItemId != null || WovenMatQuestState.IsCarried)
-            return;
-        if (BanhChungRecipe.IsIngredient(itemId) && InventoryManager.Instance.Has(itemId))
-        {
-            equippedItemId = itemId;
-            BanhIngredientHandVisual.ShowOnPlayer(itemId);
-        }
-    }
+    public string EquippedIngredientId => BanhIngredientCarry.ItemId;
 
     public void ClearHeldIngredient()
     {
-        if (BanhChungRecipe.IsIngredient(equippedItemId))
-        {
-            equippedItemId = null;
-            BanhIngredientHandVisual.ShowOnPlayer(null);
-        }
+        BanhIngredientHandVisual.ShowOnPlayer(null);
     }
 
     private CanvasGroup toastGroup;
@@ -301,12 +282,6 @@ public class InventoryUI : MonoBehaviour
 
     private void HandleInventoryChanged()
     {
-        if (equippedItemId != null && !InventoryManager.Instance.Has(equippedItemId))
-        {
-            if (BanhChungRecipe.IsIngredient(equippedItemId))
-                BanhIngredientHandVisual.ShowOnPlayer(null);
-            equippedItemId = null;
-        }
         if (IsOpen)
             Refresh();
     }
@@ -378,8 +353,10 @@ public class InventoryUI : MonoBehaviour
         detailDescription.text = item.description;
 
         bool isIngredient = BanhChungRecipe.IsIngredient(item.id);
-        useButton.gameObject.SetActive(item.CanUse || isIngredient);
-        useButtonLabel.text = isIngredient ? "Cầm để gói" : "Sử dụng";
+        useButton.gameObject.SetActive(item.CanUse);
+        useButtonLabel.text = "Sử dụng";
+        if (isIngredient)
+            detailDescription.text += "\nMang đến bồn rửa trong bếp để sơ chế.";
     }
 
     /// <summary>Co icon thi hien icon, khong thi ve vong tron vang + chu cai dau cua ten.</summary>
@@ -432,12 +409,7 @@ public class InventoryUI : MonoBehaviour
             return;
 
         var item = ItemDatabase.Get(selectedId);
-        if (BanhChungRecipe.IsIngredient(item.id) && inventory.Has(item.id))
-        {
-            HoldIngredient(item.id);
-            Close();
-            return;
-        }
+        if (BanhChungRecipe.IsIngredient(item.id)) return;
         if (inventory.Use(item))
             ShowToast(item, "Đã dùng <color=#FFD86B>" + item.DisplayName + "</color>");
     }

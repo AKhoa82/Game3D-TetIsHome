@@ -2,21 +2,12 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// One basket holds a finite number of ingredient portions. The visible fill
-/// level changes on pickup; stock is saved only when that portion is placed.
+/// Displays prepared portions; a taken portion is saved when placed on the mat.
 /// </summary>
 public class BasketIngredientSource : Interactable, BanhIngredientCarry.ISource
 {
-    [Serializable]
-    private class StockSaveData
-    {
-        public int remaining;
-        public int initial;
-    }
-
     [SerializeField] private string itemId = "gao_nep";
     [SerializeField] private string itemName = "gạo nếp";
-    [SerializeField] private string saveId = "basket_sticky_rice";
     [SerializeField, Min(1)] private int initialPortions = 5;
 
     private int remainingPortions;
@@ -26,20 +17,21 @@ public class BasketIngredientSource : Interactable, BanhIngredientCarry.ISource
 
     private void Awake()
     {
-        remainingPortions = Mathf.Max(1, initialPortions);
-        if (Application.isPlaying && SaveSystem.TryLoad(SaveKey, out StockSaveData data))
-        {
-            int oldInitial = data.initial > 0 ? data.initial : 5;
-            int taken = Mathf.Clamp(oldInitial - data.remaining, 0, oldInitial);
-            remainingPortions = Mathf.Clamp(initialPortions - taken, 0, initialPortions);
-        }
+        remainingPortions = IngredientPreparationState.Prepared(itemId);
+        IngredientPreparationState.OnChanged += Refresh;
+        UpdateFillVisual();
+    }
+
+    private void Refresh()
+    {
+        remainingPortions = IngredientPreparationState.Prepared(itemId);
         UpdateFillVisual();
     }
 
     public override string GetPrompt()
     {
         return remainingPortions > 0
-            ? $"Bốc {itemName} ({remainingPortions}/{initialPortions})"
+            ? $"Bốc {itemName} ({remainingPortions} phần)"
             : $"Thúng {itemName} đã hết";
     }
 
@@ -48,36 +40,38 @@ public class BasketIngredientSource : Interactable, BanhIngredientCarry.ISource
         if (!isActiveAndEnabled || player == null || remainingPortions <= 0)
             return;
 
+        if (!IngredientPreparationState.TryTake(itemId)) return;
         if (!BanhIngredientCarry.TryTake(itemId, this))
-            return;
-
-        remainingPortions--;
-        UpdateFillVisual();
+            IngredientPreparationState.ReturnUnplaced(itemId);
     }
 
-    public SaveFileWrite CreateStockWrite() => SaveFileWrite.Create(SaveKey, new StockSaveData
-        {
-            remaining = remainingPortions,
-            initial = initialPortions
-        });
+    public SaveFileWrite CreateStockWrite() => IngredientPreparationState.CreateStockWrite();
 
-    private void OnDestroy() => BanhIngredientCarry.ClearIfSource(this);
-
-    private string SaveKey => "basket_stock_" + saveId;
+    private void OnDestroy()
+    {
+        IngredientPreparationState.OnChanged -= Refresh;
+        BanhIngredientCarry.ClearIfSource(this);
+    }
 
     private void UpdateFillVisual()
     {
         // Existing basket models have five fill meshes. Two rice portions share
         // each visible step when the basket holds ten portions.
-        int visibleStage = Mathf.CeilToInt(5f * remainingPortions / initialPortions);
+        bool hasStock = remainingPortions > 0;
+        int visibleStage = Mathf.Clamp(Mathf.CeilToInt(5f * remainingPortions / initialPortions), 0, 5);
         foreach (var renderer in GetComponentsInChildren<Renderer>(true))
         {
             string name = renderer.gameObject.name;
             if (!name.StartsWith("FillStage_", StringComparison.Ordinal))
+            {
+                renderer.enabled = hasStock;
                 continue;
+            }
             int position = "FillStage_".Length;
             if (position < name.Length && char.IsDigit(name[position]))
-                renderer.enabled = name[position] - '0' == visibleStage;
+                renderer.enabled = hasStock && name[position] - '0' == visibleStage;
         }
+        foreach (var collider in GetComponentsInChildren<Collider>(true))
+            collider.enabled = hasStock;
     }
 }

@@ -60,7 +60,6 @@ public class BanhIngredientShop : Interactable
         GameSession.Instance.AddCoins(-price);
         InventoryManager.Instance.SaveToDisk();
         GameSession.Instance.SaveToDisk();
-        InventoryUI.Instance?.HoldIngredient(itemId);
         InventoryUI.Instance?.ShowToast(item, "Đã mua " + item.DisplayName + " (-" + price + " xu)");
     }
 
