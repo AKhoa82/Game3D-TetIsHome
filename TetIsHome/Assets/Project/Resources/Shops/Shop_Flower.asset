@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4429e74fe3b84784ca66c43503ec7343, type: 3}
+  m_Name: Shop_Flower
+  m_EditorClassIdentifier: Assembly-CSharp::ShopData
+  shopId: flower_shop
+  shopName: "Gian h\xE0ng hoa T\u1EBFt"
+  vendorName: "C\xF4 b\xE1n hoa"
+  greeting: "Ch\xE0o ch\xE1u! Ch\u1ECDn m\u1ED9t c\xE0nh \u0111\xE0o \u0111\u1EB9p
+    v\u1EC1 ch\u01B0ng T\u1EBFt c\xF9ng b\xE0 nh\xE9!"
+  items:
+  - item: {fileID: 11400000, guid: 686f34313ad3a50419dd8d71adc70343, type: 2}
+    buyPrice: 15
+    canSell: 0
+    sellPrice: 0
