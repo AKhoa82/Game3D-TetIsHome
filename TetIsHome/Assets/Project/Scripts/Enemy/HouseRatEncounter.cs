@@ -40,7 +40,7 @@ public class HouseRatEncounter : MonoBehaviour
     {
         if (activeRats.Count > 0)
         {
-            activeRats.RemoveAll(rat => rat == null);
+            activeRats.RemoveAll(rat => rat == null || rat.State == HouseRatAI.RatState.Captured);
             if (activeRats.Count == 0)
             {
                 nextVisitAt = Time.time + RandomDelay(timeBetweenVisits);

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: dong_leaf
   displayName: "L\xE1 dong"
-  description: "L\xE1 dong xanh \u0111\u1EC3 g\xF3i b\xE1nh ch\u01B0ng cho n\u1ED3i
-    b\xE1nh c\u1EE7a b\xE0."
+  description: "L\xE1 dong ch\u01B0a r\u1EEDa. Mang v\u1EC1 b\u1ED3n r\u1EEDa \u0111\u1EC3 r\u1EEDa
+    v\xE0 lau s\u1EA1ch tr\u01B0\u1EDBc khi g\xF3i b\xE1nh."
   icon: {fileID: 21300000, guid: 0f5e1a1bf452ab64387bc4462603c7c6, type: 3}
   iconColor: {r: 0.45, g: 0.85, b: 0.4, a: 1}
   type: 1
