@@ -25,6 +25,9 @@ public class PlayerCameraController : MonoBehaviour
     public bool IsFirstPerson { get; private set; }
 
     private Camera playerCamera;
+    private PlayerSeating seating;
+    private bool wasSitting;
+    private bool viewBeforeSitting;
 
     private float yaw;
     private float pitch = 15f;
@@ -51,6 +54,7 @@ public class PlayerCameraController : MonoBehaviour
 
         firstPerson.Initialize(target, playerCamera);
         thirdPerson.Initialize(target, playerCamera);
+        seating = target.GetComponentInParent<PlayerSeating>();
 
         yaw = target.eulerAngles.y;
 
@@ -69,9 +73,25 @@ public class PlayerCameraController : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
 
+        bool isSitting = seating != null && seating.IsSitting;
+        bool justStoodUp = wasSitting && !isSitting;
+        if (isSitting && !wasSitting)
+        {
+            viewBeforeSitting = IsFirstPerson;
+            IsFirstPerson = true;
+        }
+        else if (justStoodUp)
+        {
+            IsFirstPerson = viewBeforeSitting;
+            if (!IsFirstPerson)
+                firstPerson.RestoreHead();
+        }
+        wasSitting = isSitting;
+
         // Chuyen doi goc nhin bang phim V
         if (keyboard != null &&
             !UIState.IsMenuOpen &&
+            !isSitting && !justStoodUp &&
             keyboard.vKey.wasPressedThisFrame)
         {
             IsFirstPerson = !IsFirstPerson;
@@ -125,7 +145,7 @@ public class PlayerCameraController : MonoBehaviour
         // Chi goi goc nhin tuong ung
         if (IsFirstPerson)
         {
-            firstPerson.UpdateView(yaw, pitch);
+            firstPerson.UpdateView(yaw, pitch, isSitting);
         }
         else
         {

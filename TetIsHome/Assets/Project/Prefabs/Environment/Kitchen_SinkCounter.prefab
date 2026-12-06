@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2028464295990355554}
   - component: {fileID: 4058191321033084957}
+  - component: {fileID: 5072759228224337921}
   m_Layer: 0
   m_Name: Kitchen_SinkCounter
   m_TagString: Untagged
@@ -54,6 +55,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.02, y: 1.1413965, z: 0.71099997}
   m_Center: {x: 0, y: 0.57069826, z: 0.020499915}
+--- !u!114 &5072759228224337921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153700830082128247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b36fb476eb04789a9f2ab6520446412, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::IngredientPreparationStation
 --- !u!1001 &7857790882086479603
 PrefabInstance:
   m_ObjectHideFlags: 0

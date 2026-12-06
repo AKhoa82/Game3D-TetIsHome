@@ -158,6 +158,7 @@ public static class GameProgress
 
         GameSession.ResetForNewGame();
         SaveSystem.DeleteAll();
+        IngredientPreparationState.ResetForNewGame();
         WorldState.ResetForNewGame();
         InventoryManager.Instance.DeleteSave();
         QuestManager.Instance.DeleteSave();

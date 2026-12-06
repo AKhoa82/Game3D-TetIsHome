@@ -4,6 +4,8 @@ using UnityEngine;
 [Serializable]
 public class FirstPersonCamera
 {
+    private const float SeatedForwardOffset = 0.15f;
+
     [Header("Full Body Camera")]
     [SerializeField] private float eyeHeight = 1.6f;
     [SerializeField] private float eyeForwardOffset = 0.30f;
@@ -46,7 +48,7 @@ public class FirstPersonCamera
         }
     }
 
-    public void UpdateView(float yaw, float pitch)
+    public void UpdateView(float yaw, float pitch, bool isSitting)
     {
         if (target == null || playerCamera == null)
             return;
@@ -79,7 +81,7 @@ public class FirstPersonCamera
                 target.position + Vector3.up * eyeHeight;
         }
 
-        eyePosition += viewForward * eyeForwardOffset;
+        eyePosition += viewForward * (eyeForwardOffset + (isSitting ? SeatedForwardOffset : 0f));
 
         playerCamera.fieldOfView = firstPersonFOV;
         playerCamera.nearClipPlane = nearClipPlane;
