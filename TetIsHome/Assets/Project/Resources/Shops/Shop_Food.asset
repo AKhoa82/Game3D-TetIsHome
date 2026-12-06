@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4429e74fe3b84784ca66c43503ec7343, type: 3}
+  m_Name: Shop_Food
+  m_EditorClassIdentifier: Assembly-CSharp::ShopData
+  shopId: food_shop
+  shopName: "Gian h\xE0ng th\u1EF1c ph\u1EA9m"
+  vendorName: "C\xF4 b\xE1n h\xE0ng"
+  greeting: "Ch\xE0o ch\xE1u! Mua \xEDt nguy\xEAn li\u1EC7u v\u1EC1 g\xF3i b\xE1nh
+    ch\u01B0ng \u0111\xF3n T\u1EBFt nh\xE9!"
+  items:
+  - item: {fileID: 11400000, guid: 11c680fa4b6f07a47920dc4d378141b6, type: 2}
+    buyPrice: 5
+    canSell: 0
+    sellPrice: 0
+  - item: {fileID: 11400000, guid: 76771edba632baa408aab829d81aef4f, type: 2}
+    buyPrice: 10
+    canSell: 0
+    sellPrice: 0
+  - item: {fileID: 11400000, guid: 26f4905d347539049b9d6fcaffccc9aa, type: 2}
+    buyPrice: 10
+    canSell: 0
+    sellPrice: 0
+  - item: {fileID: 11400000, guid: 8720f19197c2ef048b55fa8ef43ca734, type: 2}
+    buyPrice: 15
+    canSell: 0
+    sellPrice: 0
+  - item: {fileID: 11400000, guid: 4ba4499c8c31b904cb4ca753d26f0021, type: 2}
+    buyPrice: 12
+    canSell: 1
+    sellPrice: 6
+  - item: {fileID: 11400000, guid: 8ead4425e36281b408ceb82ffa56d89d, type: 2}
+    buyPrice: 8
+    canSell: 1
+    sellPrice: 4

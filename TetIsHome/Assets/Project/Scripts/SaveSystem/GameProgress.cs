@@ -149,18 +149,24 @@ public static class GameProgress
 
     /// <summary>
     /// Bat dau van moi: xoa moi file luu, lam trong tui do, xoa tien do nhiem vu, Niem Tin ve diem dau,
-    /// va reset GameSession ve HP = 100, Stamina = 100, Coins = 0.
+    /// va reset GameSession ve HP = 100, Stamina = 100, Coins = 100.
     /// </summary>
     public static void StartNewGame()
     {
         current = null;
         pendingRestore = null;
-        // Reset in place so a deferred Destroy cannot leave stale stats for the next scene.
+
         GameSession.ResetForNewGame();
         SaveSystem.DeleteAll();
         WorldState.ResetForNewGame();
         InventoryManager.Instance.DeleteSave();
         QuestManager.Instance.DeleteSave();
         VillageTrustManager.Instance.ResetToStart();
+
+        // Cap 100 xu khoi dau cho nguoi choi
+        GameSession.Instance.AddCoins(100);
+
+        // Luu so xu khoi dau
+        GameSession.Instance.SaveToDisk();
     }
 }
