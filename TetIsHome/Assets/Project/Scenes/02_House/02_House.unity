@@ -65891,6 +65891,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1332498574991068917, guid: 2f821da93c17ea44ca6ae9f7cab86365, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7000000025}
+    - targetCorrespondingSourceObject: {fileID: 1332498574991068917, guid: 2f821da93c17ea44ca6ae9f7cab86365, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7000000026}
   m_SourcePrefab: {fileID: 100100000, guid: 2f821da93c17ea44ca6ae9f7cab86365, type: 3}
 --- !u!1 &7000000002 stripped
 GameObject:
@@ -66245,6 +66248,23 @@ MonoBehaviour:
   broomWeapon: {fileID: 11400000, guid: 29c40efd74beae94ba16e4c65f8a6f2b, type: 2}
   unarmedWeapon: {fileID: 11400000, guid: ee138690dcbfc4645b52d66e91dd3005, type: 2}
   broomVisual: {fileID: 1427161860}
+--- !u!114 &7000000026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7000000002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a5b0ad93fbdeb54ca68998310fc592e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerRatTrapPlacement
+  trapPrefab: {fileID: 6242341909366429252, guid: 2ec8e48b09b70f247867bb82e63a6575, type: 3}
+  ratPrefab: {fileID: 1876871563130622680, guid: a4d4627275c11da4586ba79c19e3dbe4, type: 3}
+  placeDistance: 1.5
+  retrieveDistance: 2.5
+  navMeshSnapDistance: 0.4
 --- !u!33 &13153955141913133
 MeshFilter:
   m_ObjectHideFlags: 0

@@ -103,6 +103,10 @@ public class HouseRatAI : EnemyBase
     {
         base.Awake();
         agent = GetComponent<NavMeshAgent>();
+        // Cage bars block the player physically, but must not hide the lure from a rat.
+        // Ray queries do not automatically respect the rat/solid collision matrix.
+        int trapSolid = LayerMask.NameToLayer("RatTrapSolid");
+        if (trapSolid >= 0) sightMask = sightMask.value & ~(1 << trapSolid);
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
         if (animator != null)
