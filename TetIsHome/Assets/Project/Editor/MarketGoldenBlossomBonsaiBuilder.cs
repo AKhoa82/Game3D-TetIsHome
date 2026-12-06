@@ -15,7 +15,7 @@ public static class MarketGoldenBlossomBonsaiBuilder
     private const string PrefabPath = OutputFolder + "/GoldenBlossomBonsai.prefab";
     private const string InstanceName = "Golden Blossom Bonsai - Market";
     private const string RequestFileName = "MarketGoldenBlossomBonsaiBuilder.request";
-    private const float TargetHeight = 5.8f;
+    private const float TargetHeight = 1.6f;
 
     [InitializeOnLoadMethod]
     private static void BuildWhenRequested()

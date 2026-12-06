@@ -1,0 +1,1265 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Dung NPC tam cho cho Tet (menu Tools > TetIsHome > NPC):
+/// 1. Tao prefab NPC tam tu model nhan vat chinh (rig Humanoid) + PlayerAnimator (dung / di / ngoi).
+/// 2. Dat NPC vao MapCho theo vi tri gian hang that: co ban hoa (gian hoa), bac ban nguyen lieu
+///    (gian nguyen lieu banh chung), dua model ong do gan gian thu phap nhat toi ngoi truoc gian, doi non la cho NPC tam,
+///    an vien nhong danh dau cu va them vung Reach "cho_tet" o cong cho.
+///    Chay lai bao nhieu lan cung duoc (xoa NPC tam cu, dat lai theo vi tri gian hang hien tai).
+/// Sau nay co model that: thay model trong prefab Prefabs/NPC/NPC_Placeholder, code / hoi thoai giu nguyen.
+/// </summary>
+public static class NpcSetupTools
+{
+    private const string MenuRoot = "Tools/TetIsHome/NPC/";
+    private const string PlayerModelPath =
+        "Assets/Project/Art/Characters/Player/Meshy_AI_Brown_Linen_Boy_biped_Animation_Running_withSkin.fbx";
+    private const string AnimatorPath = "Assets/Project/Animations/Player/PlayerAnimator.controller";
+    private const string PrefabFolder = "Assets/Project/Prefabs/NPC";
+    internal const string PlaceholderPrefabPath = PrefabFolder + "/NPC_Placeholder.prefab";
+    private const string MarketScenePath = "Assets/Project/Scenes/04_Market/MapCho.unity";
+    private const float AdultHeight = 1.72f;
+
+    // Ten gian hang trong MapCho (MarketTetAssetIntegrator). NPC dat theo vi tri gian that.
+    private const string FlowerStallName = "Flower Market Stall - West Zone";
+    private const string IngredientStallName = "Tet Ingredients Stall - Banh Chung";
+    private const string CalligraphyStallName = "Rainy Day Calligraphy Stall - South East";
+    // Khoang cach truoc mep gian hang (tinh tu mep that cua gian, khong tu tam)
+    private const float VendorGap = 1.1f;
+    private const float CalligrapherGap = 0.9f;
+    private const string HatMeshPath = PrefabFolder + "/NonLa_Mesh.asset";
+    private const string HatMaterialPath = PrefabFolder + "/NonLa_Mat.mat";
+
+    // ------------------------------------------------------------------ 1. prefab NPC tam
+
+    [MenuItem(MenuRoot + "1. Create Placeholder NPC Prefab", priority = 0)]
+    public static void CreatePlaceholderPrefabMenu()
+    {
+        var prefab = CreatePlaceholderPrefab();
+        if (prefab != null)
+        {
+            Selection.activeObject = prefab;
+            EditorUtility.DisplayDialog("NPC", "Da tao prefab NPC tam:\n" + PlaceholderPrefabPath, "OK");
+        }
+    }
+
+    internal static GameObject CreatePlaceholderPrefab()
+    {
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerModelPath);
+        var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimatorPath);
+        if (model == null || controller == null)
+        {
+            EditorUtility.DisplayDialog("NPC", "Khong tim thay model hoac Animator cua nhan vat chinh:\n" +
+                PlayerModelPath + "\n" + AnimatorPath, "OK");
+            return null;
+        }
+
+        var root = new GameObject("NPC_Placeholder");
+        try
+        {
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            visual.name = "Model";
+            visual.transform.SetParent(root.transform, false);
+
+            // Dua chieu cao ve khoang nguoi lon, chan cham dat
+            var bounds = RendererBounds(visual);
+            if (bounds.size.y > 0.01f)
+            {
+                float scale = AdultHeight / bounds.size.y;
+                visual.transform.localScale *= scale;
+                bounds = RendererBounds(visual);
+                visual.transform.localPosition += Vector3.up * (root.transform.position.y - bounds.min.y);
+            }
+
+            var animator = visual.GetComponent<Animator>();
+            if (animator == null)
+                animator = visual.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            if (animator.avatar == null)
+                animator.avatar = AssetDatabase.LoadAllAssetsAtPath(PlayerModelPath).OfType<Avatar>().FirstOrDefault();
+            animator.applyRootMotion = false;
+
+            var capsule = root.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, AdultHeight * 0.5f, 0f);
+            capsule.height = AdultHeight;
+            capsule.radius = 0.3f;
+
+            root.AddComponent<NPCController>();
+
+            Directory.CreateDirectory(PrefabFolder);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PlaceholderPrefabPath);
+            Debug.Log("[NPC] Da tao prefab " + PlaceholderPrefabPath);
+            return prefab;
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(root);
+        }
+    }
+
+    // ------------------------------------------------------------------ 2. dat NPC vao cho
+
+    [MenuItem(MenuRoot + "2. Place Market NPCs (MapCho)", priority = 1)]
+    public static void PlaceMarketNpcs()
+    {
+        if (BlockedByPlayMode() || !OpenMarketScene(out Scene scene))
+            return;
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlaceholderPrefabPath);
+        if (prefab == null)
+            prefab = CreatePlaceholderPrefab();
+        if (prefab == null)
+            return;
+
+        var report = new List<string>();
+        var npcRoot = FindOrCreate(scene, "NPCs").transform;
+        Vector3 entrance = FindInScene(scene, "Player Spawn - Main Entrance")?.position ?? new Vector3(0f, 0f, -56f);
+
+        Vector3 plaza = MarketLayoutTool.PlazaCenter(scene); // giua cho (cay dao): NPC dung truoc gian, quay mat vao trong
+
+        // Chay lai: an vien nhong danh dau cu, xoa NPC tam da dat lan truoc
+        foreach (var markerName in new[] { "Quest NPC - Flower Vendor", "Quest NPC - Traditional Goods" })
+        {
+            var marker = FindInScene(scene, markerName);
+            if (marker != null && marker.gameObject.activeSelf)
+            {
+                Undo.RecordObject(marker.gameObject, "An vien nhong danh dau");
+                marker.gameObject.SetActive(false);
+            }
+        }
+
+        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId).ToList())
+            Undo.DestroyObjectImmediate(old.gameObject); // giu nguoi di cho (muc 4), chi ban trai cay (muc 3)
+
+        // Co ban hoa: truoc gian hang hoa
+        var flowerStall = FindInScene(scene, FlowerStallName);
+        if (flowerStall != null)
+        {
+            var npc = SpawnInFrontOf(prefab, npcRoot, flowerStall, plaza, "NPC - Co ban hoa");
+            ConfigureFlowerVendor(npc);
+            if (!ApplyCoBanHoaModel(npc))
+                AddConicalHat(npc.gameObject); // chua co model that: dung NPC tam + non la
+            report.Add("Co ban hoa (nguoi_ban_hoa) truoc '" + FlowerStallName + "' tai " + Format(npc.transform.position));
+        }
+        else
+        {
+            report.Add("KHONG thay gian '" + FlowerStallName + "' -> bo qua co ban hoa");
+        }
+
+        // Bac ban nguyen lieu: truoc gian nguyen lieu banh chung (sau nay noi Shop)
+        var ingredientStall = FindInScene(scene, IngredientStallName);
+        if (ingredientStall != null)
+        {
+            var npc = SpawnInFrontOf(prefab, npcRoot, ingredientStall, plaza, "NPC - Bac ban nguyen lieu");
+            ConfigureIngredientSeller(npc);
+            AddConicalHat(npc.gameObject);
+            report.Add("Bac ban nguyen lieu (nguoi_ban_hang) truoc '" + IngredientStallName + "' tai " + Format(npc.transform.position));
+        }
+        else
+        {
+            report.Add("KHONG thay gian '" + IngredientStallName + "' -> bo qua bac ban nguyen lieu");
+        }
+
+        // Ong do: model ong do co san gan gian thu phap nhat (ngoi tinh), chi gan NPCController
+        var calligraphyStall = FindInScene(scene, CalligraphyStallName);
+        var calligraphers = FindCalligraphers(scene);
+        var calligrapher = calligraphers
+            .OrderBy(c => calligraphyStall != null ? FlatDistance(c.transform.position, calligraphyStall.position) : 0f)
+            .FirstOrDefault();
+
+        foreach (var other in calligraphers)
+        {
+            // Chay lai: bo NPCController khoi ong do khong duoc chon
+            var leftover = other == calligrapher ? null : other.GetComponent<NPCController>();
+            if (leftover != null)
+                Undo.DestroyObjectImmediate(leftover);
+        }
+
+        if (calligrapher != null && calligraphyStall != null)
+            MoveCalligrapherToStall(calligrapher, calligraphyStall, plaza);
+
+        if (calligrapher != null)
+        {
+            var npc = calligrapher.GetComponent<NPCController>();
+            if (npc == null)
+                npc = Undo.AddComponent<NPCController>(calligrapher);
+            ConfigureCalligrapher(npc);
+            report.Add("Ong do (ong_do) = " + calligrapher.name + " tai " + Format(calligrapher.transform.position) +
+                       (calligraphyStall != null
+                           ? ", da dua toi truoc gian thu phap (cach " + FlatDistance(calligrapher.transform.position, calligraphyStall.position).ToString("F1") + " m)"
+                           : ""));
+        }
+        else
+        {
+            report.Add("KHONG thay model ong do (OldQuarterCalligrapher) -> bo qua");
+        }
+
+        // Vung Reach "cho_tet" ngay sau cong vao
+        var zoneGO = FindInScene(scene, "QuestZone - Cho Tet")?.gameObject;
+        if (zoneGO == null)
+        {
+            zoneGO = new GameObject("QuestZone - Cho Tet");
+            Undo.RegisterCreatedObjectUndo(zoneGO, "Tao vung cho Tet");
+            SceneManager.MoveGameObjectToScene(zoneGO, scene);
+            zoneGO.transform.SetParent(npcRoot.parent, true);
+        }
+
+        zoneGO.transform.position = entrance + new Vector3(0f, 1f, 14f);
+        var zone = zoneGO.GetComponent<QuestZone>();
+        if (zone == null)
+            zone = Undo.AddComponent<QuestZone>(zoneGO);
+        zone.Size = new Vector3(40f, 8f, 16f);
+        var zoneSerialized = new SerializedObject(zone);
+        zoneSerialized.FindProperty("zoneId").stringValue = "cho_tet";
+        zoneSerialized.ApplyModifiedProperties();
+        report.Add("Vung Reach cho_tet tai " + Format(zoneGO.transform.position) + " (40 x 8 x 16)");
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+
+        string text = "Da dat NPC vao MapCho va luu scene:\n- " + string.Join("\n- ", report);
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+    // ------------------------------------------------------------------ noi dung NPC
+
+    private static void ConfigureFlowerVendor(NPCController npc)
+    {
+        const string name = "Cô bán hoa";
+        npc.Configure("nguoi_ban_hoa", name, NpcState.Idle, new Color(1f, 0.78f, 0.84f));
+        npc.SetInteraction(3f);
+        npc.ClearDialogues();
+        npc.AddDialogue(new NpcDialogue
+        {
+            questId = "cho_hoa",
+            condition = NpcQuestCondition.Active,
+            lines = Lines(
+                (name, "Đào Nhật Tân mới về đây cháu ơi! Cành nào cũng nụ căng, nở đúng mùng Một."),
+                (name, "Bà {ten} dặn cô để dành cành đẹp nhất rồi. Cầm về chưng cho đẹp nhà nhé!")),
+            giveItems = new List<ItemReward> { new ItemReward { itemId = "canh_dao", amount = 1 } }
+        });
+        npc.AddDialogue(new NpcDialogue
+        {
+            questId = "cho_hoa",
+            condition = NpcQuestCondition.Completed,
+            lines = Lines((name, "Cành đào nhà {ten} nở chưa? Năm mới nhiều may mắn nhé!"))
+        });
+        npc.SetDefaultLines(new GuideLine(name, "Hoa đào, hoa mai, cúc vạn thọ đủ cả. Cháu cứ xem thoải mái nhé!"));
+        MarkDirty(npc);
+    }
+
+    private static void ConfigureIngredientSeller(NPCController npc)
+    {
+        const string name = "Bác bán nguyên liệu";
+        npc.Configure("nguoi_ban_hang", name, NpcState.Idle, new Color(0.78f, 0.88f, 1f));
+        npc.SetInteraction(3f);
+        npc.ClearDialogues();
+        npc.SetDefaultLines(
+            new GuideLine(name, "Gạo nếp cái hoa vàng, đậu xanh, lá dong, lạt giang đây cháu ơi!"),
+            new GuideLine(name, "Gói bánh chưng thì cứ ghé bác, đủ cả. Hàng đang về thêm, mai bác bán cho nhé."));
+        MarkDirty(npc);
+    }
+
+    private static void ConfigureCalligrapher(NPCController npc)
+    {
+        const string name = "Ông đồ";
+        npc.Configure("ong_do", name, NpcState.Sitting, Color.white);
+        npc.SetInteraction(3.5f, "Xin chữ");
+        npc.ClearDialogues();
+        npc.AddDialogue(new NpcDialogue
+        {
+            questId = "net_chu",
+            condition = NpcQuestCondition.Active,
+            lines = Lines(
+                (name, "Cháu đến xin chữ đầu năm đấy à? Hay lắm."),
+                (name, "Mỗi chữ là một lời chúc. Cháu muốn ông viết chữ gì?")),
+            choices = new List<DialogueChoice>
+            {
+                new DialogueChoice("Chữ Phúc", 0, "xin_chu",
+                    new GuideLine(name, "Chữ Phúc – mong cả nhà một năm an vui, đủ đầy.")),
+                new DialogueChoice("Chữ Lộc", 0, "xin_chu",
+                    new GuideLine(name, "Chữ Lộc – làm ăn thuận lợi, lộc đến đầy nhà.")),
+                new DialogueChoice("Chữ An", 0, "xin_chu",
+                    new GuideLine(name, "Chữ An – bình an, khỏe mạnh suốt năm.")),
+                new DialogueChoice("Chữ Hiếu", 0, "xin_chu",
+                    new GuideLine(name, "Chữ Hiếu – nhớ ơn ông bà cha mẹ. Bà {ten} vui lắm đấy!"))
+            }
+        });
+        npc.AddDialogue(new NpcDialogue
+        {
+            questId = "net_chu",
+            condition = NpcQuestCondition.Completed,
+            lines = Lines((name, "Treo chữ lên cho trang trọng nhé cháu. Chúc cháu năm mới vạn sự như ý!"))
+        });
+        npc.SetDefaultLines(new GuideLine(name, "Nét chữ nết người, cháu ạ. Bao giờ cần chữ thì ghé ông."));
+        MarkDirty(npc);
+    }
+
+    private static List<GuideLine> Lines(params (string speaker, string text)[] lines)
+    {
+        return lines.Select(l => new GuideLine(l.speaker, l.text, 4f)).ToList();
+    }
+
+    // ------------------------------------------------------------------ helper
+
+    private static bool OpenMarketScene(out Scene scene)
+    {
+        scene = SceneManager.GetActiveScene();
+        if (scene.path == MarketScenePath)
+            return true;
+
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return false;
+
+        scene = EditorSceneManager.OpenScene(MarketScenePath, OpenSceneMode.Single);
+        return scene.IsValid();
+    }
+
+    /// <summary>
+    /// Dat NPC truoc gian hang, ve phia giua cho (khong phu thuoc huong prefab gian hang),
+    /// dung tren mat dat va quay mat ra loi di de nguoi choi di toi la thay.
+    /// </summary>
+    private static NPCController SpawnInFrontOf(GameObject prefab, Transform parent, Transform stall,
+        Vector3 plaza, string objectName)
+    {
+        Vector3 toPlaza = plaza - stall.position;
+        toPlaza.y = 0f;
+        Vector3 dir = toPlaza.sqrMagnitude > 0.01f ? toPlaza.normalized : stall.forward;
+
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        Undo.RegisterCreatedObjectUndo(go, "Dat NPC");
+        go.name = objectName;
+        float distance = ExtentToward(stall.gameObject, dir) + VendorGap;
+        go.transform.SetPositionAndRotation(GroundAt(stall.position + dir * distance),
+            Quaternion.LookRotation(dir));
+        return go.GetComponent<NPCController>();
+    }
+
+    internal static Vector3 GroundAt(Vector3 position)
+    {
+        // Uu tien Terrain; khong co thi lay diem cham thap nhat (mat dat, khong phai mai che / quay hang)
+        var terrain = Terrain.activeTerrain;
+        if (terrain != null)
+        {
+            var local = position - terrain.transform.position;
+            var size = terrain.terrainData.size;
+            if (local.x >= 0f && local.z >= 0f && local.x <= size.x && local.z <= size.z)
+                return new Vector3(position.x, terrain.SampleHeight(position) + terrain.transform.position.y, position.z);
+        }
+
+        var origin = position + Vector3.up * 15f;
+        var hits = Physics.RaycastAll(origin, Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore)
+            .Where(h => h.collider.GetComponentInParent<NPCController>() == null &&
+                        !h.collider.name.StartsWith("Quest NPC"))
+            .ToArray();
+        return hits.Length > 0 ? hits.OrderByDescending(h => h.distance).First().point : position;
+    }
+
+    /// <summary>
+    /// Dua ong do toi ngoi ngay truoc gian thu phap, quay mat ra giua cho.
+    /// Giu nguyen do cao so voi mat dat nhu nhom da dat (diem goc model co the khong o duoi chan).
+    /// </summary>
+    private static void MoveCalligrapherToStall(GameObject calligrapher, Transform stall, Vector3 plaza)
+    {
+        var t = calligrapher.transform;
+        float heightAboveGround = t.position.y - GroundAt(t.position).y;
+
+        Vector3 toPlaza = plaza - stall.position;
+        toPlaza.y = 0f;
+        Vector3 dir = toPlaza.sqrMagnitude > 0.01f ? toPlaza.normalized : stall.forward;
+
+        float distance = ExtentToward(stall.gameObject, dir) + CalligrapherGap +
+                         ExtentToward(calligrapher, -dir);
+        Vector3 target = GroundAt(stall.position + dir * distance);
+        target.y += heightAboveGround;
+
+        Undo.RecordObject(t, "Dua ong do toi gian thu phap");
+        t.SetPositionAndRotation(target, Quaternion.LookRotation(dir));
+        PrefabUtility.RecordPrefabInstancePropertyModifications(t);
+    }
+
+    private static List<GameObject> FindCalligraphers(Scene scene)
+    {
+        var roots = new HashSet<GameObject>();
+        foreach (var t in AllTransforms(scene))
+        {
+            var root = PrefabUtility.GetOutermostPrefabInstanceRoot(t.gameObject);
+            if (root == null)
+                continue;
+
+            string path = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(root) ?? "";
+            if (path.IndexOf("calligrapher", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                root.name.IndexOf("calligrapher", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                roots.Add(root);
+            }
+        }
+
+        return roots.ToList();
+    }
+
+    /// <summary>Khoang tu goc vat toi mep bounds cua no theo huong dir (mat phang ngang).</summary>
+    private static float ExtentToward(GameObject go, Vector3 dir)
+    {
+        var bounds = MarketScaleFixer.VisualBounds(go);
+        if (bounds.size == Vector3.zero)
+            return 0f;
+
+        Vector3 offset = bounds.center - go.transform.position;
+        offset.y = 0f;
+        float alongCenter = Vector3.Dot(offset, dir);
+        float extent = Mathf.Abs(dir.x) * bounds.extents.x + Mathf.Abs(dir.z) * bounds.extents.z;
+        return Mathf.Max(0f, alongCenter + extent);
+    }
+
+    private static float FlatDistance(Vector3 a, Vector3 b)
+    {
+        a.y = b.y = 0f;
+        return Vector3.Distance(a, b);
+    }
+
+    // ------------------------------------------------------------------ 3. model that cho NPC
+
+    private const string NpcModelFolder = "Assets/Project/Art/Characters/NPC";
+
+    /// <summary>
+    /// Mot nhan vat NPC that (model Mixamo) dat trong thu muc NpcModelFolder/{Prefix}:
+    /// {Prefix}.fbx (model co xuong), {Prefix}_color.png, Animations/{Prefix}@{Ten}.fbx.
+    /// </summary>
+    private sealed class NpcCharacter
+    {
+        public string Prefix;
+        public float Height;
+        public string ControllerName;
+        public string DefaultId;
+        public string DisplayName;
+        public NpcState DefaultState = NpcState.Idle;
+
+        public string Folder => NpcModelFolder + "/" + Prefix;
+        public string ModelPath => Folder + "/" + Prefix + ".fbx";
+        public string TexturePath => Folder + "/" + Prefix + "_color.png";
+        public string MaterialPath => Folder + "/" + Prefix + "_Mat.mat";
+        public string AnimFolder => Folder + "/Animations";
+        public string ControllerPath => Folder + "/" + ControllerName + ".controller";
+        public bool Exists => AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath) != null;
+    }
+
+    private static readonly NpcCharacter CoBanHoa = new NpcCharacter
+    {
+        Prefix = "CoBanHoa", Height = 1.85f /* tinh ca non la */, ControllerName = "CoBanHoa_Vendor",
+        DefaultId = "nguoi_ban_hang_nu", DisplayName = "Cô bán hàng"
+    };
+
+    private static readonly NpcCharacter DanOngTrungNien = new NpcCharacter
+    {
+        Prefix = "DanOngTrungNien", Height = 1.72f, ControllerName = "DanOngTrungNien_NPC",
+        DefaultId = "nguoi_dan_nam", DisplayName = "Chú"
+    };
+
+    private static readonly NpcCharacter CoGai = new NpcCharacter
+    {
+        Prefix = "CoGai", Height = 1.6f, ControllerName = "CoGai_Vendor",
+        DefaultId = "nguoi_ban_trai_cay", DisplayName = "Chị bán trái cây"
+    };
+
+    internal static string CoBanHoaModelPath => CoBanHoa.ModelPath;
+
+    // Them nhan vat moi: khai bao o tren roi them vao day
+    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai };
+
+    private const string CharacterPrefabFolder = PrefabFolder + "/Characters";
+
+    // ------------------------------------------------------------------ 5. prefab nhan vat dung lai
+
+    /// <summary>
+    /// Tao prefab NPC cho tung nhan vat that (model + Animator rieng + NPCController + collider)
+    /// de keo vao map nao cung duoc. Keo vao roi chi can doi Npc Id, ten, cau thoai, trang thai.
+    /// </summary>
+    [MenuItem(MenuRoot + "5. Create NPC Character Prefabs", priority = 4)]
+    public static void CreateCharacterPrefabsMenu()
+    {
+        if (BlockedByPlayMode())
+            return;
+
+        Directory.CreateDirectory(CharacterPrefabFolder);
+        var report = new List<string>();
+        foreach (var character in AllCharacters)
+        {
+            if (!character.Exists)
+            {
+                report.Add(character.Prefix + ": chua co model " + character.ModelPath);
+                continue;
+            }
+
+            string path = CharacterPrefabFolder + "/NPC_" + character.Prefix + ".prefab";
+            var root = new GameObject("NPC_" + character.Prefix);
+            try
+            {
+                var capsule = root.AddComponent<CapsuleCollider>();
+                capsule.radius = 0.3f;
+                var npc = root.AddComponent<NPCController>();
+                npc.Configure(character.DefaultId, character.DisplayName, character.DefaultState, Color.white);
+                npc.SetInteraction(2.5f);
+                npc.SetDefaultLines(new GuideLine(character.DisplayName, "Chúc cháu năm mới an khang!"));
+
+                if (!ApplyCharacter(npc, character, character.DefaultState))
+                {
+                    report.Add(character.Prefix + ": KHONG gan duoc model (xem Console)");
+                    continue;
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                report.Add(character.Prefix + " -> " + path);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        AssetDatabase.SaveAssets();
+        string text = "Prefab nhan vat (" + CharacterPrefabFolder + "):\n- " + string.Join("\n- ", report);
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+    // Cac muc sua scene: tat khi dang Play (Unity khong cho luu scene, thay doi se mat khi thoat Play)
+    [MenuItem(MenuRoot + "2. Place Market NPCs (MapCho)", true)]
+    [MenuItem(MenuRoot + "3. Apply Real NPC Models (MapCho)", true)]
+    [MenuItem(MenuRoot + "4. Place Market Shopper (MapCho)", true)]
+    private static bool CanEditScene() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+    private static bool BlockedByPlayMode()
+    {
+        if (!EditorApplication.isPlayingOrWillChangePlaymode)
+            return false;
+        EditorUtility.DisplayDialog("NPC", "Hay thoat che do Play (bam nut ▶ lan nua) roi chay lai.", "OK");
+        return true;
+    }
+
+    [MenuItem(MenuRoot + "3. Apply Real NPC Models (MapCho)", priority = 2)]
+    public static void ApplyMarketNpcModelsMenu()
+    {
+        if (BlockedByPlayMode() || !OpenMarketScene(out Scene scene))
+            return;
+
+        var report = new List<string>();
+        var flower = AllTransforms(scene)
+            .Select(t => t.GetComponent<NPCController>())
+            .FirstOrDefault(n => n != null && n.NpcId == "nguoi_ban_hoa");
+
+        if (flower == null)
+            report.Add("KHONG thay NPC nguoi_ban_hoa -> chay muc 2 (Place Market NPCs) truoc");
+        else if (ApplyCoBanHoaModel(flower))
+            report.Add("Co ban hoa: da thay model " + CoBanHoaModelPath);
+        else
+            report.Add("Co ban hoa: KHONG thay duoc model (xem Console)");
+
+        report.Add(PlaceFruitVendor(scene));
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+
+        string text = string.Join("\n- ", report);
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", "- " + text, "OK");
+    }
+
+    private const string FruitStallName = "Fruit Stall - Fresh Tet Produce";
+    private const string FruitVendorId = "nguoi_ban_trai_cay";
+
+    /// <summary>
+    /// Chi ban trai cay (model CoGai) dung truoc gian trai cay, quay mat ra giua cho.
+    /// Chua co thi tao moi; da co thi chi gan lai model + thoai.
+    /// </summary>
+    private static string PlaceFruitVendor(Scene scene)
+    {
+        if (!CoGai.Exists)
+            return "Chi ban trai cay: chua co model " + CoGai.ModelPath + " -> bo qua";
+
+        var npc = AllTransforms(scene).Select(t => t.GetComponent<NPCController>())
+            .FirstOrDefault(n => n != null && n.NpcId == FruitVendorId);
+        if (npc == null)
+        {
+            var stall = FindInScene(scene, FruitStallName);
+            if (stall == null)
+                return "KHONG thay gian '" + FruitStallName + "' -> bo qua chi ban trai cay";
+
+            Vector3 plaza = MarketLayoutTool.PlazaCenter(scene);
+            Vector3 dir = plaza - stall.position;
+            dir.y = 0f;
+            dir = dir.sqrMagnitude > 0.01f ? dir.normalized : stall.forward;
+
+            var go = new GameObject("NPC - Chi ban trai cay");
+            Undo.RegisterCreatedObjectUndo(go, "Chi ban trai cay");
+            go.transform.SetParent(FindOrCreate(scene, "NPCs").transform, false);
+            float distance = ExtentToward(stall.gameObject, dir) + VendorGap;
+            go.transform.SetPositionAndRotation(GroundAt(stall.position + dir * distance), Quaternion.LookRotation(dir));
+            go.AddComponent<CapsuleCollider>().radius = 0.3f;
+            npc = go.AddComponent<NPCController>();
+        }
+
+        const string name = "Chị bán trái cây";
+        npc.Configure(FruitVendorId, name, NpcState.Idle, Color.white);
+        npc.SetInteraction(3f);
+        npc.ClearDialogues();
+        npc.SetDefaultLines(
+            new GuideLine(name, "Bưởi Năm Roi, quýt hồng, thanh long đây em ơi! Toàn hàng tươi mới hái."),
+            new GuideLine(name, "Mua về bày mâm ngũ quả cho bà {ten} đi em, cầu sung vừa đủ xài nè!"));
+
+        return ApplyCharacter(npc, CoGai, NpcState.Idle)
+            ? "Chi ban trai cay: dat truoc '" + FruitStallName + "' tai " + Format(npc.transform.position)
+            : "Chi ban trai cay: KHONG gan duoc model (xem Console)";
+    }
+
+    // ------------------------------------------------------------------ 4. nguoi di cho
+
+    private const string ShopperId = "nguoi_di_cho";
+    private const string ShopperObjectName = "NPC - Chu di cho";
+    private const string ShopperRouteName = "PatrolRoute - Chu di cho";
+
+    // Cac gian chu di cho ghe qua (thieu gian nao thi bo qua)
+    private static readonly string[] ShopperStalls =
+    {
+        FlowerStallName,
+        FruitStallName,
+        IngredientStallName,
+        "Worship Goods Stall - Tet Offerings",
+        CalligraphyStallName,
+    };
+
+    private static string ShopperDebugImage =>
+        Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/MarketGroundDebug/Route.png"));
+
+    /// <summary>Bao loi ca ra Console (de con dau vet) lan hop thoai.</summary>
+    private static void ShopperFail(string message)
+    {
+        Debug.LogWarning("[NPC] Dat nguoi di cho THAT BAI: " + message);
+        EditorUtility.DisplayDialog("NPC", message, "OK");
+    }
+
+    [MenuItem(MenuRoot + "4. Place Market Shopper (MapCho)", priority = 3)]
+    public static void PlaceMarketShopperMenu()
+    {
+        if (BlockedByPlayMode())
+            return;
+        if (!DanOngTrungNien.Exists)
+        {
+            EditorUtility.DisplayDialog("NPC", "Chua co model nguoi di cho:\n" + DanOngTrungNien.ModelPath, "OK");
+            return;
+        }
+        if (!OpenMarketScene(out Scene scene))
+            return;
+
+        var npcRoot = FindOrCreate(scene, "NPCs").transform;
+        Vector3 plaza = MarketLayoutTool.PlazaCenter(scene);
+
+        // Chi di tren duong dat vang da son len Terrain
+        var soil = MarketSoilPath.Build(scene, 0.5f, out string soilError);
+        if (soil == null || soil.RoadCount == 0)
+        {
+            ShopperFail("Khong dung duoc duong: " + soilError);
+            return;
+        }
+
+        var report = new List<string>();
+        Directory.CreateDirectory(Path.GetDirectoryName(ShopperDebugImage));
+        File.WriteAllLines(Path.Combine(Path.GetDirectoryName(ShopperDebugImage), "Obstacles.txt"),
+            new[] { "Vat the chan duong '" + soil.SoilLayerName + "' (" + soil.WalkableCount + "/" + soil.RoadCount + " o trong):" }
+                .Concat(soil.BlockedBy));
+
+        // Diem dung: o dat trong gan gian nhat, quay mat vao gian; xep theo vong quanh giua cho
+        var candidates = new List<(float angle, Vector3 pos, Quaternion rot, string stall)>();
+        foreach (var stallName in ShopperStalls)
+        {
+            var stall = FindInScene(scene, stallName);
+            if (stall == null)
+            {
+                report.Add("Khong thay gian '" + stallName + "'");
+                continue;
+            }
+
+            Vector3 center = MarketScaleFixer.VisualBounds(stall.gameObject).center;
+            if (!soil.NearestWalkable(center, 15f, out Vector3 pos))
+            {
+                report.Add("'" + stallName + "': khong co duong trong pham vi 15 m");
+                continue;
+            }
+
+            Vector3 look = center - pos;
+            look.y = 0f;
+            var rot = look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look) : stall.rotation;
+            Vector3 fromCenter = pos - plaza;
+            candidates.Add((Mathf.Atan2(fromCenter.z, fromCenter.x), pos, rot, stallName));
+        }
+
+        // Noi cac gian bang duong tren dat; gian nao khong noi duoc (dat bi dut) thi bo qua
+        var ordered = candidates.OrderBy(c => c.angle).ToList();
+        var kept = new List<(Vector3 pos, Quaternion rot, string stall)>();
+        var legs = new List<List<Vector3>>(); // legs[i]: duong tu kept[i-1] toi kept[i]
+        foreach (var c in ordered)
+        {
+            if (kept.Count == 0)
+            {
+                kept.Add((c.pos, c.rot, c.stall));
+                legs.Add(new List<Vector3>());
+                continue;
+            }
+
+            var leg = soil.FindPath(kept[kept.Count - 1].pos, c.pos);
+            if (leg == null)
+            {
+                report.Add("'" + c.stall + "': duong dat khong noi toi -> bo qua");
+                continue;
+            }
+            kept.Add((c.pos, c.rot, c.stall));
+            legs.Add(leg);
+        }
+
+        // Khep vong: tu gian cuoi quay ve gian dau
+        List<Vector3> closing = null;
+        while (kept.Count >= 2 && (closing = soil.FindPath(kept[kept.Count - 1].pos, kept[0].pos)) == null)
+        {
+            report.Add("'" + kept[kept.Count - 1].stall + "': khong quay ve duoc gian dau -> bo qua");
+            kept.RemoveAt(kept.Count - 1);
+            legs.RemoveAt(legs.Count - 1);
+        }
+
+        if (kept.Count < 2 || closing == null)
+        {
+            soil.SaveRouteImage(ShopperDebugImage, null, candidates.Select(c => c.pos).ToList());
+            ShopperFail("Duong chi noi duoc " + kept.Count + " gian (can it nhat 2).\n- " + string.Join("\n- ", report) +
+                        "\nXem anh: " + ShopperDebugImage);
+            return;
+        }
+
+        // Da co tuyen moi: xoa nguoi di cho + tuyen cu (that bai o tren thi giu nguyen cai cu)
+        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId == ShopperId).ToList())
+            Undo.DestroyObjectImmediate(old.gameObject);
+        var oldRoute = npcRoot.Find(ShopperRouteName);
+        if (oldRoute != null)
+            Undo.DestroyObjectImmediate(oldRoute.gameObject);
+
+        var route = new GameObject(ShopperRouteName).transform;
+        Undo.RegisterCreatedObjectUndo(route.gameObject, "Tuyen di cho");
+        route.SetParent(npcRoot, false);
+        var points = new List<Transform>();
+        var stopPoints = new List<Transform>();
+        int via = 0;
+
+        void AddLeg(List<Vector3> leg, (Vector3 pos, Quaternion rot, string stall) stop)
+        {
+            // Cac diem re tren duong (bo diem cuoi = chinh gian hang)
+            for (int i = 0; i < leg.Count - 1; i++)
+            {
+                var v = new GameObject("Via " + (++via)).transform;
+                v.SetParent(route, false);
+                v.position = leg[i];
+                points.Add(v);
+            }
+
+            var p = new GameObject("Stop - " + stop.stall).transform;
+            p.SetParent(route, false);
+            p.SetPositionAndRotation(stop.pos, stop.rot);
+            points.Add(p);
+            stopPoints.Add(p);
+        }
+
+        // Bat dau o gian dau, roi lan luot cac gian, cuoi cung la duong ve gian dau (diem dau = diem cuoi vong)
+        var first = new GameObject("Stop - " + kept[0].stall).transform;
+        first.SetParent(route, false);
+        first.SetPositionAndRotation(kept[0].pos, kept[0].rot);
+        points.Add(first);
+        stopPoints.Add(first);
+        for (int i = 1; i < kept.Count; i++)
+            AddLeg(legs[i], kept[i]);
+        for (int i = 0; i < closing.Count - 1; i++)
+        {
+            var v = new GameObject("Via " + (++via)).transform;
+            v.SetParent(route, false);
+            v.position = closing[i];
+            points.Add(v);
+        }
+
+        var stops = kept.Select(k => (angle: 0f, k.pos, k.rot, k.stall)).ToList();
+
+        var go = new GameObject(ShopperObjectName);
+        Undo.RegisterCreatedObjectUndo(go, "Nguoi di cho");
+        go.transform.SetParent(npcRoot, false);
+        go.transform.SetPositionAndRotation(points[0].position, points[0].rotation);
+        var capsule = go.AddComponent<CapsuleCollider>();
+        capsule.radius = 0.3f;
+        var npc = go.AddComponent<NPCController>();
+
+        const string name = "Chú Tư";
+        npc.Configure(ShopperId, name, NpcState.Patrol, Color.white);
+        npc.SetInteraction(2.5f);
+        npc.ClearDialogues();
+        npc.SetDefaultLines(
+            new GuideLine(name, "Chợ Tết năm nay đông vui quá cháu ha!"),
+            new GuideLine(name, "Chú đi mua ít mứt với cành đào về chưng. Cháu cũng đi chợ cho bà {ten} hả? Ngoan quá!"));
+
+        if (!ApplyCharacter(npc, DanOngTrungNien, NpcState.Patrol, out float walkSpeed))
+        {
+            Undo.DestroyObjectImmediate(go);
+            Undo.DestroyObjectImmediate(route.gameObject);
+            ShopperFail("Khong gan duoc model nguoi di cho (xem Console).");
+            return;
+        }
+
+        // Walk In Place thi animation khong co toc do -> dung toc do di bo binh thuong
+        float speed = walkSpeed >= 0.4f && walkSpeed <= 2.5f ? walkSpeed : 1.2f;
+        npc.SetPatrol(points, speed, 4f, stopPoints);
+        soil.SaveRouteImage(ShopperDebugImage, points.Select(t => t.position).ToList(),
+            stopPoints.Select(t => t.position).ToList());
+        MarkDirty(npc);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+
+        string text = "Da dat Chu Tu (nguoi_di_cho) di tren lop duong '" + soil.SoilLayerName + "' (" + soil.WalkableCount + "/" + soil.RoadCount + " o trong), ghe " +
+                      stops.Count + " gian:\n- " + string.Join("\n- ", stops.Select(s => s.stall)) +
+                      "\n" + via + " diem re tren duong. Toc do di: " + speed.ToString("F2") + " m/s, dung moi gian ~4 giay" +
+                      (report.Count > 0 ? "\n\nLuu y:\n- " + string.Join("\n- ", report) : "") +
+                      "\nAnh tuyen: " + ShopperDebugImage;
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+    /// <summary>Thay hinh NPC bang model co ban hoa (Mixamo, Humanoid). Tra ve false neu chua co model.</summary>
+    internal static bool ApplyCoBanHoaModel(NPCController npc) => ApplyCharacter(npc, CoBanHoa, NpcState.Idle);
+
+    private static bool ApplyCharacter(NPCController npc, NpcCharacter character, NpcState state)
+    {
+        return ApplyCharacter(npc, character, state, out _);
+    }
+
+    /// <summary>
+    /// Thay hinh NPC bang model that + Animator rieng (Idle, dong tac, Talking, Walk neu co).
+    /// walkSpeed = toc do buoc chan trong animation Walk (0 neu In Place / khong co). False neu chua co model.
+    /// </summary>
+    private static bool ApplyCharacter(NPCController npc, NpcCharacter character, NpcState state, out float walkSpeed)
+    {
+        walkSpeed = 0f;
+        if (!character.Exists)
+            return false;
+
+        EnsureHumanoidImport(character.ModelPath);
+        var material = TexturedMaterial(character.MaterialPath, character.TexturePath);
+        if (!ReplaceNpcVisual(npc, character.ModelPath, material, character.Height))
+            return false;
+
+        var controller = BuildNpcController(character.AnimFolder, character.Prefix, character.ControllerPath);
+        var animator = npc.GetComponentInChildren<Animator>();
+        if (controller != null && animator != null)
+        {
+            animator.runtimeAnimatorController = controller;
+            npc.SetAnimations(IdleGestures.Where(g => controller.animationClips.Any(c => c.name == g)),
+                "Talking", 6f, 12f);
+
+            var walk = controller.animationClips.FirstOrDefault(c => c.name == "Walk");
+            if (walk != null)
+                walkSpeed = new Vector3(walk.averageSpeed.x, 0f, walk.averageSpeed.z).magnitude;
+        }
+
+        // Model that da co mau rieng: bo nhuom mau
+        npc.Configure(npc.NpcId, npc.DisplayName, state, Color.white);
+        MarkDirty(npc);
+        return true;
+    }
+
+    // Dong tac luc dung yen; thieu file nao thi bo qua dong tac do
+    private static readonly string[] IdleGestures = { "Waving", "LookAround", "PickUp" };
+
+    /// <summary>
+    /// Tao Animator tu cac file "{prefix}@{Ten}.fbx" trong thu muc animation:
+    /// Idle (lap, mac dinh), cac dong tac (chay 1 lan roi ve Idle), Talking (lap),
+    /// Walk (lap, chuyen qua lai voi Idle theo tham so Speed ma NPCController gui khi di tuan).
+    /// </summary>
+    private static AnimatorController BuildNpcController(string animFolder, string prefix, string controllerPath)
+    {
+        var idle = ImportClip(animFolder, prefix, "Idle", true);
+        if (idle == null)
+        {
+            Debug.LogWarning("[NPC] Thieu " + animFolder + "/" + prefix + "@Idle.fbx -> giu Animator cua Player");
+            return null;
+        }
+
+        // GIU file cu (cung GUID) va chi lam lai ben trong: NPC trong scene / prefab dang tro toi file nay.
+        // Xoa roi tao moi se doi GUID -> moi NPC dang dung mat Animator ("not playing an AnimatorController").
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+        if (controller == null)
+            controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+        ClearController(controller);
+        controller.AddParameter("Speed", AnimatorControllerParameterType.Float); // NPCController van gui Speed
+        var sm = controller.layers[0].stateMachine;
+
+        var idleState = sm.AddState("Idle", new Vector3(300f, 0f, 0f));
+        idleState.motion = idle;
+        sm.defaultState = idleState;
+
+        int row = 0;
+        foreach (var gesture in IdleGestures)
+        {
+            var clip = ImportClip(animFolder, prefix, gesture, false);
+            if (clip == null)
+                continue;
+
+            var state = sm.AddState(gesture, new Vector3(600f, 80f * row++, 0f));
+            state.motion = clip;
+            var back = state.AddTransition(idleState);
+            back.hasExitTime = true;
+            back.exitTime = 0.92f;
+            back.duration = 0.25f;
+            back.hasFixedDuration = true;
+        }
+
+        var talk = ImportClip(animFolder, prefix, "Talking", true);
+        if (talk != null)
+            sm.AddState("Talking", new Vector3(300f, 160f, 0f)).motion = talk;
+
+        var walk = ImportClip(animFolder, prefix, "Walk", true);
+        if (walk != null)
+        {
+            var walkState = sm.AddState("Walk", new Vector3(0f, 0f, 0f));
+            walkState.motion = walk;
+
+            var toWalk = idleState.AddTransition(walkState);
+            toWalk.hasExitTime = false;
+            toWalk.duration = 0.2f;
+            toWalk.AddCondition(AnimatorConditionMode.Greater, 0.1f, "Speed");
+
+            var toIdle = walkState.AddTransition(idleState);
+            toIdle.hasExitTime = false;
+            toIdle.duration = 0.25f;
+            toIdle.AddCondition(AnimatorConditionMode.Less, 0.1f, "Speed");
+        }
+
+        EditorUtility.SetDirty(controller);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[NPC] Da tao Animator " + controllerPath + " (" +
+                  string.Join(", ", controller.animationClips.Select(c => c.name)) + ")");
+        return controller;
+    }
+
+    /// <summary>Xoa het state, chuyen canh, tham so cua lop dau (giu nguyen file Animator).</summary>
+    private static void ClearController(AnimatorController controller)
+    {
+        foreach (var p in controller.parameters.ToList())
+            controller.RemoveParameter(p);
+
+        var sm = controller.layers[0].stateMachine;
+        foreach (var t in sm.anyStateTransitions.ToList())
+            sm.RemoveAnyStateTransition(t);
+        foreach (var t in sm.entryTransitions.ToList())
+            sm.RemoveEntryTransition(t);
+        foreach (var child in sm.stateMachines.ToList())
+            sm.RemoveStateMachine(child.stateMachine);
+        foreach (var child in sm.states.ToList())
+            sm.RemoveState(child.state);
+    }
+
+    /// <summary>Import file Mixamo: Humanoid, giu nguyen vi tri (khong troi), dat ten clip = ten dong tac.</summary>
+    private static AnimationClip ImportClip(string folder, string prefix, string name, bool loop)
+    {
+        string path = folder + "/" + prefix + "@" + name + ".fbx";
+        var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+        if (importer == null)
+            return null;
+
+        importer.globalScale = 100f;
+        importer.animationType = ModelImporterAnimationType.Human;
+        importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+        importer.materialImportMode = ModelImporterMaterialImportMode.None;
+        importer.importAnimation = true;
+
+        var clips = importer.defaultClipAnimations;
+        if (clips.Length == 0)
+        {
+            Debug.LogWarning("[NPC] " + path + " khong co animation");
+            return null;
+        }
+
+        var clip = clips[0];
+        clip.name = name;
+        clip.loopTime = loop;
+        clip.loopPose = loop;
+        clip.lockRootRotation = true;
+        clip.lockRootHeightY = true;
+        // Walk co the khong phai In Place: khong bake XZ, Unity tach phan tien len ra goc
+        // (applyRootMotion = false nen nhan vat dung tai cho, NPCController tu di chuyen)
+        clip.lockRootPositionXZ = name != "Walk";
+        clip.keepOriginalOrientation = true;
+        clip.keepOriginalPositionY = true;
+        clip.keepOriginalPositionXZ = true;
+        importer.clipAnimations = new[] { clip };
+        importer.SaveAndReimport();
+
+        return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+            .FirstOrDefault(c => c.name == name);
+    }
+
+    /// <summary>
+    /// Model tu Mixamo (tai len dang OBJ) bi hieu la don vi cm nen chi cao ~2 cm:
+    /// phong to 100 lan, dat Rig = Humanoid, tao Avatar tu chinh model.
+    /// </summary>
+    private static void EnsureHumanoidImport(string modelPath)
+    {
+        var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
+        if (importer == null)
+            return;
+
+        bool changed = false;
+        if (!Mathf.Approximately(importer.globalScale, 100f)) { importer.globalScale = 100f; changed = true; }
+        if (importer.animationType != ModelImporterAnimationType.Human)
+        {
+            importer.animationType = ModelImporterAnimationType.Human;
+            changed = true;
+        }
+        if (importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel)
+        {
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            changed = true;
+        }
+        if (importer.materialImportMode != ModelImporterMaterialImportMode.None)
+        {
+            importer.materialImportMode = ModelImporterMaterialImportMode.None; // dung material rieng ben duoi
+            changed = true;
+        }
+
+        if (changed)
+        {
+            importer.SaveAndReimport();
+            Debug.Log("[NPC] Da dat Scale 100 + Humanoid cho " + modelPath);
+        }
+
+        var avatar = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<Avatar>().FirstOrDefault();
+        if (avatar == null || !avatar.isHuman)
+            Debug.LogWarning("[NPC] Avatar cua " + modelPath + " chua hop le (Humanoid). Kiem tra Rig > Configure.");
+    }
+
+    private static Material TexturedMaterial(string materialPath, string texturePath)
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if (material == null)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+                shader = Shader.Find("Standard");
+            material = new Material(shader) { name = Path.GetFileNameWithoutExtension(materialPath) };
+            AssetDatabase.CreateAsset(material, materialPath);
+        }
+
+        var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+        if (texture != null)
+        {
+            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
+        }
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.1f);
+        if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
+        EditorUtility.SetDirty(material);
+        AssetDatabase.SaveAssets();
+        return material;
+    }
+
+    /// <summary>Bo hinh cu (con "Model" va non la tam), gan model moi + Animator dung chung cua Player.</summary>
+    private static bool ReplaceNpcVisual(NPCController npc, string modelPath, Material material, float height)
+    {
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimatorPath);
+        if (model == null || controller == null)
+        {
+            Debug.LogWarning("[NPC] Thieu model hoac Animator: " + modelPath + " / " + AnimatorPath);
+            return false;
+        }
+
+        var root = npc.gameObject;
+        if (PrefabUtility.IsPartOfPrefabInstance(root))
+            PrefabUtility.UnpackPrefabInstance(PrefabUtility.GetOutermostPrefabInstanceRoot(root),
+                PrefabUnpackMode.Completely, InteractionMode.UserAction);
+
+        foreach (Transform child in root.transform.Cast<Transform>().ToList())
+        {
+            if (child.GetComponentInChildren<Renderer>(true) != null || child.GetComponentInChildren<Animator>(true) != null)
+                Undo.DestroyObjectImmediate(child.gameObject);
+        }
+
+        var visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.scene);
+        Undo.RegisterCreatedObjectUndo(visual, "Model NPC");
+        visual.name = "Model";
+        visual.transform.SetParent(root.transform, false);
+        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localRotation = Quaternion.identity;
+
+        if (material != null)
+            foreach (var r in visual.GetComponentsInChildren<Renderer>(true))
+                r.sharedMaterials = Enumerable.Repeat(material, Mathf.Max(1, r.sharedMaterials.Length)).ToArray();
+
+        // Dua ve dung chieu cao, chan cham dat (ke ca khi import chua phong to)
+        var bounds = RendererBounds(visual);
+        if (bounds.size.y > 0.0001f)
+        {
+            visual.transform.localScale *= height / bounds.size.y;
+            bounds = RendererBounds(visual);
+            visual.transform.position += Vector3.up * (root.transform.position.y - bounds.min.y);
+        }
+
+        var animator = visual.GetComponent<Animator>();
+        if (animator == null)
+            animator = Undo.AddComponent<Animator>(visual);
+        animator.runtimeAnimatorController = controller;
+        animator.avatar = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<Avatar>().FirstOrDefault();
+        animator.applyRootMotion = false;
+        // Luon chay animation: tranh Unity tuong NPC o ngoai man hinh (khung bao sai) roi dung hinh
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        var capsule = root.GetComponent<CapsuleCollider>();
+        if (capsule != null)
+        {
+            Undo.RecordObject(capsule, "Capsule NPC");
+            capsule.height = height;
+            capsule.center = new Vector3(0f, height * 0.5f, 0f);
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ non la
+
+    /// <summary>Doi non la cho NPC tam: gan vao xuong dau (Humanoid) de di theo animation.</summary>
+    internal static void AddConicalHat(GameObject npc)
+    {
+        var animator = npc.GetComponentInChildren<Animator>();
+        var head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+        if (head == null)
+            return;
+
+        var bounds = RendererBounds(npc);
+        var hat = new GameObject("NonLa", typeof(MeshFilter), typeof(MeshRenderer));
+        Undo.RegisterCreatedObjectUndo(hat, "Non la");
+        hat.GetComponent<MeshFilter>().sharedMesh = HatMesh();
+        hat.GetComponent<MeshRenderer>().sharedMaterial = HatMaterial();
+
+        // Dat theo the gioi: tam tren dinh dau, vanh ngang, roi gan vao xuong dau
+        hat.transform.SetPositionAndRotation(
+            new Vector3(head.position.x, bounds.max.y - 0.07f, head.position.z), Quaternion.identity);
+        hat.transform.SetParent(head, true);
+    }
+
+    /// <summary>Luoi non hinh non (vanh rong ~0.68 m, cao 0.2 m), luu thanh asset de dung chung.</summary>
+    private static Mesh HatMesh()
+    {
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(HatMeshPath);
+        if (mesh != null)
+            return mesh;
+
+        const int segments = 32;
+        const float radius = 0.34f;
+        const float height = 0.2f;
+        var vertices = new List<Vector3>();
+        var triangles = new List<int>();
+
+        // Mat ngoai: moi phan mot tam giac rieng (dinh rieng) cho bong do canh net
+        for (int i = 0; i < segments; i++)
+        {
+            float a0 = i * Mathf.PI * 2f / segments;
+            float a1 = (i + 1) * Mathf.PI * 2f / segments;
+            int start = vertices.Count;
+            vertices.Add(new Vector3(0f, height, 0f));
+            vertices.Add(new Vector3(Mathf.Cos(a1) * radius, 0f, Mathf.Sin(a1) * radius));
+            vertices.Add(new Vector3(Mathf.Cos(a0) * radius, 0f, Mathf.Sin(a0) * radius));
+            triangles.AddRange(new[] { start, start + 1, start + 2 });
+            // Mat trong (nhin tu duoi len)
+            triangles.AddRange(new[] { start, start + 2, start + 1 });
+        }
+
+        mesh = new Mesh { name = "NonLa" };
+        mesh.SetVertices(vertices);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        System.IO.Directory.CreateDirectory(PrefabFolder);
+        AssetDatabase.CreateAsset(mesh, HatMeshPath);
+        return mesh;
+    }
+
+    private static Material HatMaterial()
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(HatMaterialPath);
+        if (material != null)
+            return material;
+
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+            shader = Shader.Find("Standard");
+        material = new Material(shader) { name = "NonLa" };
+        var straw = new Color(0.88f, 0.80f, 0.58f);
+        if (material.HasProperty("_BaseColor"))
+            material.SetColor("_BaseColor", straw);
+        if (material.HasProperty("_Color"))
+            material.SetColor("_Color", straw);
+        if (material.HasProperty("_Smoothness"))
+            material.SetFloat("_Smoothness", 0.15f);
+        if (material.HasProperty("_Cull"))
+            material.SetFloat("_Cull", 0f); // hai mat
+
+        AssetDatabase.CreateAsset(material, HatMaterialPath);
+        return material;
+    }
+
+    internal static Transform FindInScene(Scene scene, string objectName)
+    {
+        return AllTransforms(scene).FirstOrDefault(t => t.name == objectName);
+    }
+
+    private static IEnumerable<Transform> AllTransforms(Scene scene)
+    {
+        foreach (var root in scene.GetRootGameObjects())
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            yield return t;
+    }
+
+    private static GameObject FindOrCreate(Scene scene, string objectName)
+    {
+        var existing = scene.GetRootGameObjects().FirstOrDefault(g => g.name == objectName);
+        if (existing != null)
+            return existing;
+
+        var go = new GameObject(objectName);
+        Undo.RegisterCreatedObjectUndo(go, "Tao " + objectName);
+        SceneManager.MoveGameObjectToScene(go, scene);
+        return go;
+    }
+
+    private static Bounds RendererBounds(GameObject go)
+    {
+        var renderers = go.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+            return new Bounds(go.transform.position, Vector3.zero);
+
+        var bounds = renderers[0].bounds;
+        foreach (var r in renderers)
+            bounds.Encapsulate(r.bounds);
+        return bounds;
+    }
+
+    private static void MarkDirty(NPCController npc)
+    {
+        EditorUtility.SetDirty(npc);
+        if (PrefabUtility.IsPartOfPrefabInstance(npc))
+            PrefabUtility.RecordPrefabInstancePropertyModifications(npc);
+    }
+
+    private static string Format(Vector3 v) => $"({v.x:F1}, {v.y:F1}, {v.z:F1})";
+}
