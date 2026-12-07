@@ -15,6 +15,10 @@ public sealed class MarketSoilPath
 {
     private const float AgentRadius = 0.35f;
     private const float BlockedCost = 25f; // o duong bi vat the chiem: di qua ton gap 25 lan
+    // Di giua duong: o cang gan mep cang ton (gap 1 + EdgeCost / khoang cach^2); khong co thi A* om sat mep trong khuc cua
+    private const float EdgeCost = 12f;
+    // Doan thang khi rut gon phai cach mep it nhat ti le nay cua khoang cach mep o hai dau (khong cat cheo sat mep)
+    private const float KeepCenterRatio = 0.6f;
 
     private readonly Terrain terrain;
     private readonly Vector3 origin;
@@ -22,6 +26,7 @@ public sealed class MarketSoilPath
     private readonly int width, height;
     private readonly bool[,] walkable; // duong + trong
     private readonly bool[,] road;     // duong (ke ca bi chiem)
+    private float[,] edgeDist;         // khoang cach (so o) toi mep duong, tinh khi can
 
     public int WalkableCount { get; }
     public int RoadCount { get; private set; }
@@ -336,6 +341,72 @@ public sealed class MarketSoilPath
         return NearestCell(p, maxDistance, walkable, out result) || NearestCell(p, maxDistance, road, out result);
     }
 
+    /// <summary>
+    /// Nhu NearestWalkable nhung lui vao trong duong: o trong gan p nhat ma cach mep it nhat minEdge met
+    /// (duong hep hon thi lay o xa mep nhat trong vung). Dung cho diem dung truoc gian hang.
+    /// </summary>
+    public bool NearestWalkableInside(Vector3 p, float maxDistance, float minEdge, out Vector3 result)
+    {
+        if (!NearestWalkable(p, maxDistance, out result))
+            return false;
+
+        var dist = EdgeDistance();
+        var start = ToCell(result);
+        int r = Mathf.CeilToInt((minEdge + 1f) / cell);
+        float need = minEdge / cell;
+        Vector2Int best = start;
+        float bestScore = float.MaxValue;
+        for (int dx = -r; dx <= r; dx++)
+        for (int dz = -r; dz <= r; dz++)
+        {
+            var c = new Vector2Int(start.x + dx, start.y + dz);
+            if (!InBounds(c) || !walkable[c.x, c.y])
+                continue;
+            // uu tien du xa mep, roi gan diem ban dau
+            float score = Mathf.Max(0f, need - dist[c.x, c.y]) * 100f + (c - start).magnitude;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = c;
+            }
+        }
+
+        result = ToWorld(best);
+        return true;
+    }
+
+    /// <summary>Khoang cach (so o, chamfer 1 / 1.414) tu moi o duong toi o ngoai duong gan nhat.</summary>
+    private float[,] EdgeDistance()
+    {
+        if (edgeDist != null)
+            return edgeDist;
+
+        var d = new float[width, height];
+        const float big = 1e6f;
+        for (int x = 0; x < width; x++)
+        for (int z = 0; z < height; z++)
+            d[x, z] = road[x, z] ? big : 0f;
+
+        float At(int x, int z) => x < 0 || z < 0 || x >= width || z >= height ? 0f : d[x, z];
+        for (int z = 0; z < height; z++)
+        for (int x = 0; x < width; x++)
+        {
+            if (d[x, z] == 0f) continue;
+            d[x, z] = Mathf.Min(d[x, z], At(x - 1, z) + 1f, At(x, z - 1) + 1f,
+                Mathf.Min(At(x - 1, z - 1), At(x + 1, z - 1)) + 1.4142f);
+        }
+        for (int z = height - 1; z >= 0; z--)
+        for (int x = width - 1; x >= 0; x--)
+        {
+            if (d[x, z] == 0f) continue;
+            d[x, z] = Mathf.Min(d[x, z], At(x + 1, z) + 1f, At(x, z + 1) + 1f,
+                Mathf.Min(At(x + 1, z + 1), At(x - 1, z + 1)) + 1.4142f);
+        }
+
+        edgeDist = d;
+        return d;
+    }
+
     private bool NearestCell(Vector3 p, float maxDistance, bool[,] mask, out Vector3 result)
     {
         var start = ToCell(p);
@@ -382,6 +453,7 @@ public sealed class MarketSoilPath
         if (!InBounds(s) || !InBounds(t) || !road[s.x, s.y] || !road[t.x, t.y])
             return null;
 
+        var dist = EdgeDistance();
         var cameFrom = new Dictionary<Vector2Int, Vector2Int>();
         var g = new Dictionary<Vector2Int, float> { [s] = 0f };
         var open = new SortedSet<(float f, int id, Vector2Int c)>(
@@ -415,6 +487,8 @@ public sealed class MarketSoilPath
                 float step = dx != 0 && dz != 0 ? 1.4142f : 1f;
                 if (!walkable[n.x, n.y])
                     step *= BlockedCost;
+                float e = Mathf.Max(1f, dist[n.x, n.y]);
+                step *= 1f + EdgeCost / (e * e);
                 float cost = g[c] + step;
                 if (g.TryGetValue(n, out float old) && cost >= old)
                     continue;
@@ -468,6 +542,8 @@ public sealed class MarketSoilPath
     /// </summary>
     private bool ClearLine(Vector2Int a, Vector2Int b, HashSet<Vector2Int> onPath)
     {
+        var dist = EdgeDistance();
+        float keep = KeepCenterRatio * Mathf.Min(dist[a.x, a.y], dist[b.x, b.y]);
         Vector2 pa = a, pb = b;
         float len = Vector2.Distance(pa, pb);
         int steps = Mathf.CeilToInt(len * 3f);
@@ -479,7 +555,8 @@ public sealed class MarketSoilPath
             Vector2 p = Vector2.Lerp(pa, pb, steps == 0 ? 0f : (float)i / steps);
             var center = new Vector2Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y));
             if (!InBounds(center) || !road[center.x, center.y] ||
-                (!walkable[center.x, center.y] && !onPath.Contains(center)))
+                (!walkable[center.x, center.y] && !onPath.Contains(center)) ||
+                dist[center.x, center.y] < keep)
                 return false;
 
             foreach (var q in new[] { p + side, p - side })

@@ -139,7 +139,7 @@ public static class NpcSetupTools
             }
         }
 
-        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId && n.NpcId != IncenseSellerId && n.NpcId != WatermelonSellerId).ToList())
+        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId && n.NpcId != IncenseSellerId && n.NpcId != WatermelonSellerId && n.NpcId != GrandmaShopperId).ToList())
             Undo.DestroyObjectImmediate(old.gameObject); // giu nguoi di cho (muc 4), chi ban trai cay, co ban nhang (muc 3)
 
         // Co ban hoa: truoc gian hang hoa
@@ -525,10 +525,17 @@ public static class NpcSetupTools
         DefaultId = "nguoi_ban_dua_hau", DisplayName = "Anh bán dưa hấu"
     };
 
+    // Ba (nhan vat chinh cua cot truyen): chua dat vao map nao, menu 5 tao prefab NPC_Ba de keo vao
+    private static readonly NpcCharacter Ba = new NpcCharacter
+    {
+        Prefix = "Ba", Height = 1.50f, ControllerName = "Ba_NPC",
+        DefaultId = "ba", DisplayName = "Bà"
+    };
+
     internal static string CoBanHoaModelPath => CoBanHoa.ModelPath;
 
     // Them nhan vat moi: khai bao o tren roi them vao day
-    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang, AnhBanDuaHau };
+    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang, AnhBanDuaHau, Ba };
 
     private const string CharacterPrefabFolder = PrefabFolder + "/Characters";
 
@@ -593,6 +600,7 @@ public static class NpcSetupTools
     [MenuItem(MenuRoot + "6. Animate Calligrapher (MapCho)", true)]
     [MenuItem(MenuRoot + "7. Place Watermelon Seller (MapCho)", true)]
     [MenuItem(MenuRoot + "8. Fix NPC Model Offsets (MapCho)", true)]
+    [MenuItem(MenuRoot + "9. Place Grandma Shopper (MapCho)", true)]
     private static bool CanEditScene() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
     private static bool BlockedByPlayMode()
@@ -1169,13 +1177,17 @@ public static class NpcSetupTools
     }
 
     [MenuItem(MenuRoot + "4. Place Market Shopper (MapCho)", priority = 3)]
-    public static void PlaceMarketShopperMenu()
+    public static void PlaceMarketShopperMenu() => PlaceShopper(ChuTuShopper);
+
+    /// <summary>Dat mot nguoi di cho di tuan giua cac gian tren lop duong dat (dung chung cho Chu Tu, Ba...).</summary>
+    private static void PlaceShopper(ShopperSpec spec)
     {
         if (BlockedByPlayMode())
             return;
-        if (!DanOngTrungNien.Exists)
+        string debugImage = Path.Combine(Path.GetDirectoryName(ShopperDebugImage), spec.DebugImageName);
+        if (!spec.Character.Exists)
         {
-            EditorUtility.DisplayDialog("NPC", "Chua co model nguoi di cho:\n" + DanOngTrungNien.ModelPath, "OK");
+            EditorUtility.DisplayDialog("NPC", "Chua co model nguoi di cho:\n" + spec.Character.ModelPath, "OK");
             return;
         }
         if (!OpenMarketScene(out Scene scene))
@@ -1193,14 +1205,14 @@ public static class NpcSetupTools
         }
 
         var report = new List<string>();
-        Directory.CreateDirectory(Path.GetDirectoryName(ShopperDebugImage));
-        File.WriteAllLines(Path.Combine(Path.GetDirectoryName(ShopperDebugImage), "Obstacles.txt"),
+        Directory.CreateDirectory(Path.GetDirectoryName(debugImage));
+        File.WriteAllLines(Path.Combine(Path.GetDirectoryName(debugImage), "Obstacles.txt"),
             new[] { "Vat the chan duong '" + soil.SoilLayerName + "' (" + soil.WalkableCount + "/" + soil.RoadCount + " o trong):" }
                 .Concat(soil.BlockedBy));
 
         // Diem dung: o dat trong gan gian nhat, quay mat vao gian; xep theo vong quanh giua cho
         var candidates = new List<(float angle, Vector3 pos, Quaternion rot, string stall)>();
-        foreach (var stallName in ShopperStalls)
+        foreach (var stallName in spec.Stalls)
         {
             var stall = FindInScene(scene, stallName);
             if (stall == null)
@@ -1210,7 +1222,7 @@ public static class NpcSetupTools
             }
 
             Vector3 center = MarketScaleFixer.VisualBounds(stall.gameObject).center;
-            if (!soil.NearestWalkable(center, 15f, out Vector3 pos))
+            if (!soil.NearestWalkableInside(center, 15f, 1f, out Vector3 pos)) // lui vao ~1 m, khong dung sat mep co
             {
                 report.Add("'" + stallName + "': khong co duong trong pham vi 15 m");
                 continue;
@@ -1225,6 +1237,10 @@ public static class NpcSetupTools
 
         // Noi cac gian bang duong tren dat; gian nao khong noi duoc (dat bi dut) thi bo qua
         var ordered = candidates.OrderBy(c => c.angle).ToList();
+        if (spec.Reverse)
+            ordered.Reverse();
+        if (spec.StartHalfway && ordered.Count > 2)
+            ordered = ordered.Skip(ordered.Count / 2).Concat(ordered.Take(ordered.Count / 2)).ToList();
         var kept = new List<(Vector3 pos, Quaternion rot, string stall)>();
         var legs = new List<List<Vector3>>(); // legs[i]: duong tu kept[i-1] toi kept[i]
         foreach (var c in ordered)
@@ -1257,20 +1273,20 @@ public static class NpcSetupTools
 
         if (kept.Count < 2 || closing == null)
         {
-            soil.SaveRouteImage(ShopperDebugImage, null, candidates.Select(c => c.pos).ToList());
+            soil.SaveRouteImage(debugImage, null, candidates.Select(c => c.pos).ToList());
             ShopperFail("Duong chi noi duoc " + kept.Count + " gian (can it nhat 2).\n- " + string.Join("\n- ", report) +
-                        "\nXem anh: " + ShopperDebugImage);
+                        "\nXem anh: " + debugImage);
             return;
         }
 
         // Da co tuyen moi: xoa nguoi di cho + tuyen cu (that bai o tren thi giu nguyen cai cu)
-        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId == ShopperId).ToList())
+        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId == spec.Id).ToList())
             Undo.DestroyObjectImmediate(old.gameObject);
-        var oldRoute = npcRoot.Find(ShopperRouteName);
+        var oldRoute = npcRoot.Find(spec.RouteName);
         if (oldRoute != null)
             Undo.DestroyObjectImmediate(oldRoute.gameObject);
 
-        var route = new GameObject(ShopperRouteName).transform;
+        var route = new GameObject(spec.RouteName).transform;
         Undo.RegisterCreatedObjectUndo(route.gameObject, "Tuyen di cho");
         route.SetParent(npcRoot, false);
         var points = new List<Transform>();
@@ -1313,7 +1329,7 @@ public static class NpcSetupTools
 
         var stops = kept.Select(k => (angle: 0f, k.pos, k.rot, k.stall)).ToList();
 
-        var go = new GameObject(ShopperObjectName);
+        var go = new GameObject(spec.ObjectName);
         Undo.RegisterCreatedObjectUndo(go, "Nguoi di cho");
         go.transform.SetParent(npcRoot, false);
         go.transform.SetPositionAndRotation(points[0].position, points[0].rotation);
@@ -1321,15 +1337,12 @@ public static class NpcSetupTools
         capsule.radius = 0.3f;
         var npc = go.AddComponent<NPCController>();
 
-        const string name = "Chú Tư";
-        npc.Configure(ShopperId, name, NpcState.Patrol, Color.white);
+        npc.Configure(spec.Id, spec.DisplayName, NpcState.Patrol, Color.white);
         npc.SetInteraction(2.5f);
         npc.ClearDialogues();
-        npc.SetDefaultLines(
-            new GuideLine(name, "Chợ Tết năm nay đông vui quá cháu ha!"),
-            new GuideLine(name, "Chú đi mua ít mứt với cành đào về chưng. Cháu cũng đi chợ cho bà {ten} hả? Ngoan quá!"));
+        npc.SetDefaultLines(spec.Lines.Select(l => new GuideLine(spec.DisplayName, l)).ToArray());
 
-        if (!ApplyCharacter(npc, DanOngTrungNien, NpcState.Patrol, out float walkSpeed))
+        if (!ApplyCharacter(npc, spec.Character, NpcState.Patrol, out float walkSpeed))
         {
             Undo.DestroyObjectImmediate(go);
             Undo.DestroyObjectImmediate(route.gameObject);
@@ -1338,23 +1351,66 @@ public static class NpcSetupTools
         }
 
         // Walk In Place thi animation khong co toc do -> dung toc do di bo binh thuong
-        float speed = walkSpeed >= 0.4f && walkSpeed <= 2.5f ? walkSpeed : 1.2f;
-        npc.SetPatrol(points, speed, 4f, stopPoints);
-        soil.SaveRouteImage(ShopperDebugImage, points.Select(t => t.position).ToList(),
+        float speed = spec.Speed > 0f ? spec.Speed : walkSpeed >= 0.4f && walkSpeed <= 2.5f ? walkSpeed : 1.2f;
+        npc.SetPatrol(points, speed, spec.Wait, stopPoints);
+        npc.SetAnimationSpeed(spec.AnimationSpeed);
+        soil.SaveRouteImage(debugImage, points.Select(t => t.position).ToList(),
             stopPoints.Select(t => t.position).ToList());
         MarkDirty(npc);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
 
-        string text = "Da dat Chu Tu (nguoi_di_cho) di tren lop duong '" + soil.SoilLayerName + "' (" + soil.WalkableCount + "/" + soil.RoadCount + " o trong), ghe " +
+        string text = "Da dat " + spec.DisplayName + " (" + spec.Id + ") di tren lop duong '" + soil.SoilLayerName + "' (" + soil.WalkableCount + "/" + soil.RoadCount + " o trong), ghe " +
                       stops.Count + " gian:\n- " + string.Join("\n- ", stops.Select(s => s.stall)) +
-                      "\n" + via + " diem re tren duong. Toc do di: " + speed.ToString("F2") + " m/s, dung moi gian ~4 giay" +
+                      "\n" + via + " diem re tren duong. Toc do di: " + speed.ToString("F2") + " m/s, dung moi gian ~" + spec.Wait.ToString("F0") + " giay" +
                       (report.Count > 0 ? "\n\nLuu y:\n- " + string.Join("\n- ", report) : "") +
-                      "\nAnh tuyen: " + ShopperDebugImage;
+                      "\nAnh tuyen: " + debugImage;
         Debug.Log("[NPC] " + text);
         EditorUtility.DisplayDialog("NPC", text, "OK");
     }
+
+    private sealed class ShopperSpec
+    {
+        public NpcCharacter Character;
+        public string Id, DisplayName, ObjectName, RouteName, DebugImageName;
+        public string[] Lines;
+        public string[] Stalls;
+        public bool Reverse, StartHalfway;
+        public float Speed = -1f;          // < 0: theo animation Walk (hoac 1.2 m/s neu Walk In Place)
+        public float Wait = 4f;            // giay dung moi gian
+        public float AnimationSpeed = 1f;  // toc do phat animation
+    }
+
+    private static ShopperSpec ChuTuShopper => new ShopperSpec
+    {
+        Character = DanOngTrungNien, Id = ShopperId, DisplayName = "Chú Tư",
+        ObjectName = ShopperObjectName, RouteName = ShopperRouteName, DebugImageName = "Route.png",
+        Stalls = ShopperStalls,
+        Lines = new[]
+        {
+            "Chợ Tết năm nay đông vui quá cháu ha!",
+            "Chú đi mua ít mứt với cành đào về chưng. Cháu cũng đi chợ cho bà {ten} hả? Ngoan quá!"
+        }
+    };
+
+    // Ba cu di cho: nguoc chieu Chu Tu, bat dau tu phia ben kia, di cham, dung lau
+    private const string GrandmaShopperId = "ba_cu_di_cho";
+    private static ShopperSpec GrandmaShopper => new ShopperSpec
+    {
+        Character = Ba, Id = GrandmaShopperId, DisplayName = "Bà cụ",
+        ObjectName = "NPC - Ba cu di cho", RouteName = "PatrolRoute - Ba cu di cho", DebugImageName = "Route_BaCu.png",
+        Stalls = ShopperStalls.Concat(new[] { WatermelonStallName }).ToArray(),
+        Reverse = true, StartHalfway = true, Speed = 0.7f, Wait = 6f, AnimationSpeed = 0.85f,
+        Lines = new[]
+        {
+            "Bà đi sắm ít mứt gừng với trà về cúng ông bà đây cháu.",
+            "Chân bà chậm rồi, đi chợ Tết cũng phải nghỉ mấy bận. Cháu về nhà bà {ten} đó hả? Ngoan quá!"
+        }
+    };
+
+    [MenuItem(MenuRoot + "9. Place Grandma Shopper (MapCho)", priority = 8)]
+    public static void PlaceGrandmaShopperMenu() => PlaceShopper(GrandmaShopper);
 
     /// <summary>Thay hinh NPC bang model co ban hoa (Mixamo, Humanoid). Tra ve false neu chua co model.</summary>
     internal static bool ApplyCoBanHoaModel(NPCController npc) => ApplyCharacter(npc, CoBanHoa, NpcState.Idle);
