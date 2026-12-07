@@ -160,7 +160,8 @@ public static class NpcSetupTools
         {
             var npc = SpawnInFrontOf(prefab, npcRoot, ingredientStall, plaza, "NPC - Bac ban nguyen lieu");
             ConfigureIngredientSeller(npc);
-            AddConicalHat(npc.gameObject);
+            if (!ApplyCharacter(npc, BacBanNguyenLieu, NpcState.Idle))
+                AddConicalHat(npc.gameObject); // chua co model that: dung NPC tam + non la
             report.Add("Bac ban nguyen lieu (nguoi_ban_hang) truoc '" + IngredientStallName + "' tai " + Format(npc.transform.position));
         }
         else
@@ -471,10 +472,16 @@ public static class NpcSetupTools
         DefaultId = "nguoi_ban_trai_cay", DisplayName = "Chị bán trái cây"
     };
 
+    private static readonly NpcCharacter BacBanNguyenLieu = new NpcCharacter
+    {
+        Prefix = "BacBanNguyenLieu", Height = 1.68f, ControllerName = "BacBanNguyenLieu_Vendor",
+        DefaultId = "nguoi_ban_hang", DisplayName = "Bác bán nguyên liệu"
+    };
+
     internal static string CoBanHoaModelPath => CoBanHoa.ModelPath;
 
     // Them nhan vat moi: khai bao o tren roi them vao day
-    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai };
+    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu };
 
     private const string CharacterPrefabFolder = PrefabFolder + "/Characters";
 
@@ -565,6 +572,7 @@ public static class NpcSetupTools
             report.Add("Co ban hoa: KHONG thay duoc model (xem Console)");
 
         report.Add(PlaceFruitVendor(scene));
+        report.Add(ApplyIngredientSellerModel(scene));
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -572,6 +580,43 @@ public static class NpcSetupTools
         string text = string.Join("\n- ", report);
         Debug.Log("[NPC] " + text);
         EditorUtility.DisplayDialog("NPC", "- " + text, "OK");
+    }
+
+    /// <summary>
+    /// Bac ban nguyen lieu dung truoc gian nguyen lieu banh chung, quay mat ra giua cho.
+    /// Chua co thi tao moi; da co (NPC tam o muc 2) thi chi gan lai model + thoai.
+    /// </summary>
+    private static string ApplyIngredientSellerModel(Scene scene)
+    {
+        if (!BacBanNguyenLieu.Exists)
+            return "Bac ban nguyen lieu: chua co model " + BacBanNguyenLieu.ModelPath + " -> bo qua";
+
+        var npc = AllTransforms(scene).Select(t => t.GetComponent<NPCController>())
+            .FirstOrDefault(n => n != null && n.NpcId == BacBanNguyenLieu.DefaultId);
+        if (npc == null)
+        {
+            var stall = FindInScene(scene, IngredientStallName);
+            if (stall == null)
+                return "KHONG thay gian '" + IngredientStallName + "' -> bo qua bac ban nguyen lieu";
+
+            Vector3 plaza = MarketLayoutTool.PlazaCenter(scene);
+            Vector3 dir = plaza - stall.position;
+            dir.y = 0f;
+            dir = dir.sqrMagnitude > 0.01f ? dir.normalized : stall.forward;
+
+            var go = new GameObject("NPC - Bac ban nguyen lieu");
+            Undo.RegisterCreatedObjectUndo(go, "Bac ban nguyen lieu");
+            go.transform.SetParent(FindOrCreate(scene, "NPCs").transform, false);
+            float distance = ExtentToward(stall.gameObject, dir) + VendorGap;
+            go.transform.SetPositionAndRotation(GroundAt(stall.position + dir * distance), Quaternion.LookRotation(dir));
+            go.AddComponent<CapsuleCollider>().radius = 0.3f;
+            npc = go.AddComponent<NPCController>();
+        }
+
+        ConfigureIngredientSeller(npc);
+        return ApplyCharacter(npc, BacBanNguyenLieu, NpcState.Idle)
+            ? "Bac ban nguyen lieu: dat truoc '" + IngredientStallName + "' tai " + Format(npc.transform.position)
+            : "Bac ban nguyen lieu: KHONG gan duoc model (xem Console)";
     }
 
     private const string FruitStallName = "Fruit Stall - Fresh Tet Produce";
