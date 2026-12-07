@@ -61,6 +61,7 @@ public class NpcDialogue
 /// - Su kien: NPCController.AnyTalkStarted / AnyTalkFinished va UnityEvent tren tung NPC.
 /// </summary>
 [DisallowMultipleComponent]
+[SelectionBase] // bam vao hinh NPC trong Scene view se chon object goc, tranh keo nham object con (hinh lech khoi tam xoay)
 public class NPCController : MonoBehaviour
 {
     private static readonly List<NPCController> All = new List<NPCController>();
@@ -130,6 +131,7 @@ public class NPCController : MonoBehaviour
     public string NpcId => npcId;
     public string DisplayName => displayName;
     public NpcState State => state;
+    public NpcState DefaultState => defaultState;
 
     // ------------------------------------------------------------------ cau hinh (dung tu Editor / code)
 

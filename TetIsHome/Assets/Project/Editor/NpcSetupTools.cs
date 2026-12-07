@@ -139,7 +139,7 @@ public static class NpcSetupTools
             }
         }
 
-        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId && n.NpcId != IncenseSellerId).ToList())
+        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId && n.NpcId != IncenseSellerId && n.NpcId != WatermelonSellerId).ToList())
             Undo.DestroyObjectImmediate(old.gameObject); // giu nguoi di cho (muc 4), chi ban trai cay, co ban nhang (muc 3)
 
         // Co ban hoa: truoc gian hang hoa
@@ -266,6 +266,20 @@ public static class NpcSetupTools
     }
 
     private const string IncenseSellerId = "nguoi_ban_nhang";
+    private const string WatermelonSellerId = "nguoi_ban_dua_hau";
+    private const string WatermelonStallName = "Vietnamese Fruit Stand - South East";
+
+    private static void ConfigureWatermelonSeller(NPCController npc)
+    {
+        const string name = "Anh bán dưa hấu";
+        npc.Configure(WatermelonSellerId, name, NpcState.Idle, Color.white);
+        npc.SetInteraction(3f);
+        npc.ClearDialogues();
+        npc.SetDefaultLines(
+            new GuideLine(name, "Dưa hấu Long An ruột đỏ, ngọt lịm đây em ơi! Tết mà thiếu dưa hấu là thiếu đỏ may mắn đó nghen."),
+            new GuideLine(name, "Bưởi, xoài, thanh long cũng có luôn. Mua về chưng cho bà {ten}, anh lựa trái đẹp nhất cho!"));
+        MarkDirty(npc);
+    }
 
     private static void ConfigureIncenseSeller(NPCController npc)
     {
@@ -505,10 +519,16 @@ public static class NpcSetupTools
         DefaultId = "nguoi_ban_nhang", DisplayName = "Cô bán nhang"
     };
 
+    private static readonly NpcCharacter AnhBanDuaHau = new NpcCharacter
+    {
+        Prefix = "AnhBanDuaHau", Height = 1.70f, ControllerName = "AnhBanDuaHau_Vendor",
+        DefaultId = "nguoi_ban_dua_hau", DisplayName = "Anh bán dưa hấu"
+    };
+
     internal static string CoBanHoaModelPath => CoBanHoa.ModelPath;
 
     // Them nhan vat moi: khai bao o tren roi them vao day
-    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang };
+    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang, AnhBanDuaHau };
 
     private const string CharacterPrefabFolder = PrefabFolder + "/Characters";
 
@@ -571,6 +591,8 @@ public static class NpcSetupTools
     [MenuItem(MenuRoot + "3. Apply Real NPC Models (MapCho)", true)]
     [MenuItem(MenuRoot + "4. Place Market Shopper (MapCho)", true)]
     [MenuItem(MenuRoot + "6. Animate Calligrapher (MapCho)", true)]
+    [MenuItem(MenuRoot + "7. Place Watermelon Seller (MapCho)", true)]
+    [MenuItem(MenuRoot + "8. Fix NPC Model Offsets (MapCho)", true)]
     private static bool CanEditScene() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
     private static bool BlockedByPlayMode()
@@ -669,6 +691,85 @@ public static class NpcSetupTools
         return ApplyCharacter(npc, character, NpcState.Idle)
             ? character.DisplayName + ": dat truoc '" + stallName + "' tai " + Format(npc.transform.position)
             : character.DisplayName + ": KHONG gan duoc model (xem Console)";
+    }
+
+    // ------------------------------------------------------------------ 8. sua NPC bi keo nham phan hinh
+
+    /// <summary>
+    /// Khi chinh tay ma keo nham object con (hinh) thay vi object goc NPC, hinh lech khoi tam xoay:
+    /// luc noi chuyen goc xoay nhin Player, hinh van theo vong tron. Muc nay doi goc toi dung cho hinh
+    /// dang dung (giu nguyen vi tri / huong nhin thay tren man hinh) va dua hinh ve tam goc.
+    /// Bo qua NPC ngoi (ong do): hinh lien ban ghe, khong xoay khi noi chuyen.
+    /// </summary>
+    [MenuItem(MenuRoot + "8. Fix NPC Model Offsets (MapCho)", priority = 7)]
+    public static void FixNpcModelOffsetsMenu()
+    {
+        if (BlockedByPlayMode() || !OpenMarketScene(out Scene scene))
+            return;
+
+        var report = new List<string>();
+        foreach (var npc in AllTransforms(scene).Select(t => t.GetComponent<NPCController>()).Where(n => n != null).ToList())
+        {
+            if (npc.DefaultState == NpcState.Sitting)
+                continue;
+            var animator = npc.GetComponentInChildren<Animator>();
+            if (animator == null || animator.transform == npc.transform)
+                continue;
+
+            // Object con truc tiep chua hinh (thuong ten "Model")
+            Transform visual = animator.transform;
+            while (visual.parent != null && visual.parent != npc.transform)
+                visual = visual.parent;
+
+            var root = npc.transform;
+            Vector3 local = visual.localPosition;
+            float yaw = visual.localEulerAngles.y;
+            bool offset = new Vector2(local.x, local.z).magnitude > 0.05f;
+            bool turned = Mathf.Abs(Mathf.DeltaAngle(yaw, 0f)) > 1f;
+            if (!offset && !turned)
+                continue;
+
+            Vector3 worldPos = visual.position;
+            Quaternion worldRot = visual.rotation;
+            Undo.RecordObject(root, "Sua lech hinh NPC");
+            Undo.RecordObject(visual, "Sua lech hinh NPC");
+
+            // Goc toi duoi hinh, quay theo huong hinh; hinh ve tam (giu do cao rieng cua hinh)
+            Quaternion newRootRot = root.rotation * Quaternion.Euler(0f, yaw, 0f);
+            Quaternion visualLocalRot = Quaternion.Inverse(newRootRot) * worldRot;
+            Vector3 newRootPos = worldPos - newRootRot * Vector3.Scale(root.lossyScale, new Vector3(0f, local.y, 0f));
+            root.SetPositionAndRotation(newRootPos, newRootRot);
+            visual.localRotation = visualLocalRot;
+            visual.localPosition = new Vector3(0f, local.y, 0f);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(visual);
+            MarkDirty(npc);
+
+            report.Add(npc.name + ": hinh lech " + new Vector2(local.x, local.z).magnitude.ToString("F2") +
+                       " m, xoay lech " + Mathf.DeltaAngle(0f, yaw).ToString("F0") + " do -> da dua goc ve " + Format(newRootPos));
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        string text = report.Count == 0 ? "Khong NPC nao bi lech hinh" : "Da sua:\n- " + string.Join("\n- ", report);
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+    // ------------------------------------------------------------------ 7. anh ban dua hau
+
+    /// <summary>Chi dat / gan model anh ban dua hau truoc sap trai cay lon (dong nam): khong dung NPC khac.</summary>
+    [MenuItem(MenuRoot + "7. Place Watermelon Seller (MapCho)", priority = 6)]
+    public static void PlaceWatermelonSellerMenu()
+    {
+        if (BlockedByPlayMode() || !OpenMarketScene(out Scene scene))
+            return;
+
+        string text = PlaceStallVendor(scene, AnhBanDuaHau, WatermelonStallName, null,
+            "NPC - Anh ban dua hau", ConfigureWatermelonSeller);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
     }
 
     // ------------------------------------------------------------------ 6. ong do cu dong (rig tu lam trong Blender)
