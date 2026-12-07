@@ -97,6 +97,11 @@ public class NPCController : MonoBehaviour
     [SerializeField] private Vector2 gestureInterval = new Vector2(6f, 12f);
     [Tooltip("State phat khi noi chuyen voi Player, vd Talking. De trong = dung Idle.")]
     [SerializeField] private string talkAnimation = "";
+    [Tooltip("Thoi diem bat dau Idle (tinh theo so vong clip, vd 1.5 = giua vong thu hai). < 0 = tu dau. " +
+             "Dat khac nhau cho cac NPC dung chung animation de chung khong cu dong dong loat.")]
+    [SerializeField] private float idleStartTime = -1f;
+    [Tooltip("Toc do Animator (Animator.speed khong duoc luu trong scene nen dat o day).")]
+    [SerializeField, Min(0.1f)] private float animationSpeed = 1f;
 
 
     [Header("Hoi thoai")]
@@ -161,6 +166,10 @@ public class NPCController : MonoBehaviour
         gestureInterval = new Vector2(Mathf.Max(1f, minInterval), Mathf.Max(minInterval, maxInterval));
     }
 
+    public void SetIdleStartTime(float loops) => idleStartTime = loops;
+
+    public void SetAnimationSpeed(float speed) => animationSpeed = Mathf.Max(0.1f, speed);
+
     public void AddDialogue(NpcDialogue dialogue) => dialogues.Add(dialogue);
 
     public void ClearDialogues() => dialogues.Clear();
@@ -179,6 +188,7 @@ public class NPCController : MonoBehaviour
         if (animator != null)
         {
             animator.applyRootMotion = false;
+            animator.speed = animationSpeed;
             normalUpdateMode = animator.updateMode;
         }
 
@@ -201,6 +211,8 @@ public class NPCController : MonoBehaviour
     private void Start()
     {
         SetState(defaultState);
+        if (idleStartTime >= 0f && animator != null && animator.HasState(0, IdleState))
+            animator.Play(IdleState, 0, idleStartTime);
     }
 
     private void Update()
@@ -374,23 +386,31 @@ public class NPCController : MonoBehaviour
 
     private void BeginTalkAnimation()
     {
-        if (animator == null || stateBeforeTalk == NpcState.Sitting)
+        if (animator == null)
             return;
 
         // Hoi thoai dung thoi gian (timeScale = 0): cho Animator chay theo thoi gian thuc
         animator.updateMode = AnimatorUpdateMode.UnscaledTime;
-        if (!PlayState(talkAnimation, 0.25f))
+        bool played = PlayState(talkAnimation, 0.25f);
+        // Dang ngoi ma khong co dong tac noi: giu nguyen tu the ngoi, khong dung day ve Idle
+        if (!played && stateBeforeTalk != NpcState.Sitting)
             PlayState("Idle", 0.25f);
     }
 
     private void EndTalkAnimation()
     {
-        if (animator == null || stateBeforeTalk == NpcState.Sitting)
+        if (animator == null)
             return;
 
         animator.updateMode = normalUpdateMode;
         if (!string.IsNullOrEmpty(talkAnimation))
-            PlayState("Idle", 0.3f);
+        {
+            // NPC ngoi co state SitCrossLegged thi ngoi lai; NPC ngoi lien ban ghe (ong do) dung Idle = ngoi viet
+            if (stateBeforeTalk == NpcState.Sitting && animator.HasState(0, SitState))
+                animator.CrossFadeInFixedTime(SitState, 0.3f);
+            else
+                PlayState("Idle", 0.3f);
+        }
         ScheduleGesture();
     }
 

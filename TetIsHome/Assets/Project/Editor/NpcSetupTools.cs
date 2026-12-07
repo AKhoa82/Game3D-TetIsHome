@@ -179,12 +179,15 @@ public static class NpcSetupTools
             .OrderBy(c => calligraphyStall != null ? FlatDistance(c.transform.position, calligraphyStall.position) : 0f)
             .FirstOrDefault();
 
-        foreach (var other in calligraphers)
+        // Ong do khac (khong duoc dua toi gian) cung xin chu duoc, cung id ong_do de tinh nhiem vu
+        foreach (var other in calligraphers.Where(c => c != calligrapher))
         {
-            // Chay lai: bo NPCController khoi ong do khong duoc chon
-            var leftover = other == calligrapher ? null : other.GetComponent<NPCController>();
-            if (leftover != null)
-                Undo.DestroyObjectImmediate(leftover);
+            var otherNpc = other.GetComponent<NPCController>();
+            if (otherNpc == null)
+                otherNpc = Undo.AddComponent<NPCController>(other);
+            ConfigureCalligrapher(otherNpc);
+            otherNpc.SetIdleStartTime(OngDoSecondStart);
+            report.Add("Ong do (ong_do) them = " + other.name + " tai " + Format(other.transform.position));
         }
 
         if (calligrapher != null && calligraphyStall != null)
@@ -196,6 +199,7 @@ public static class NpcSetupTools
             if (npc == null)
                 npc = Undo.AddComponent<NPCController>(calligrapher);
             ConfigureCalligrapher(npc);
+            npc.SetIdleStartTime(0f);
             report.Add("Ong do (ong_do) = " + calligrapher.name + " tai " + Format(calligrapher.transform.position) +
                        (calligraphyStall != null
                            ? ", da dua toi truoc gian thu phap (cach " + FlatDistance(calligrapher.transform.position, calligraphyStall.position).ToString("F1") + " m)"
@@ -566,6 +570,7 @@ public static class NpcSetupTools
     [MenuItem(MenuRoot + "2. Place Market NPCs (MapCho)", true)]
     [MenuItem(MenuRoot + "3. Apply Real NPC Models (MapCho)", true)]
     [MenuItem(MenuRoot + "4. Place Market Shopper (MapCho)", true)]
+    [MenuItem(MenuRoot + "6. Animate Calligrapher (MapCho)", true)]
     private static bool CanEditScene() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
     private static bool BlockedByPlayMode()
@@ -664,6 +669,329 @@ public static class NpcSetupTools
         return ApplyCharacter(npc, character, NpcState.Idle)
             ? character.DisplayName + ": dat truoc '" + stallName + "' tai " + Format(npc.transform.position)
             : character.DisplayName + ": KHONG gan duoc model (xem Console)";
+    }
+
+    // ------------------------------------------------------------------ 6. ong do cu dong (rig tu lam trong Blender)
+
+    /// <summary>Chi xu ly ong do: khong dung toi vi tri / model cua NPC khac.</summary>
+    [MenuItem(MenuRoot + "6. Animate Calligrapher (MapCho)", priority = 5)]
+    public static void AnimateCalligrapherMenu()
+    {
+        if (BlockedByPlayMode() || !OpenMarketScene(out Scene scene))
+            return;
+
+        string text = ApplyCalligrapherAnimation(scene);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+
+    private const string OngDoFolder = NpcModelFolder + "/OngDo";
+    private const string OngDoModelPath = OngDoFolder + "/OngDo.fbx";
+    private const string OngDoControllerPath = OngDoFolder + "/OngDo_NPC.controller";
+    private const string OngDoMaterialPath =
+        "Assets/Project/Prefabs/Market/Landmarks/OldQuarterCalligrapher/OldQuarterCalligrapher_URP.mat";
+    private const string OngDoStaticChild = "Calligrapher Model";
+    private const string OngDoAnimatedChild = "OngDo Animated";
+
+    /// <summary>
+    /// Moi ong do trong cho (model lien ban ghe, rig Generic tu lam): an model tinh "Calligrapher Model",
+    /// dat model co xuong vao dung cho, chinh cung chieu cao va cham dat. Ngoi yen = Writing;
+    /// ong la NPC (ong_do) thi noi chuyen = Talking, ong trang tri thi chi ngoi viet.
+    /// </summary>
+    private static string ApplyCalligrapherAnimation(Scene scene)
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(OngDoModelPath) == null)
+            return "Ong do: chua co " + OngDoModelPath + " -> giu model tinh";
+
+        var roots = FindCalligraphers(scene);
+        if (roots.Count == 0)
+            return "KHONG thay ong do nao trong MapCho";
+
+        var controller = BuildOngDoController();
+        if (controller == null)
+            return "Ong do: KHONG tao duoc Animator (xem Console)";
+
+        var report = new List<string>();
+        int index = 0;
+        foreach (var go in roots.OrderBy(r => r.name))
+            report.Add(AnimateCalligrapher(go.transform, controller, index++));
+        return string.Join("\n- ", report);
+    }
+
+    private static string AnimateCalligrapher(Transform root, AnimatorController controller, int index)
+    {
+        var npc = root.GetComponent<NPCController>();
+        if (npc == null)
+        {
+            npc = Undo.AddComponent<NPCController>(root.gameObject);
+            ConfigureCalligrapher(npc);
+        }
+        string label = "Ong do '" + root.name + "'";
+
+        var staticVisual = root.Cast<Transform>().FirstOrDefault(c => c.name == OngDoStaticChild);
+        if (staticVisual == null)
+            return label + ": KHONG thay '" + OngDoStaticChild + "' de lay vi tri -> bo qua";
+
+        var old = root.Find(OngDoAnimatedChild);
+        if (old != null)
+            Undo.DestroyObjectImmediate(old.gameObject);
+
+        // Do model tinh (bat tam neu dang an)
+        bool wasActive = staticVisual.gameObject.activeSelf;
+        staticVisual.gameObject.SetActive(true);
+        var target = WorldPoints(staticVisual.gameObject);
+        if (target.Count < 8)
+        {
+            // Khong doc duoc dinh: dung khung bounds cua renderer
+            Debug.LogWarning("[NPC] Ong do: khong doc duoc dinh model tinh, can theo khung bounds");
+            foreach (var r in staticVisual.GetComponentsInChildren<Renderer>(true))
+            {
+                var b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                    target.Add(b.center + Vector3.Scale(b.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+            }
+        }
+        staticVisual.gameObject.SetActive(wasActive);
+        if (target.Count == 0)
+            return label + ": model tinh khong co mesh -> bo qua";
+
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(OngDoModelPath);
+        var visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.gameObject.scene);
+        Undo.RegisterCreatedObjectUndo(visual, "Ong do cu dong");
+        visual.name = OngDoAnimatedChild;
+        visual.transform.SetParent(root, false);
+        visual.transform.localPosition = Vector3.zero;
+        Quaternion baseRot = visual.transform.localRotation;
+
+        // Chon goc xoay quanh truc dung khop nhat (kich thuoc khoi + vi tri cai dau)
+        Bounds tb = BoundsOf(target);
+        Vector3 tHead = HeadOffset(target, tb);
+        float bestYaw = 0f, bestErr = float.MaxValue;
+        foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+        {
+            visual.transform.localRotation = Quaternion.AngleAxis(yaw, Vector3.up) * baseRot;
+            visual.transform.localScale = Vector3.one;
+            var pts = WorldPoints(visual);
+            Bounds b = BoundsOf(pts);
+            float s = tb.size.y / Mathf.Max(0.0001f, b.size.y);
+            float err = (b.size * s - tb.size).magnitude / tb.size.magnitude +
+                        (HeadOffset(pts, b) * s - tHead).magnitude / tb.size.magnitude;
+            if (err < bestErr) { bestErr = err; bestYaw = yaw; }
+        }
+
+        visual.transform.localRotation = Quaternion.AngleAxis(bestYaw, Vector3.up) * baseRot;
+        visual.transform.localScale = Vector3.one;
+        var cur = WorldPoints(visual);
+        float scale = tb.size.y / Mathf.Max(0.0001f, BoundsOf(cur).size.y);
+        visual.transform.localScale = Vector3.one * scale;
+        visual.transform.position += tb.center - BoundsOf(WorldPoints(visual)).center;
+
+        var material = AssetDatabase.LoadAssetAtPath<Material>(OngDoMaterialPath);
+        foreach (var r in visual.GetComponentsInChildren<Renderer>(true))
+        {
+            if (material != null)
+                r.sharedMaterials = Enumerable.Repeat(material, Mathf.Max(1, r.sharedMaterials.Length)).ToArray();
+            if (r is SkinnedMeshRenderer smr)
+                smr.updateWhenOffscreen = true; // tay cu dong ra ngoai khung bounds goc
+        }
+
+        var animator = visual.GetComponent<Animator>();
+        if (animator == null)
+            animator = visual.AddComponent<Animator>();
+        animator.runtimeAnimatorController = controller;
+        animator.applyRootMotion = false;
+        npc.SetAnimationSpeed(index % 2 == 0 ? 1f : OngDoSecondSpeed); // Animator.speed khong luu vao scene
+
+        Undo.RecordObject(staticVisual.gameObject, "An ong do tinh");
+        staticVisual.gameObject.SetActive(false);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(staticVisual.gameObject);
+
+        npc.SetAnimations(Enumerable.Empty<string>(), "Talking", 6f, 12f);
+        // Ong thu hai bat dau tre 1.5 vong + chay cham hon => khi ong nay nghi tay thi ong kia dang viet
+        npc.SetIdleStartTime(index % 2 == 0 ? 0f : OngDoSecondStart);
+        MarkDirty(npc);
+
+        string fit = "xoay " + bestYaw + " do, sai lech " + bestErr.ToString("F3");
+        Debug.Log("[NPC] " + label + " cu dong: " + fit + ", ti le " + scale.ToString("F3"));
+        return label + ": " + fit + ", " + FitCalligrapherSizeAndGround(root, visual);
+    }
+
+    // Ca khoi (dinh mu -> day van san) khi ong ngoi tren ghe dau: nguoi cao ~1.68 m thi khoi cao ~1.16 m
+    private const float OngDoSeatedHeight = 1.16f;
+
+    /// <summary>
+    /// Doi kich thuoc ca ong do (goc + collider) cho can voi NPC dung, giu nguyen cho dung tren mat phang,
+    /// roi ha xuong de van san cham dat tai diem dat thap nhat duoi khoi (khong lo lung goc nao).
+    /// </summary>
+    private static string FitCalligrapherSizeAndGround(Transform root, GameObject visual)
+    {
+        Bounds b = BoundsOf(WorldPoints(visual));
+        float before = b.size.y;
+        float factor = OngDoSeatedHeight / Mathf.Max(0.0001f, before);
+
+        Undo.RecordObject(root, "Chinh kich thuoc ong do");
+        var pivot = new Vector3(b.center.x, b.min.y, b.center.z);
+        root.localScale *= factor;
+        root.position = pivot + (root.position - pivot) * factor;
+
+        b = BoundsOf(WorldPoints(visual));
+        float ground = float.MaxValue, groundMax = float.MinValue;
+        foreach (var dx in new[] { -1f, 0f, 1f })
+        foreach (var dz in new[] { -1f, 0f, 1f })
+        {
+            var p = b.center + new Vector3(dx * b.extents.x * 0.9f, 0f, dz * b.extents.z * 0.9f);
+            float g = GroundAt(p).y;
+            ground = Mathf.Min(ground, g);
+            groundMax = Mathf.Max(groundMax, g);
+        }
+        Debug.Log("[NPC] Ong do: mat dat duoi khoi tu " + ground.ToString("F2") + " den " + groundMax.ToString("F2") +
+                  " (chenh " + (groundMax - ground).ToString("F2") + " m)");
+
+        float lift = ground - b.min.y;
+        root.position += Vector3.up * lift;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(root);
+
+        string text = "cao " + before.ToString("F2") + " m -> " + OngDoSeatedHeight.ToString("F2") +
+                      " m, " + (lift < 0f ? "ha xuong " : "nang len ") + Mathf.Abs(lift).ToString("F2") + " m cho cham dat";
+        Debug.Log("[NPC] Ong do: " + text);
+        return text;
+    }
+
+    // Ong do thu hai: bat dau tre (so vong Writing) va chay cham hon de lech nhip ro voi ong thu nhat
+    private const float OngDoSecondStart = 1.5f;
+    private const float OngDoSecondSpeed = 0.8f;
+
+    // So vong "Writing" (moi vong 4 giay) truoc moi lan nghi tay
+    private const float OngDoWritesBeforeRest = 3f;
+
+    /// <summary>Import OngDo.fbx dang Generic (Writing, Talking lap) va dung Animator: Idle = Writing.</summary>
+    private static AnimatorController BuildOngDoController()
+    {
+        var importer = AssetImporter.GetAtPath(OngDoModelPath) as ModelImporter;
+        if (importer == null)
+            return null;
+
+        importer.animationType = ModelImporterAnimationType.Generic;
+        importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+        importer.materialImportMode = ModelImporterMaterialImportMode.None;
+        importer.isReadable = true;
+        importer.importAnimation = true;
+
+        var clips = importer.defaultClipAnimations;
+        foreach (var c in clips)
+        {
+            if (c.name.Contains("Writing")) c.name = "Writing";
+            else if (c.name.Contains("Talking")) c.name = "Talking";
+            else if (c.name.Contains("Resting")) c.name = "Rest";
+            c.loopTime = c.name != "Rest"; // nghi tay: chay 1 lan roi viet tiep
+            c.loopPose = c.loopTime;
+        }
+        importer.clipAnimations = clips;
+        importer.SaveAndReimport();
+
+        var all = AssetDatabase.LoadAllAssetsAtPath(OngDoModelPath).OfType<AnimationClip>().ToList();
+        var writing = all.FirstOrDefault(c => c.name == "Writing");
+        var talking = all.FirstOrDefault(c => c.name == "Talking");
+        var rest = all.FirstOrDefault(c => c.name == "Rest");
+        if (writing == null)
+        {
+            Debug.LogWarning("[NPC] " + OngDoModelPath + " thieu clip Writing (co: " +
+                             string.Join(", ", all.Select(c => c.name)) + ")");
+            return null;
+        }
+
+        // Giu file cu (cung GUID), chi lam lai ben trong
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(OngDoControllerPath);
+        if (controller == null)
+            controller = AnimatorController.CreateAnimatorControllerAtPath(OngDoControllerPath);
+        ClearController(controller);
+        controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+        var sm = controller.layers[0].stateMachine;
+        var idle = sm.AddState("Idle", new Vector3(300f, 0f, 0f));
+        idle.motion = writing;
+        sm.defaultState = idle;
+        if (talking != null)
+            sm.AddState("Talking", new Vector3(300f, 120f, 0f)).motion = talking;
+
+        // Nghi tay: tu chen vao sau moi OngDoWritesBeforeRest vong viet, xong thi viet tiep (khong can script)
+        if (rest != null)
+        {
+            var restState = sm.AddState("Rest", new Vector3(600f, 0f, 0f));
+            restState.motion = rest;
+
+            var toRest = idle.AddTransition(restState);
+            toRest.hasExitTime = true;
+            toRest.exitTime = OngDoWritesBeforeRest;
+            toRest.duration = 0.5f;
+            toRest.hasFixedDuration = true;
+
+            var back = restState.AddTransition(idle);
+            back.hasExitTime = true;
+            back.exitTime = 0.95f;
+            back.duration = 0.5f;
+            back.hasFixedDuration = true;
+        }
+
+        EditorUtility.SetDirty(controller);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[NPC] Da tao Animator " + OngDoControllerPath + " (" +
+                  string.Join(", ", controller.animationClips.Select(c => c.name)) + ")");
+        return controller;
+    }
+
+    /// <summary>Toa do the gioi cua moi dinh (mesh tinh va mesh co xuong o tu the goc).</summary>
+    private static List<Vector3> WorldPoints(GameObject go)
+    {
+        var pts = new List<Vector3>();
+        foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null) continue;
+            var m = mf.transform.localToWorldMatrix;
+            try
+            {
+                pts.AddRange(mf.sharedMesh.vertices.Select(v => m.MultiplyPoint3x4(v)));
+            }
+            catch (Exception e)
+            {
+                // Mesh khong cho doc: dung 8 goc khung bounds (mat thong tin cai dau)
+                Debug.LogWarning("[NPC] Khong doc duoc dinh cua " + mf.sharedMesh.name + ": " + e.Message);
+                var b = mf.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                    pts.Add(m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1))));
+            }
+        }
+        // Mesh co xuong: o Edit mode xuong dang o tu the goc (bind pose) nen dinh goc * ma tran renderer
+        // = vi tri that. Khong dung BakeMesh: sai ti le khi object cha da bi doi scale.
+        foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (smr.sharedMesh == null) continue;
+            var m = smr.transform.localToWorldMatrix;
+            pts.AddRange(smr.sharedMesh.vertices.Select(v => m.MultiplyPoint3x4(v)));
+        }
+        return pts;
+    }
+
+    private static Bounds BoundsOf(List<Vector3> pts)
+    {
+        var b = new Bounds(pts[0], Vector3.zero);
+        foreach (var p in pts) b.Encapsulate(p);
+        return b;
+    }
+
+    /// <summary>Tam cac dinh o 15% tren cung (cai dau) so voi tam khoi, chi tinh mat phang ngang.</summary>
+    private static Vector3 HeadOffset(List<Vector3> pts, Bounds b)
+    {
+        float cut = b.max.y - b.size.y * 0.15f;
+        var top = pts.Where(p => p.y >= cut).ToList();
+        if (top.Count == 0) return Vector3.zero;
+        Vector3 c = top.Aggregate(Vector3.zero, (s, p) => s + p) / top.Count - b.center;
+        c.y = 0f;
+        return c;
     }
 
     private const string FruitStallName = "Fruit Stall - Fresh Tet Produce";
