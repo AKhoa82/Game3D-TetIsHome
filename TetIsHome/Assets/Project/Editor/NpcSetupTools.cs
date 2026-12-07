@@ -30,7 +30,10 @@ public static class NpcSetupTools
 
     // Ten gian hang trong MapCho (MarketTetAssetIntegrator). NPC dat theo vi tri gian that.
     private const string FlowerStallName = "Flower Market Stall - West Zone";
-    private const string IngredientStallName = "Tet Ingredients Stall - Banh Chung";
+    // Ten 2 gian nay bi dat NGUOC so voi hang bay (MarketTetAssetIntegrator): gian "Worship Goods" (TetStall)
+    // bay la dong, banh chung, dau; gian "Tet Ingredients" (UmbrellaStall) bay nhang, vang ma. NPC theo hang bay.
+    private const string IngredientStallName = "Worship Goods Stall - Tet Offerings";
+    private const string IncenseStallName = "Tet Ingredients Stall - Banh Chung";
     private const string CalligraphyStallName = "Rainy Day Calligraphy Stall - South East";
     // Khoang cach truoc mep gian hang (tinh tu mep that cua gian, khong tu tam)
     private const float VendorGap = 1.1f;
@@ -136,8 +139,8 @@ public static class NpcSetupTools
             }
         }
 
-        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId).ToList())
-            Undo.DestroyObjectImmediate(old.gameObject); // giu nguoi di cho (muc 4), chi ban trai cay (muc 3)
+        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId && n.NpcId != IncenseSellerId).ToList())
+            Undo.DestroyObjectImmediate(old.gameObject); // giu nguoi di cho (muc 4), chi ban trai cay, co ban nhang (muc 3)
 
         // Co ban hoa: truoc gian hang hoa
         var flowerStall = FindInScene(scene, FlowerStallName);
@@ -255,6 +258,20 @@ public static class NpcSetupTools
             lines = Lines((name, "Cành đào nhà {ten} nở chưa? Năm mới nhiều may mắn nhé!"))
         });
         npc.SetDefaultLines(new GuideLine(name, "Hoa đào, hoa mai, cúc vạn thọ đủ cả. Cháu cứ xem thoải mái nhé!"));
+        MarkDirty(npc);
+    }
+
+    private const string IncenseSellerId = "nguoi_ban_nhang";
+
+    private static void ConfigureIncenseSeller(NPCController npc)
+    {
+        const string name = "Cô bán nhang";
+        npc.Configure(IncenseSellerId, name, NpcState.Idle, Color.white);
+        npc.SetInteraction(3f);
+        npc.ClearDialogues();
+        npc.SetDefaultLines(
+            new GuideLine(name, "Nhang trầm, vàng hương, nến đỏ đủ cả cháu ơi. Tết nhất phải thắp nén nhang cho ông bà."),
+            new GuideLine(name, "Mua về cho bà {ten} thắp hương đêm Giao thừa nhé. Nhang cô tự se, thơm lắm!"));
         MarkDirty(npc);
     }
 
@@ -478,10 +495,16 @@ public static class NpcSetupTools
         DefaultId = "nguoi_ban_hang", DisplayName = "Bác bán nguyên liệu"
     };
 
+    private static readonly NpcCharacter CoBanNhang = new NpcCharacter
+    {
+        Prefix = "CoBanNhang", Height = 1.56f, ControllerName = "CoBanNhang_Vendor",
+        DefaultId = "nguoi_ban_nhang", DisplayName = "Cô bán nhang"
+    };
+
     internal static string CoBanHoaModelPath => CoBanHoa.ModelPath;
 
     // Them nhan vat moi: khai bao o tren roi them vao day
-    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu };
+    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang };
 
     private const string CharacterPrefabFolder = PrefabFolder + "/Characters";
 
@@ -573,6 +596,7 @@ public static class NpcSetupTools
 
         report.Add(PlaceFruitVendor(scene));
         report.Add(ApplyIngredientSellerModel(scene));
+        report.Add(ApplyIncenseSellerModel(scene));
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -582,41 +606,64 @@ public static class NpcSetupTools
         EditorUtility.DisplayDialog("NPC", "- " + text, "OK");
     }
 
+    /// <summary>Bac ban nguyen lieu: truoc gian la dong, banh chung (ban cu dat nham o gian nhang -> dua ve).</summary>
+    private static string ApplyIngredientSellerModel(Scene scene) =>
+        PlaceStallVendor(scene, BacBanNguyenLieu, IngredientStallName, IncenseStallName,
+            "NPC - Bac ban nguyen lieu", ConfigureIngredientSeller);
+
+    /// <summary>Co ban nhang: truoc gian nhang, vang ma.</summary>
+    private static string ApplyIncenseSellerModel(Scene scene) =>
+        PlaceStallVendor(scene, CoBanNhang, IncenseStallName, null,
+            "NPC - Co ban nhang", ConfigureIncenseSeller);
+
     /// <summary>
-    /// Bac ban nguyen lieu dung truoc gian nguyen lieu banh chung, quay mat ra giua cho.
-    /// Chua co thi tao moi; da co (NPC tam o muc 2) thi chi gan lai model + thoai.
+    /// Nguoi ban dung truoc gian, quay mat ra giua cho, mang model that.
+    /// Chua co thi tao moi; da co thi chi gan lai model + thoai (giu vi tri da chinh tay),
+    /// tru khi dang dung gan gian wrongStallName hon (dat nham) thi dua ve dung gian.
     /// </summary>
-    private static string ApplyIngredientSellerModel(Scene scene)
+    private static string PlaceStallVendor(Scene scene, NpcCharacter character, string stallName,
+        string wrongStallName, string objectName, Action<NPCController> configure)
     {
-        if (!BacBanNguyenLieu.Exists)
-            return "Bac ban nguyen lieu: chua co model " + BacBanNguyenLieu.ModelPath + " -> bo qua";
+        if (!character.Exists)
+            return character.DisplayName + ": chua co model " + character.ModelPath + " -> bo qua";
+
+        var stall = FindInScene(scene, stallName);
+        if (stall == null)
+            return "KHONG thay gian '" + stallName + "' -> bo qua " + character.DisplayName;
 
         var npc = AllTransforms(scene).Select(t => t.GetComponent<NPCController>())
-            .FirstOrDefault(n => n != null && n.NpcId == BacBanNguyenLieu.DefaultId);
-        if (npc == null)
-        {
-            var stall = FindInScene(scene, IngredientStallName);
-            if (stall == null)
-                return "KHONG thay gian '" + IngredientStallName + "' -> bo qua bac ban nguyen lieu";
+            .FirstOrDefault(n => n != null && n.NpcId == character.DefaultId);
+        var wrongStall = wrongStallName != null ? FindInScene(scene, wrongStallName) : null;
+        bool atWrongStall = npc != null && wrongStall != null &&
+                            FlatDistance(npc.transform.position, wrongStall.position) <
+                            FlatDistance(npc.transform.position, stall.position);
 
+        bool created = npc == null;
+        if (created)
+        {
+            var go = new GameObject(objectName);
+            Undo.RegisterCreatedObjectUndo(go, objectName);
+            go.transform.SetParent(FindOrCreate(scene, "NPCs").transform, false);
+            go.AddComponent<CapsuleCollider>().radius = 0.3f;
+            npc = go.AddComponent<NPCController>();
+        }
+
+        if (created || atWrongStall)
+        {
             Vector3 plaza = MarketLayoutTool.PlazaCenter(scene);
             Vector3 dir = plaza - stall.position;
             dir.y = 0f;
             dir = dir.sqrMagnitude > 0.01f ? dir.normalized : stall.forward;
 
-            var go = new GameObject("NPC - Bac ban nguyen lieu");
-            Undo.RegisterCreatedObjectUndo(go, "Bac ban nguyen lieu");
-            go.transform.SetParent(FindOrCreate(scene, "NPCs").transform, false);
+            Undo.RecordObject(npc.transform, objectName);
             float distance = ExtentToward(stall.gameObject, dir) + VendorGap;
-            go.transform.SetPositionAndRotation(GroundAt(stall.position + dir * distance), Quaternion.LookRotation(dir));
-            go.AddComponent<CapsuleCollider>().radius = 0.3f;
-            npc = go.AddComponent<NPCController>();
+            npc.transform.SetPositionAndRotation(GroundAt(stall.position + dir * distance), Quaternion.LookRotation(dir));
         }
 
-        ConfigureIngredientSeller(npc);
-        return ApplyCharacter(npc, BacBanNguyenLieu, NpcState.Idle)
-            ? "Bac ban nguyen lieu: dat truoc '" + IngredientStallName + "' tai " + Format(npc.transform.position)
-            : "Bac ban nguyen lieu: KHONG gan duoc model (xem Console)";
+        configure(npc);
+        return ApplyCharacter(npc, character, NpcState.Idle)
+            ? character.DisplayName + ": dat truoc '" + stallName + "' tai " + Format(npc.transform.position)
+            : character.DisplayName + ": KHONG gan duoc model (xem Console)";
     }
 
     private const string FruitStallName = "Fruit Stall - Fresh Tet Produce";
@@ -677,8 +724,8 @@ public static class NpcSetupTools
     {
         FlowerStallName,
         FruitStallName,
+        IncenseStallName,
         IngredientStallName,
-        "Worship Goods Stall - Tet Offerings",
         CalligraphyStallName,
     };
 
