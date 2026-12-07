@@ -6,12 +6,16 @@ public class SeatedFootIK : MonoBehaviour
 {
     private Animator animator;
     private PlayerSeating seating;
+    private BanhIngredientHandVisual heldIngredientVisual;
 
     public void Initialize(PlayerSeating owner)
     {
         seating = owner;
         animator = GetComponent<Animator>();
     }
+
+    public void SetHeldIngredientVisual(BanhIngredientHandVisual visual) =>
+        heldIngredientVisual = visual;
 
     private void OnAnimatorIK(int layerIndex)
     {
@@ -21,6 +25,13 @@ public class SeatedFootIK : MonoBehaviour
         float weight = seating != null ? seating.FootIKWeight : 0f;
         ApplyFoot(AvatarIKGoal.LeftFoot, HumanBodyBones.LeftFoot, weight);
         ApplyFoot(AvatarIKGoal.RightFoot, HumanBodyBones.RightFoot, weight);
+        if (heldIngredientVisual != null)
+            heldIngredientVisual.ApplyHandIK(animator);
+        else
+        {
+            animator.SetIKPositionWeight(AvatarIKGoal.RightHand, 0f);
+            animator.SetIKRotationWeight(AvatarIKGoal.RightHand, 0f);
+        }
     }
 
     private void ApplyFoot(AvatarIKGoal goal, HumanBodyBones bone, float weight)

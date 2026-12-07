@@ -81,7 +81,10 @@ public class FirstPersonCamera
                 target.position + Vector3.up * eyeHeight;
         }
 
-        eyePosition += viewForward * (eyeForwardOffset + (isSitting ? SeatedForwardOffset : 0f));
+        // Let the real hand reach the visible frame while carrying an ingredient.
+        float heldIngredientOffset = isSitting && BanhIngredientCarry.ItemId != null ? -0.20f : 0f;
+        eyePosition += viewForward *
+            (eyeForwardOffset + (isSitting ? SeatedForwardOffset : 0f) + heldIngredientOffset);
 
         playerCamera.fieldOfView = firstPersonFOV;
         playerCamera.nearClipPlane = nearClipPlane;

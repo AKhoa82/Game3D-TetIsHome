@@ -61,7 +61,8 @@ public class HouseRatEncounter : MonoBehaviour
             return;
         }
 
-        if (visitsStarted >= maxVisits || Time.time < nextVisitAt)
+        if ((visitsStarted >= maxVisits && !BanhChungWorkstation.AnyCakeAtRisk) ||
+            Time.time < nextVisitAt)
             return;
 
         if (!TryStartVisit())
@@ -90,7 +91,8 @@ public class HouseRatEncounter : MonoBehaviour
         for (int i = 0; i < spawnPoints.Length; i++)
         {
             Transform point = spawnPoints[i];
-            if (point == null || TooCloseToPlayer(point.position) ||
+            float minimumDistance = BanhChungWorkstation.AnyCakeAtRisk ? 3.5f : playerDistance;
+            if (point == null || TooCloseToPlayer(point.position, minimumDistance) ||
                 !NavMesh.SamplePosition(point.position, out NavMeshHit hit, 0.75f, filter))
                 continue;
             availableSpawns.Add((i, hit.position));
@@ -142,7 +144,7 @@ public class HouseRatEncounter : MonoBehaviour
             player = FindFirstObjectByType<PlayerMovement>();
 
         foreach (HouseRatAI rat in activeRats)
-            if (rat != null && (rat.State == HouseRatAI.RatState.Flee ||
+            if (rat != null && (rat.IsSabotaging || rat.State == HouseRatAI.RatState.Flee ||
                                 TooCloseToPlayer(rat.transform.position) ||
                                 IsOnScreen(rat.transform.position)))
                 return false;
@@ -160,11 +162,13 @@ public class HouseRatEncounter : MonoBehaviour
                viewport.y >= 0f && viewport.y <= 1f;
     }
 
-    private bool TooCloseToPlayer(Vector3 position)
+    private bool TooCloseToPlayer(Vector3 position, float distance)
     {
         return player != null &&
-               (player.transform.position - position).sqrMagnitude < playerDistance * playerDistance;
+               (player.transform.position - position).sqrMagnitude < distance * distance;
     }
+
+    private bool TooCloseToPlayer(Vector3 position) => TooCloseToPlayer(position, playerDistance);
 
     private static float RandomDelay(Vector2 range)
     {

@@ -41,7 +41,7 @@ public class HouseRatAI : EnemyBase
 
     public event Action ScaredOff;
     public event Action Captured;
-    public event Action IngredientsDamaged;
+    public event Action CakeBitten;
 
     /// <summary>Mot con chuot bi duoi di (chet, bo chay ra hang rao hoac bi bat). Moi con chi bao mot lan.</summary>
     public static event Action<HouseRatAI> AnyDrivenAway;
@@ -57,6 +57,7 @@ public class HouseRatAI : EnemyBase
     }
 
     public RatState State { get; private set; }
+    public bool IsSabotaging => State == RatState.Sabotage && sabotageRequested;
 
     public void ConfigurePatrol(Transform[] points, int startingPoint)
     {
@@ -94,7 +95,6 @@ public class HouseRatAI : EnemyBase
     private bool navigationReady;
     private bool scaredEventSent;
     private bool capturedEventSent;
-    private bool ingredientEventSent;
     private bool hasDestination;
     private bool escapingToFence;
     private Vector3 currentDestination;
@@ -156,15 +156,17 @@ public class HouseRatAI : EnemyBase
         switch (State)
         {
             case RatState.Patrol:
-                if (seesPlayer)
-                    ChangeState(RatState.Chase);
-                else if (sabotageRequested)
+                if (sabotageRequested)
                     ChangeState(RatState.Sabotage);
+                else if (seesPlayer)
+                    ChangeState(RatState.Chase);
                 else
                     TickPatrol();
                 break;
             case RatState.Chase:
-                if (CanBitePlayer() && Time.time >= nextAttackAt)
+                if (sabotageRequested && !PlayerThreatensCake())
+                    ChangeState(RatState.Sabotage);
+                else if (CanBitePlayer() && Time.time >= nextAttackAt)
                     ChangeState(RatState.Attack);
                 else if (LostPlayer())
                     ChangeState(RatState.Search);
@@ -181,8 +183,8 @@ public class HouseRatAI : EnemyBase
                     ChangeState(sabotageRequested ? RatState.Sabotage : RatState.Patrol);
                 break;
             case RatState.Sabotage:
-                if (seesPlayer)
-                    ChangeState(RatState.Chase);
+                if (PlayerThreatensCake())
+                    StartFlee();
                 else
                     TickSabotage();
                 break;
@@ -217,10 +219,38 @@ public class HouseRatAI : EnemyBase
         sabotageDelay = Mathf.Max(0f, delay);
         sabotageRequested = true;
         sabotageStartedAt = -1f;
-        ingredientEventSent = false;
-        if (navigationReady && State == RatState.Patrol)
+        if (navigationReady && State != RatState.Flee)
             ChangeState(RatState.Sabotage);
         return true;
+    }
+
+    public void CancelSabotage()
+    {
+        sabotageRequested = false;
+        ingredientTarget = null;
+        sabotageStartedAt = -1f;
+        if (State == RatState.Sabotage)
+            ChangeState(RatState.Patrol);
+    }
+
+    private bool PlayerThreatensCake()
+    {
+        if (!PlayerIsAlive()) return false;
+        var seating = player.GetComponent<PlayerSeating>();
+        return (seating == null || !seating.IsSitting) &&
+               Vector3.Distance(player.transform.position, transform.position) < 1.8f;
+    }
+
+    private void StartFlee()
+    {
+        if (State == RatState.Flee || State == RatState.Captured) return;
+        State = RatState.Flee;
+        sabotageRequested = false;
+        ingredientTarget = null;
+        sabotageStartedAt = -1f;
+        attackHitApplied = true;
+        if (agent.enabled && agent.isOnNavMesh)
+            ChooseEscapeDestination();
     }
 
     private void TryStartNavigation()
@@ -404,13 +434,8 @@ public class HouseRatAI : EnemyBase
         if (Time.time - sabotageStartedAt < sabotageDelay)
             return;
 
-        sabotageRequested = false;
-        if (!ingredientEventSent)
-        {
-            ingredientEventSent = true;
-            IngredientsDamaged?.Invoke();
-        }
-        ChangeState(RatState.Patrol);
+        sabotageStartedAt = Time.time;
+        CakeBitten?.Invoke();
     }
 
     protected override void OnDamaged(int amount)
@@ -422,15 +447,7 @@ public class HouseRatAI : EnemyBase
         if (animator != null && State != RatState.Attack)
             animator.SetTrigger("Idle Reaction");
         reactionUntil = Time.time + hitReactionTime;
-        sabotageStartedAt = -1f;
-        if (State != RatState.Flee)
-        {
-            State = RatState.Flee;
-            attackHitApplied = true;
-            sabotageRequested = false;
-            if (agent.enabled && agent.isOnNavMesh)
-                ChooseEscapeDestination();
-        }
+        StartFlee();
     }
 
     protected override void OnDied()
