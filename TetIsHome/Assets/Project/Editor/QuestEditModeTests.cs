@@ -248,9 +248,12 @@ public class QuestEditModeTests
     }
 
     [Test]
-    public void RealQuestsArePlayableWithoutMarketMap()
+    public void RealQuestsArePlayableWithCurrentMaps()
     {
-        // Moi quest tu nhan chi dung muc tieu lam duoc voi noi dung hien co (nhat do, vao map, duoi chuot)
+        // Moi quest tu nhan chi dung muc tieu lam duoc voi noi dung hien co (nhat do, vao map, duoi chuot,
+        // noi chuyen / chon chu voi NPC da dat trong MapCho)
+        var marketTalk = new[] { "nguoi_ban_hoa", "ong_do" };
+        var marketEvents = new[] { "xin_chu" };
         foreach (var quest in Resources.LoadAll<QuestData>(QuestDatabase.ResourcesFolder))
         {
             if (!quest.autoStart)
@@ -259,7 +262,9 @@ public class QuestEditModeTests
             foreach (var objective in quest.objectives)
             {
                 Assert.That(objective.type == ObjectiveType.Collect || objective.type == ObjectiveType.Reach ||
-                            (objective.type == ObjectiveType.Defeat && objective.targetId == QuestWorldEvents.RatTargetId),
+                            (objective.type == ObjectiveType.Defeat && objective.targetId == QuestWorldEvents.RatTargetId) ||
+                            (objective.type == ObjectiveType.Talk && System.Array.IndexOf(marketTalk, objective.targetId) >= 0) ||
+                            (objective.type == ObjectiveType.Custom && System.Array.IndexOf(marketEvents, objective.targetId) >= 0),
                     Is.True, quest.id + ": muc tieu '" + objective.targetId + "' chua lam duoc trong map hien tai");
             }
         }
@@ -268,7 +273,7 @@ public class QuestEditModeTests
     [Test]
     public void RealQuestsFollowPlayOrder()
     {
-        var expected = new[] { "ve_nha_ba", "don_mai_nha", "noi_banh", "li_xi", "hai_loc", "den_long", "duoi_chuot" };
+        var expected = new[] { "ve_nha_ba", "don_mai_nha", "noi_banh", "li_xi", "hai_loc", "den_long", "duoi_chuot", "cho_hoa", "net_chu" };
         var actual = new List<string>();
         foreach (var quest in QuestDatabase.AllInOrder())
         {

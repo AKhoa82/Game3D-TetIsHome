@@ -493,7 +493,7 @@ public static partial class NpcSetupTools
 
     private static readonly NpcCharacter CoBanHoa = new NpcCharacter
     {
-        Prefix = "CoBanHoa", Height = 1.85f /* tinh ca non la */, ControllerName = "CoBanHoa_Vendor",
+        Prefix = "CoBanHoa", Height = 1.62f /* ca non la; non thap, sat dau (1.85 cu lam co to hon ~15%) */, ControllerName = "CoBanHoa_Vendor",
         DefaultId = "nguoi_ban_hang_nu", DisplayName = "Cô bán hàng"
     };
 

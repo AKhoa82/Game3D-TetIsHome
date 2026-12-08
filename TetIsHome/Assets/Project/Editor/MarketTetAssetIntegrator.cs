@@ -352,6 +352,9 @@ public static class MarketTetAssetIntegrator
         BoxCollider collider = root.AddComponent<BoxCollider>();
         collider.center = bounds.center;
         collider.size = new Vector3(bounds.size.x * 0.9f, bounds.size.y * 0.9f, bounds.size.z * 0.9f);
+        // Cong: hop bao ca cong chan loi di giua -> thay bang collider rieng tung cot / khoi hai ben
+        if (definition.Key == "FestivalGate")
+            Debug.Log("[MarketTetAssetIntegrator] Cong cho: " + GateColliderFixer.BuildPassableColliders(root));
 
         string prefabPath = OutputFolder + "/" + definition.Key + ".prefab";
         GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
