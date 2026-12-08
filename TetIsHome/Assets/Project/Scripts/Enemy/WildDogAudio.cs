@@ -39,6 +39,16 @@ public class WildDogAudio : MonoBehaviour
     private void Update()
     {
         WildDogAI.DogState state = dog.State;
+        if (state == WildDogAI.DogState.Calm)
+        {
+            if (source.isPlaying)
+                source.Stop();
+
+            previousState = state;
+            nextSoundAt = Time.time + 1f;
+            return;
+        }
+
         if (state != previousState)
         {
             if (state == WildDogAI.DogState.Flee)
