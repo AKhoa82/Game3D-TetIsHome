@@ -270,6 +270,31 @@ public class QuestManager : MonoBehaviour
         return any;
     }
 
+    /// <summary>Synchronize a reversible custom objective with a world count.</summary>
+    public bool SetCustomObjectiveProgress(string questId, string targetId, int amount)
+    {
+        var quest = Get(questId);
+        if (quest == null || quest.State != QuestState.Active || string.IsNullOrEmpty(targetId))
+            return false;
+
+        for (int i = 0; i < quest.ObjectiveCount; i++)
+        {
+            var objective = quest.Quest.objectives[i];
+            if (objective.type != ObjectiveType.Custom ||
+                !string.Equals(objective.targetId, targetId, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            int value = Mathf.Clamp(amount, 0, objective.amount);
+            if (quest.progress[i] == value)
+                return true;
+            quest.progress[i] = value;
+            Evaluate(quest, true);
+            SaveToDisk();
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>Xong ngay muc tieu dang lam cua quest (dung de test / cutscene).</summary>
     public void ForceCompleteCurrentObjective(string id)
     {
