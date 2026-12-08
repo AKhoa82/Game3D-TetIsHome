@@ -62,7 +62,7 @@ public class NpcDialogue
 /// </summary>
 [DisallowMultipleComponent]
 [SelectionBase] // bam vao hinh NPC trong Scene view se chon object goc, tranh keo nham object con (hinh lech khoi tam xoay)
-public class NPCController : MonoBehaviour
+public partial class NPCController : MonoBehaviour
 {
     private static readonly List<NPCController> All = new List<NPCController>();
     private static readonly int SpeedParam = Animator.StringToHash("Speed");
@@ -81,6 +81,8 @@ public class NPCController : MonoBehaviour
     [SerializeField] private string displayName = "Người dân";
     [SerializeField] private string actionVerb = "Nói chuyện với";
     [SerializeField, Min(0.5f)] private float interactDistance = 2.8f;
+    [Tooltip("Tat = khong hien [E], khong noi chuyen duoc (vd nguoi di cho chi di dao cho dong vui)")]
+    [SerializeField] private bool talkable = true;
 
     [Header("Trang thai")]
     [SerializeField] private NpcState defaultState = NpcState.Idle;
@@ -179,6 +181,10 @@ public class NPCController : MonoBehaviour
         waitAtPoint = Mathf.Max(0f, wait);
     }
 
+    public bool Talkable => talkable;
+
+    public void SetTalkable(bool value) => talkable = value;
+
     public void SetDefaultLines(params GuideLine[] lines) => defaultLines = new List<GuideLine>(lines);
 
     /// <summary>Dong tac luc dung (ten state trong Animator) va state khi noi chuyen.</summary>
@@ -222,6 +228,9 @@ public class NPCController : MonoBehaviour
             animator.applyRootMotion = false;
             animator.speed = animationSpeed;
             normalUpdateMode = animator.updateMode;
+            // Chan bam dat doc / go ghe (chi Humanoid; ong do rig tu lam la Generic thi bo qua)
+            if (animator.isHuman && animator.GetComponent<GroundFootIK>() == null)
+                animator.gameObject.AddComponent<GroundFootIK>();
         }
 
         homeRotation = transform.rotation;
@@ -259,7 +268,10 @@ public class NPCController : MonoBehaviour
                     UpdateGestures();
                 break;
             case NpcState.Patrol:
-                UpdatePatrol();
+                if (walkMap != null)
+                    UpdateWander(); // di dao ngau nhien tren duong (NPCController.Wander.cs)
+                else
+                    UpdatePatrol();
                 break;
             case NpcState.Talking:
                 FacePlayer();
@@ -273,7 +285,7 @@ public class NPCController : MonoBehaviour
 
     public void SetState(NpcState next)
     {
-        if (next == NpcState.Patrol && patrolPoints.Count < 2)
+        if (next == NpcState.Patrol && patrolPoints.Count < 2 && walkMap == null)
             next = NpcState.Idle;
 
         state = next;
@@ -353,6 +365,8 @@ public class NPCController : MonoBehaviour
         // Bam theo do cao cac diem (diem dat sat mat dat), tranh troi / lun khi dat doc
         next.y = Mathf.MoveTowards(transform.position.y, target.position.y,
             Mathf.Abs(target.position.y - transform.position.y) * step / Mathf.Max(0.01f, delta.magnitude));
+        // Dat go ghe giua hai diem: bam theo mat dat that duoi chan
+        next.y = SnapToGround(next, next.y);
         transform.position = next;
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir),
             turnSpeed * Time.deltaTime);
@@ -372,6 +386,32 @@ public class NPCController : MonoBehaviour
         // Hoi thoai lam dung thoi gian (timeScale = 0) nen xoay theo thoi gian thuc
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(look),
             turnSpeed * Time.unscaledDeltaTime);
+    }
+
+    private static readonly RaycastHit[] GroundHits = new RaycastHit[12];
+
+    /// <summary>
+    /// Do cao mat dat that duoi vi tri (bo qua NPC / Player va collider trigger). Chi tim trong khoang
+    /// +-0.6 m quanh do cao du kien de khong nhay len mai che / ban hang. Khong thay thi giu nguyen.
+    /// </summary>
+    private float SnapToGround(Vector3 position, float expectedY)
+    {
+        const float range = 0.6f;
+        Vector3 origin = new Vector3(position.x, expectedY + range, position.z);
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, GroundHits, range * 2f, ~0, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        float y = expectedY;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = GroundHits[i];
+            if (hit.distance >= best || hit.collider.transform.IsChildOf(transform) ||
+                hit.collider.GetComponentInParent<NPCController>() != null ||
+                hit.collider.GetComponentInParent<CharacterController>() != null)
+                continue;
+            best = hit.distance;
+            y = hit.point.y;
+        }
+        return y;
     }
 
     private void SetSpeedParam(float value)
@@ -488,6 +528,7 @@ public class NPCController : MonoBehaviour
                 float step = Mathf.Min(workWalkSpeed * Time.deltaTime, distance);
                 Vector3 next = transform.position + delta / distance * step;
                 next.y = Mathf.Lerp(transform.position.y, target.y, step / distance);
+                next.y = SnapToGround(next, next.y);
                 transform.position = next;
             }
             SetSpeedParam(0.5f);
@@ -580,7 +621,7 @@ public class NPCController : MonoBehaviour
             player = movement.transform;
         }
 
-        if (state == NpcState.Talking || UIState.BlocksGameplayInput || Nearest(player.position) != this)
+        if (!talkable || state == NpcState.Talking || UIState.BlocksGameplayInput || Nearest(player.position) != this)
         {
             ClearPrompt();
             return;
@@ -692,6 +733,8 @@ public class NPCController : MonoBehaviour
 
         foreach (var npc in All)
         {
+            if (!npc.talkable)
+                continue; // nguoi di ngang khong chan [E] cua nguoi ban hang dung gan
             Vector3 delta = npc.transform.position - position;
             delta.y = 0f;
             float distance = delta.magnitude;

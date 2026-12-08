@@ -315,6 +315,20 @@ public sealed class MarketSoilPath
 
     // ------------------------------------------------------------------ toa do
 
+    /// <summary>Xuat luoi cho MarketWalkMap (chay trong game): 0 ngoai duong, 1 duong bi chiem, 2 duong trong. Chi so = z * width + x.</summary>
+    public byte[] ExportCells(out Vector3 gridOrigin, out float cellSize, out int w, out int h)
+    {
+        gridOrigin = origin;
+        cellSize = cell;
+        w = width;
+        h = height;
+        var data = new byte[width * height];
+        for (int z = 0; z < height; z++)
+        for (int x = 0; x < width; x++)
+            data[z * width + x] = (byte)(walkable[x, z] ? 2 : road[x, z] ? 1 : 0);
+        return data;
+    }
+
     private Vector2Int ToCell(Vector3 p)
     {
         return new Vector2Int(Mathf.FloorToInt((p.x - origin.x) / cell), Mathf.FloorToInt((p.z - origin.z) / cell));
