@@ -268,7 +268,9 @@ public partial class NPCController : MonoBehaviour
                     UpdateGestures();
                 break;
             case NpcState.Patrol:
-                if (walkMap != null)
+                if (followLeader != null)
+                    UpdateFollow(); // di theo nguoi lon (NPCController.Follow.cs)
+                else if (walkMap != null)
                     UpdateWander(); // di dao ngau nhien tren duong (NPCController.Wander.cs)
                 else
                     UpdatePatrol();
@@ -285,7 +287,7 @@ public partial class NPCController : MonoBehaviour
 
     public void SetState(NpcState next)
     {
-        if (next == NpcState.Patrol && patrolPoints.Count < 2 && walkMap == null)
+        if (next == NpcState.Patrol && patrolPoints.Count < 2 && walkMap == null && followLeader == null)
             next = NpcState.Idle;
 
         state = next;

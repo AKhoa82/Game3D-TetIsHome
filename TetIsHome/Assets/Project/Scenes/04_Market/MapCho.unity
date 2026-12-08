@@ -5014,6 +5014,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -11246,6 +11249,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -12054,6 +12060,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -12144,6 +12153,7 @@ Transform:
   - {fileID: 1041289306}
   - {fileID: 948100770}
   - {fileID: 1459028165}
+  - {fileID: 1526924574}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &374916718
@@ -12231,6 +12241,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -13807,6 +13820,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -15488,6 +15504,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -31527,6 +31546,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -41723,6 +41745,112 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1243537081}
   m_CullTransparentMesh: 1
+--- !u!1001 &1245866401
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1526924574}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.6531385
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.6531385
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.6531385
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.0030321102
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3746190272939815206, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.15064663
+      objectReference: {fileID: 0}
+    - target: {fileID: -3746190272939815206, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.0071572005
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_Name
+      value: Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 2664098864995057252, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 9bc93782125a55d41ba85a727e96a1a2, type: 2}
+    - target: {fileID: 5866666021909216657, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 7f4e125a8e9b4354ebb53c006a2a327e, type: 2}
+    - target: {fileID: 5866666021909216657, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8169382868667117632, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.09337048
+      objectReference: {fileID: 0}
+    - target: {fileID: 8169382868667117632, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.012497721
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+--- !u!4 &1245866402 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e790b2cc9d381c744b76ca1338c48ecc, type: 3}
+  m_PrefabInstance: {fileID: 1245866401}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1246702900
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -45676,6 +45804,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -49161,6 +49292,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -50102,6 +50236,114 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3474405877611732130, guid: 97a7756dcdbed58459f8827241868172, type: 3}
   m_PrefabInstance: {fileID: 1518065520}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1526924573
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1526924574}
+  - component: {fileID: 1526924576}
+  - component: {fileID: 1526924575}
+  m_Layer: 0
+  m_Name: NPC - Be di cho
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1526924574
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1526924573}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.742448, z: -0, w: 0.66990376}
+  m_LocalPosition: {x: 34.973564, y: 2.0917294, z: 12.982177}
+  m_LocalScale: {x: 1.08, y: 1.08, z: 1.08}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1245866402}
+  m_Father: {fileID: 366163821}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1526924575
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1526924573}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a45c6047aa904a9591071bd46d74c6e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPCController
+  npcId: be_di_cho
+  displayName: "B\xE9 \u0111i ch\u1EE3"
+  actionVerb: "N\xF3i chuy\u1EC7n v\u1EDBi"
+  interactDistance: 2
+  talkable: 0
+  defaultState: 1
+  patrolPoints: []
+  walkSpeed: 1.6179355
+  waitAtPoint: 0
+  patrolStops: []
+  turnSpeed: 360
+  idleGestures: []
+  gestureInterval: {x: 6, y: 12}
+  talkAnimation: Talking
+  idleStartTime: -1
+  animationSpeed: 1
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
+  dialogues: []
+  defaultLines: []
+  sizeScale: 1.08
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  onTalkStarted:
+    m_PersistentCalls:
+      m_Calls: []
+  onTalkFinished:
+    m_PersistentCalls:
+      m_Calls: []
+  followLeader: {fileID: 327404894}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
+  walkMap: {fileID: 1459028166}
+  stallChance: 0.35
+  stallWait: {x: 3, y: 7}
+  midStopChance: 0.4
+  midStopWait: {x: 1.5, y: 4}
+  roamDistance: {x: 6, y: 22}
+--- !u!136 &1526924576
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1526924573}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.22
+  m_Height: 1.3176001
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.65880007, z: 0}
 --- !u!1001 &1527775055
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -57538,6 +57780,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -69514,6 +69759,9 @@ MonoBehaviour:
   onTalkFinished:
     m_PersistentCalls:
       m_Calls: []
+  followLeader: {fileID: 0}
+  followOffset: {x: -0.7, y: 0, z: -0.35}
+  followCatchUp: 1.6
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}

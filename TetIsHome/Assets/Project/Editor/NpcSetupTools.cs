@@ -139,7 +139,7 @@ public static class NpcSetupTools
             }
         }
 
-        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId && n.NpcId != IncenseSellerId && n.NpcId != WatermelonSellerId && n.NpcId != GrandmaShopperId && n.NpcId != WomanShopperId && n.NpcId != ManShopperId).ToList())
+        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId != ShopperId && n.NpcId != FruitVendorId && n.NpcId != IncenseSellerId && n.NpcId != WatermelonSellerId && n.NpcId != GrandmaShopperId && n.NpcId != WomanShopperId && n.NpcId != ManShopperId && n.NpcId != KidShopperId).ToList())
             Undo.DestroyObjectImmediate(old.gameObject); // giu nguoi di cho (muc 4), chi ban trai cay, co ban nhang (muc 3)
 
         // Co ban hoa: truoc gian hang hoa
@@ -538,6 +538,13 @@ public static class NpcSetupTools
         DefaultId = "anh_di_cho", DisplayName = "Anh đi chợ", DefaultState = NpcState.Patrol
     };
 
+    // Be gai di theo chi di cho (khong tu di dao)
+    private static readonly NpcCharacter BeDiCho = new NpcCharacter
+    {
+        Prefix = "BeDiCho", Height = 1.22f /* x NpcSizeScale = ~1.32 m, be ~8 tuoi */, ControllerName = "BeDiCho_NPC",
+        DefaultId = "be_di_cho", DisplayName = "Bé đi chợ", DefaultState = NpcState.Patrol
+    };
+
     private static readonly NpcCharacter Ba = new NpcCharacter
     {
         Prefix = "Ba", Height = 1.50f, ControllerName = "Ba_NPC",
@@ -547,7 +554,7 @@ public static class NpcSetupTools
     internal static string CoBanHoaModelPath => CoBanHoa.ModelPath;
 
     // Them nhan vat moi: khai bao o tren roi them vao day
-    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang, AnhBanDuaHau, Ba, ChiDiCho, AnhDiCho };
+    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang, AnhBanDuaHau, Ba, ChiDiCho, AnhDiCho, BeDiCho };
 
     private const string CharacterPrefabFolder = PrefabFolder + "/Characters";
 
@@ -2122,6 +2129,91 @@ public static class NpcSetupTools
 
     [MenuItem(MenuRoot + "16. Place Man Shopper (MapCho)", true)]
     private static bool CanPlaceManShopper() => CanEditScene();
+
+    // ------------------------------------------------------------------ 21. be di theo chi di cho
+
+    private const string KidShopperId = "be_di_cho";
+    private const string KidObjectName = "NPC - Be di cho";
+    // Cho dung cua be theo huong chi: ben trai 0.7 m, lui sau 0.35 m (nhu dang nam tay me)
+    private static readonly Vector3 KidFollowOffset = new Vector3(-0.7f, 0f, -0.35f);
+
+    /// <summary>
+    /// Dat be gai canh chi di cho va cho be di theo chi (NPCController.Follow). Chay lai thi xoa be cu, dat lai.
+    /// Can chi di cho (menu 13) truoc; co ban do duong (menu 17) thi be khong buoc ra co / vao quay.
+    /// </summary>
+    [MenuItem(MenuRoot + "21. Place Kid Following Woman Shopper (MapCho)", priority = 20)]
+    public static void PlaceKidShopperMenu()
+    {
+        if (BlockedByPlayMode())
+            return;
+        if (!BeDiCho.Exists)
+        {
+            string noModel = "Chua co model be: " + BeDiCho.ModelPath;
+            Debug.LogWarning("[NPC] " + noModel);
+            EditorUtility.DisplayDialog("NPC", noModel, "OK");
+            return;
+        }
+        if (!OpenMarketScene(out Scene scene))
+            return;
+
+        var leader = AllTransforms(scene).Select(t => t.GetComponent<NPCController>())
+            .FirstOrDefault(n => n != null && n.NpcId == WomanShopperId);
+        if (leader == null)
+        {
+            const string missing = "KHONG thay chi di cho (" + WomanShopperId + ") -> chay menu 13 truoc";
+            Debug.LogWarning("[NPC] " + missing);
+            EditorUtility.DisplayDialog("NPC", missing, "OK");
+            return;
+        }
+
+        var npcRoot = FindOrCreate(scene, "NPCs").transform;
+        foreach (var old in npcRoot.GetComponentsInChildren<NPCController>(true).Where(n => n.NpcId == KidShopperId).ToList())
+            Undo.DestroyObjectImmediate(old.gameObject);
+
+        var walkMap = npcRoot.Find(WalkMapName)?.GetComponent<MarketWalkMap>();
+        Vector3 forward = leader.transform.forward;
+        forward.y = 0f;
+        var facing = Quaternion.LookRotation(forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward);
+        Vector3 pos = leader.transform.position + facing * KidFollowOffset;
+        if (walkMap != null && !walkMap.IsWalkable(pos))
+            pos = leader.transform.position + facing * new Vector3(-KidFollowOffset.x, 0f, KidFollowOffset.z);
+
+        var go = new GameObject(KidObjectName);
+        Undo.RegisterCreatedObjectUndo(go, "Be di cho");
+        go.transform.SetParent(npcRoot, false);
+        go.transform.SetPositionAndRotation(pos, facing);
+        var capsule = go.AddComponent<CapsuleCollider>();
+        capsule.radius = 0.22f;
+        var npc = go.AddComponent<NPCController>();
+        npc.Configure(KidShopperId, BeDiCho.DisplayName, NpcState.Patrol, Color.white);
+        npc.SetInteraction(2f);
+        npc.SetTalkable(false); // nguoi di cho khong noi chuyen
+        npc.ClearDialogues();
+
+        if (!ApplyCharacter(npc, BeDiCho, NpcState.Patrol, out float clipSpeed))
+        {
+            Undo.DestroyObjectImmediate(go);
+            ShopperFail("Khong gan duoc model be (xem Console).");
+            return;
+        }
+
+        // Toc do di binh thuong cua be (de chinh toc do animation khi duoi theo): theo clip Walk, In Place thi 1.0 m/s
+        float speed = clipSpeed >= 0.4f && clipSpeed <= 2.5f ? clipSpeed : 1.0f;
+        npc.SetPatrol(new List<Transform>(), speed, 0f);
+        npc.SetFollow(leader, KidFollowOffset, walkMap);
+        MarkDirty(npc);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        string text = "Da dat " + BeDiCho.DisplayName + " (" + KidShopperId + ") di theo " + leader.DisplayName +
+                      " (ben trai, lui sau chut). Clip Walk: " + clipSpeed.ToString("F2") + " m/s -> toc do goc " + speed.ToString("F2") + " m/s." +
+                      (walkMap == null ? "\nLuu y: chua co ban do duong (menu 17) -> be di thang theo chi, co the cat qua co." : "");
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+    [MenuItem(MenuRoot + "21. Place Kid Following Woman Shopper (MapCho)", true)]
+    private static bool CanPlaceKidShopper() => CanEditScene();
 
     /// <summary>Thay hinh NPC bang model co ban hoa (Mixamo, Humanoid). Tra ve false neu chua co model.</summary>
     internal static bool ApplyCoBanHoaModel(NPCController npc) => ApplyCharacter(npc, CoBanHoa, NpcState.Idle);

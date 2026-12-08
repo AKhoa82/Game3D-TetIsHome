@@ -176,7 +176,7 @@ public partial class NPCController
 
         foreach (var other in All)
         {
-            if (other != this)
+            if (other != this && other.followLeader != this) // khong ne be dang di theo minh
                 Avoid(other.transform.position, ref steer, ref blocked, desired, right);
         }
         if (player != null)
