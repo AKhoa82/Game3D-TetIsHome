@@ -4,7 +4,7 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent), typeof(EnemyHealth))]
 public class WildDogAI : EnemyBase
 {
-    public enum DogState { Patrol, Chase, Attack, Search, Retreat, Flee, ReturnHome }
+    public enum DogState { Patrol, Chase, Attack, Search, Retreat, Flee, ReturnHome, Calm }
 
     [Header("Patrol")]
     [SerializeField] private Transform[] patrolPoints;
@@ -34,6 +34,20 @@ public class WildDogAI : EnemyBase
     [Header("Nonlethal retreat")]
     [SerializeField, Min(0.1f)] private float fleeDuration = 60f;
     [SerializeField, Min(0.1f)] private float fleeDistance = 10f;
+
+    [Header("Feeding Settings")]
+    [SerializeField, Min(1f)]
+    private float calmDuration = 30f;
+
+    [SerializeField, Min(0.1f)]
+    private float eatingDuration = 2f;
+
+    [SerializeField, Min(0.5f)]
+    private float feedingDistance = 3f;
+
+    private float calmUntil;
+    private float eatingUntil;
+    private bool calmWalking;
 
     [Header("Visual")]
     [SerializeField] private Animator animator;
@@ -83,6 +97,12 @@ public class WildDogAI : EnemyBase
 
     private void Update()
     {
+        if (State == DogState.Calm)
+        {
+            TickCalm();
+            return;
+        }
+
         if (State == DogState.Flee)
         {
             TickFlee();
@@ -193,7 +213,7 @@ public class WildDogAI : EnemyBase
 
     private bool CanAttackPlayer()
     {
-        return PlayerIsAlive() &&
+        return State != DogState.Calm && PlayerIsAlive() &&
                Vector3.Distance(transform.position, player.transform.position) <= attackRange &&
                CanSeePlayer();
     }
@@ -228,6 +248,115 @@ public class WildDogAI : EnemyBase
         SetPatrolDestination();
     }
 
+    public bool CanBeFed =>
+    isActiveAndEnabled &&
+    health != null &&
+    !health.IsDead &&
+    agent != null &&
+    agent.enabled &&
+    agent.isOnNavMesh &&
+    startedPatrol &&
+    State != DogState.Calm &&
+    State != DogState.Flee &&
+    State != DogState.ReturnHome;
+
+    public bool IsEating => isActiveAndEnabled && State == DogState.Calm &&
+        health != null && !health.IsDead && Time.time < eatingUntil;
+
+    public bool TryFeed(GameObject feeder, string foodItemId)
+    {
+        if (!CanBeFed || feeder == null)
+            return false;
+
+        if (GameSession.Instance.Health <= 0 ||
+            UIState.BlocksGameplayInput)
+            return false;
+
+        float distance = Vector3.Distance(
+            feeder.transform.position,
+            transform.position
+        );
+
+        if (distance > feedingDistance)
+            return false;
+
+        if (!InventoryManager.Instance.Remove(foodItemId, 1))
+            return false;
+
+        State = DogState.Calm;
+
+        eatingUntil = Time.time + eatingDuration;
+        calmUntil = Time.time +
+            Mathf.Max(calmDuration, eatingDuration);
+
+        calmWalking = false;
+
+        // Huy don tan cong dang cho.
+        attackHitApplied = true;
+        attackStartedAt = 0f;
+        nextAttackTime = calmUntil;
+
+        hitReactionUntil = 0f;
+
+        // Dung di chuyen khi an.
+        agent.isStopped = true;
+        agent.ResetPath();
+
+        PlayAnimation("Idle");
+
+        var feedingVisual = GetComponent<DogFeedingVisual>();
+        if (feedingVisual != null) feedingVisual.ShowFood(eatingDuration);
+        else Debug.LogWarning("[WildDog] Missing DogFeedingVisual on " + name, this);
+
+        Debug.Log("[WildDog] Da cho cho an!", this);
+
+        return true;
+    }
+
+    private void TickCalm()
+    {
+        if (Time.time >= calmUntil)
+        {
+            nextAttackTime = Time.time;
+
+            if (agent.enabled && agent.isOnNavMesh)
+            {
+                ChangeState(DogState.Patrol);
+            }
+            else
+            {
+                State = DogState.Patrol;
+                startedPatrol = false;
+            }
+
+            return;
+        }
+
+        if (!agent.enabled || !agent.isOnNavMesh)
+            return;
+
+        if (Time.time < eatingUntil)
+        {
+            agent.isStopped = true;
+            PlayAnimation("Idle");
+            return;
+        }
+
+        // An xong, tiep tuc tuan tra nhung khong duoi Player.
+        if (!calmWalking)
+        {
+            calmWalking = true;
+            agent.isStopped = false;
+            agent.speed = patrolSpeed;
+            waitingAtPatrolPoint = false;
+
+            SetPatrolDestination();
+        }
+
+        TickPatrol();
+        UpdateAnimation();
+    }
+
     private void TickAttack()
     {
         agent.isStopped = true;
@@ -258,6 +387,14 @@ public class WildDogAI : EnemyBase
     {
         if (health.IsDead)
             return;
+
+        if (State == DogState.Calm)
+        {
+            CancelFeeding();
+            nextAttackTime = Time.time;
+            State = DogState.Patrol;
+            if (agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+        }
 
         hitReactionUntil = Time.time + hitReactionTime;
         PlayAnimation("Hit");
@@ -294,6 +431,7 @@ public class WildDogAI : EnemyBase
 
     protected override void OnDied()
     {
+        CancelFeeding();
         State = DogState.Flee;
         attackHitApplied = true;
         recoverAt = Time.time + fleeDuration;
@@ -315,6 +453,25 @@ public class WildDogAI : EnemyBase
                 SetDestination(escape.position);
         }
         PlayAnimation("Run");
+    }
+
+    private void CancelFeeding()
+    {
+        calmUntil = 0f;
+        eatingUntil = 0f;
+        calmWalking = false;
+        GetComponent<DogFeedingVisual>()?.ClearFood();
+    }
+
+    private void OnDisable()
+    {
+        bool wasCalm = State == DogState.Calm;
+        CancelFeeding();
+        if (wasCalm)
+        {
+            State = DogState.Patrol;
+            startedPatrol = false;
+        }
     }
 
     private void TickFlee()

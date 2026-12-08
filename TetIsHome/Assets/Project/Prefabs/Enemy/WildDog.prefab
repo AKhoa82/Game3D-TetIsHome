@@ -16,6 +16,8 @@ GameObject:
   - component: {fileID: 8449307391756518171}
   - component: {fileID: 9012345678901234567}
   - component: {fileID: 9012345678901234568}
+  - component: {fileID: 4099214286966632367}
+  - component: {fileID: 132281343039209482}
   m_Layer: 0
   m_Name: WildDog
   m_TagString: Untagged
@@ -38,6 +40,7 @@ Transform:
   m_Children:
   - {fileID: 295278426562159999}
   - {fileID: 8084039528881844248}
+  - {fileID: 6654169405997281283}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!195 &5921011658919387621
@@ -95,7 +98,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6232b573216ec2d489c10501e9e0e6ad, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 50
 --- !u!114 &773033672639961994
@@ -108,7 +111,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: af4fa1bdad97cf04faa843d0deb4073a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WildDogAI
   patrolPoints: []
   patrolWait: 1
@@ -133,6 +136,9 @@ MonoBehaviour:
   hitReactionTime: 0.45
   fleeDuration: 60
   fleeDistance: 10
+  calmDuration: 30
+  eatingDuration: 2
+  feedingDistance: 3
   animator: {fileID: 0}
   navMeshSnapDistance: 3
 --- !u!114 &8449307391756518171
@@ -145,7 +151,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fcd3fc0edba2b4243a5090b31a612714, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealthBar
   worldCanvas: {fileID: 6349391553000700605}
   fillImage: {fileID: 4097334468545991704}
@@ -160,7 +166,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d908a6804cb1478a9222e6016ab9c2f4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WildDogAudio
   normalClip: {fileID: 8300000, guid: a2ff4d34370a510499b050ac0612614a, type: 3}
   scaredClip: {fileID: 8300000, guid: 3e16ce7f33d48314292e737ab377478a, type: 3}
@@ -265,6 +271,37 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &4099214286966632367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3411583898838049799}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c90a1237d9d03479346f0bb69cc057, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DogFeedingInteraction
+  foodItemId: dog_food
+--- !u!114 &132281343039209482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3411583898838049799}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9e4fe501b1e10a438e5a6ddefdedd0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DogFeedingVisual
+  foodPrefab: {fileID: 6543891772713865065, guid: 138992696d234f644a1774348bce2f8e, type: 3}
+  foodSpawnPoint: {fileID: 6654169405997281283}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundOffset: 0.01
 --- !u!1 &3587007257437101457
 GameObject:
   m_ObjectHideFlags: 0
@@ -380,7 +417,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.24, g: 0.82, b: 0.28, a: 1}
@@ -400,6 +437,37 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &4856504209714604696
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6654169405997281283}
+  m_Layer: 0
+  m_Name: FoodSpawnPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6654169405997281283
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4856504209714604696}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.05, z: 0.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5731300615344375211}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7674773798924573795
 GameObject:
   m_ObjectHideFlags: 0
@@ -456,7 +524,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.08, g: 0.08, b: 0.08, a: 0.85}
