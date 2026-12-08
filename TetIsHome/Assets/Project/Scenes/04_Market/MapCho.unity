@@ -3001,15 +3001,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6695122076903344917, guid: 765e19b3149f7834da586f6b22625836, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.5272727
+      value: 0.56945455
       objectReference: {fileID: 0}
     - target: {fileID: 6695122076903344917, guid: 765e19b3149f7834da586f6b22625836, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.5272727
+      value: 0.56945455
       objectReference: {fileID: 0}
     - target: {fileID: 6695122076903344917, guid: 765e19b3149f7834da586f6b22625836, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.5272727
+      value: 0.56945455
       objectReference: {fileID: 0}
     - target: {fileID: 6695122076903344917, guid: 765e19b3149f7834da586f6b22625836, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4879,7 +4879,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.71636915, z: -0, w: 0.6977214}
   m_LocalPosition: {x: -25.75, y: 2.6518269, z: 3.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.08, y: 1.08, z: 1.08}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1574663166}
@@ -4929,6 +4929,10 @@ MonoBehaviour:
   talkAnimation: Talking
   idleStartTime: -1
   animationSpeed: 1
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
   dialogues: []
   defaultLines:
   - speaker: "Ch\xFA T\u01B0"
@@ -4939,6 +4943,7 @@ MonoBehaviour:
       ch\u01B0ng. Ch\xE1u c\u0169ng \u0111i ch\u1EE3 cho b\xE0 {ten} h\u1EA3? Ngoan
       qu\xE1!"
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -11744,8 +11749,8 @@ Transform:
   m_GameObject: {fileID: 365634377}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.21957478, z: -0, w: 0.9755957}
-  m_LocalPosition: {x: 23.25, y: 2.3789864, z: -19.75}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 23.25, y: 2.3789861, z: -19.75}
+  m_LocalScale: {x: 1.08, y: 1.08, z: 1.08}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 808143674}
@@ -11796,6 +11801,10 @@ MonoBehaviour:
   talkAnimation: Talking
   idleStartTime: -1
   animationSpeed: 0.85
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
   dialogues: []
   defaultLines:
   - speaker: "B\xE0 c\u1EE5"
@@ -11807,6 +11816,7 @@ MonoBehaviour:
       ph\u1EA3i ngh\u1EC9 m\u1EA5y b\u1EADn. Ch\xE1u v\u1EC1 nh\xE0 b\xE0 {ten} \u0111\xF3
       h\u1EA3? Ngoan qu\xE1!"
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -11875,6 +11885,7 @@ Transform:
   - {fileID: 141125568}
   - {fileID: 853000360}
   - {fileID: 365634378}
+  - {fileID: 477679805}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &374916718
@@ -11904,8 +11915,8 @@ Transform:
   m_GameObject: {fileID: 374916718}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.48266685, z: -0, w: 0.87580407}
-  m_LocalPosition: {x: -25.765316, y: 3.7689154, z: -7.836093}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -25.765316, y: 3.797516, z: -7.836093}
+  m_LocalScale: {x: 1.08, y: 1.08, z: 1.08}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1358062397}
@@ -11938,6 +11949,10 @@ MonoBehaviour:
   talkAnimation: Talking
   idleStartTime: -1
   animationSpeed: 1
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
   dialogues: []
   defaultLines:
   - speaker: "Anh b\xE1n d\u01B0a h\u1EA5u"
@@ -11949,6 +11964,7 @@ MonoBehaviour:
     text: "B\u01B0\u1EDFi, xo\xE0i, thanh long c\u0169ng c\xF3 lu\xF4n. Mua v\u1EC1
       ch\u01B0ng cho b\xE0 {ten}, anh l\u1EF1a tr\xE1i \u0111\u1EB9p nh\u1EA5t cho!"
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -13437,8 +13453,8 @@ Transform:
   m_GameObject: {fileID: 411728896}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.76613367, z: -0, w: 0.64268124}
-  m_LocalPosition: {x: 36.811, y: 2.018, z: 10.504}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 36.811, y: 2.0179996, z: 10.504}
+  m_LocalScale: {x: 1.08, y: 1.08, z: 1.08}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 537249423}
@@ -13471,6 +13487,10 @@ MonoBehaviour:
   talkAnimation: Talking
   idleStartTime: -1
   animationSpeed: 1
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
   dialogues: []
   defaultLines:
   - speaker: "C\xF4 b\xE1n nhang"
@@ -13482,6 +13502,7 @@ MonoBehaviour:
     text: "Mua v\u1EC1 cho b\xE0 {ten} th\u1EAFp h\u01B0\u01A1ng \u0111\xEAm Giao
       th\u1EEBa nh\xE9. Nhang c\xF4 t\u1EF1 se, th\u01A1m l\u1EAFm!"
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -15092,6 +15113,10 @@ MonoBehaviour:
   talkAnimation: Talking
   idleStartTime: 1.5
   animationSpeed: 0.8
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
   dialogues:
   - questId: net_chu
     condition: 2
@@ -15151,6 +15176,7 @@ MonoBehaviour:
     text: "N\xE9t ch\u1EEF n\u1EBFt ng\u01B0\u1EDDi, ch\xE1u \u1EA1. Bao gi\u1EDD
       c\u1EA7n ch\u1EEF th\xEC gh\xE9 \xF4ng."
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -15545,6 +15571,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 473801145}
   m_CullTransparentMesh: 1
+--- !u!1 &477679804
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 477679805}
+  m_Layer: 0
+  m_Name: WorkSpot - Chi ban trai cay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &477679805
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 477679804}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.2806785, z: -0, w: 0.95980185}
+  m_LocalPosition: {x: -8.4512, y: 2.8365629, z: 21.160042}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 366163821}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &481033334
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -44601,8 +44658,8 @@ Transform:
   m_GameObject: {fileID: 1383541998}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.953717, z: -0, w: 0.3007058}
-  m_LocalPosition: {x: -8.78, y: 2.816, z: 20.41}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -8.606, y: 2.784, z: 20.918}
+  m_LocalScale: {x: 1.08, y: 1.08, z: 1.08}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2134262445}
@@ -44632,10 +44689,15 @@ MonoBehaviour:
   turnSpeed: 360
   idleGestures:
   - PickUp
-  gestureInterval: {x: 6, y: 12}
+  gestureInterval: {x: 7, y: 14}
   talkAnimation: Talking
   idleStartTime: -1
   animationSpeed: 1
+  workSpot: {fileID: 477679805}
+  workGestures:
+  - PickUp
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 1.2100052
   dialogues: []
   defaultLines:
   - speaker: "Ch\u1ECB b\xE1n tr\xE1i c\xE2y"
@@ -44646,6 +44708,7 @@ MonoBehaviour:
     text: "Mua v\u1EC1 b\xE0y m\xE2m ng\u0169 qu\u1EA3 cho b\xE0 {ten} \u0111i em,
       c\u1EA7u sung v\u1EEBa \u0111\u1EE7 x\xE0i n\xE8!"
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -48013,8 +48076,8 @@ Transform:
   m_GameObject: {fileID: 1489385444}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.8320786, z: -0, w: 0.55465776}
-  m_LocalPosition: {x: 34.99, y: 1.908, z: 17.28}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 34.99, y: 1.9080002, z: 17.28}
+  m_LocalScale: {x: 1.08, y: 1.08, z: 1.08}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1330017836}
@@ -48047,6 +48110,10 @@ MonoBehaviour:
   talkAnimation: Talking
   idleStartTime: -1
   animationSpeed: 1
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
   dialogues: []
   defaultLines:
   - speaker: "B\xE1c b\xE1n nguy\xEAn li\u1EC7u"
@@ -48057,6 +48124,7 @@ MonoBehaviour:
     text: "G\xF3i b\xE1nh ch\u01B0ng th\xEC c\u1EE9 gh\xE9 b\xE1c, \u0111\u1EE7 c\u1EA3.
       H\xE0ng \u0111ang v\u1EC1 th\xEAm, mai b\xE1c b\xE1n cho nh\xE9."
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -56197,15 +56265,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6695122076903344917, guid: 765e19b3149f7834da586f6b22625836, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.52727276
+      value: 0.56945455
       objectReference: {fileID: 0}
     - target: {fileID: 6695122076903344917, guid: 765e19b3149f7834da586f6b22625836, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.52727276
+      value: 0.56945455
       objectReference: {fileID: 0}
     - target: {fileID: 6695122076903344917, guid: 765e19b3149f7834da586f6b22625836, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.52727276
+      value: 0.56945455
       objectReference: {fileID: 0}
     - target: {fileID: 6695122076903344917, guid: 765e19b3149f7834da586f6b22625836, type: 3}
       propertyPath: m_LocalPosition.x
@@ -56290,6 +56358,10 @@ MonoBehaviour:
   talkAnimation: Talking
   idleStartTime: 0
   animationSpeed: 1
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
   dialogues:
   - questId: net_chu
     condition: 2
@@ -56349,6 +56421,7 @@ MonoBehaviour:
     text: "N\xE9t ch\u1EEF n\u1EBFt ng\u01B0\u1EDDi, ch\xE1u \u1EA1. Bao gi\u1EDD
       c\u1EA7n ch\u1EEF th\xEC gh\xE9 \xF4ng."
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -67803,6 +67876,10 @@ MonoBehaviour:
   talkAnimation: Talking
   idleStartTime: -1
   animationSpeed: 1
+  workSpot: {fileID: 0}
+  workGestures: []
+  workRepeats: {x: 1, y: 2}
+  workWalkSpeed: 0.9
   dialogues:
   - questId: cho_hoa
     condition: 2
@@ -67835,6 +67912,7 @@ MonoBehaviour:
     text: "Hoa \u0111\xE0o, hoa mai, c\xFAc v\u1EA1n th\u1ECD \u0111\u1EE7 c\u1EA3.
       Ch\xE1u c\u1EE9 xem tho\u1EA3i m\xE1i nh\xE9!"
     duration: 3.5
+  sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:
     m_PersistentCalls:
@@ -67869,8 +67947,8 @@ Transform:
   m_GameObject: {fileID: 6427371310295508086}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.76604444, z: -0, w: 0.64278764}
-  m_LocalPosition: {x: -27.553978, y: 2.769, z: -0.30021977}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -27.553978, y: 2.7794642, z: -0.30021977}
+  m_LocalScale: {x: 1.08, y: 1.08, z: 1.08}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 319319460}

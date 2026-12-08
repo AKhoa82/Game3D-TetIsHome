@@ -83,6 +83,8 @@ MonoBehaviour:
   - Waving
   gestureInterval: {x: 6, y: 12}
   talkAnimation: Talking
+  idleStartTime: -1
+  animationSpeed: 1
   dialogues: []
   defaultLines:
   - speaker: "C\xF4 b\xE1n h\xE0ng"

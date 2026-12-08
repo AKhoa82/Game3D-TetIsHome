@@ -1150,6 +1150,267 @@ public static class NpcSetupTools
             : "Chi ban trai cay: KHONG gan duoc model (xem Console)";
     }
 
+    // ------------------------------------------------------------------ 12. phong to NPC cho can nhan vat chinh
+
+    /// <summary>
+    /// He so phong to moi NPC (dat tren object goc). Chieu cao trong NpcCharacter la chieu cao "goc";
+    /// hinh that = Height x NpcSizeScale. Nhan vat chinh cao 1.83 m.
+    /// </summary>
+    internal const float NpcSizeScale = 1.08f;
+
+    // Scale goc cua 2 ong do trong MapCho (MarketScaleFixer dua ca cum ong do + ban ghe ve 1.45 m)
+    private const float OngDoBaseScale = 0.5272727f;
+
+    /// <summary>
+    /// Dat scale object goc cua moi NPC trong MapCho = NpcSizeScale (gia tri tuyet doi: chay lai khong to them).
+    /// Giu chan cham dung cho cu, khong tao lai model, khong doi vi tri / huong / thoai.
+    /// </summary>
+    [MenuItem(MenuRoot + "12. Scale NPCs To Player (MapCho)", priority = 11)]
+    public static void ScaleNpcsMenu()
+    {
+        if (BlockedByPlayMode() || !OpenMarketScene(out Scene scene))
+            return;
+
+        var lines = new List<string>();
+        foreach (var npc in AllTransforms(scene).Select(t => t.GetComponent<NPCController>()).Where(n => n != null))
+        {
+            var t = npc.transform;
+            float before = RendererBounds(npc.gameObject).size.y;
+            float oldMin = RendererBounds(npc.gameObject).min.y;
+            if (Mathf.Abs(npc.SizeScale - NpcSizeScale) < 0.001f)
+            {
+                lines.Add(npc.DisplayName + ": da dung co (" + before.ToString("F2") + " m) -> bo qua");
+                continue;
+            }
+
+            // Scale goc truoc khi phong to. Ban dau menu nay dat thang 1.08 (chua ghi SizeScale):
+            // - NPC goc 1 -> da dung 1.08, chi ghi lai
+            // - ong do goc 0.527 (MarketScaleFixer) bi thanh 1.08 (to gap doi) -> tra ve 0.527 roi moi nhan
+            float old = t.localScale.y;
+            float baseScale = old;
+            if (Mathf.Abs(old - NpcSizeScale) < 0.001f)
+                baseScale = npc.NpcId == "ong_do" ? OngDoBaseScale : 1f;
+            else if (npc.SizeScale > 0.001f)
+                baseScale = old / npc.SizeScale;
+
+            Undo.RecordObject(t, "Phong to NPC");
+            Undo.RecordObject(npc, "Phong to NPC");
+            t.localScale = Vector3.one * (baseScale * NpcSizeScale);
+            npc.SizeScale = NpcSizeScale;
+            EditorUtility.SetDirty(npc);
+            // Hinh ngoi lien ban ghe (ong do) co the khong co tam o chan: dua day hinh ve dung mat dat cu
+            float newMin = RendererBounds(npc.gameObject).min.y;
+            t.position += Vector3.up * (oldMin - newMin);
+            if (PrefabUtility.IsPartOfPrefabInstance(t))
+            {
+                PrefabUtility.RecordPrefabInstancePropertyModifications(t);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(npc);
+            }
+            lines.Add(npc.DisplayName + ": " + before.ToString("F2") + " -> " +
+                      RendererBounds(npc.gameObject).size.y.ToString("F2") + " m (scale " + old.ToString("F3") + " -> " + t.localScale.y.ToString("F3") + ")");
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        string text = string.Join("\n", lines);
+        Debug.Log("[NPC] Phong to NPC:\n" + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+    [MenuItem(MenuRoot + "12. Scale NPCs To Player (MapCho)", true)]
+    private static bool CanScaleNpcs() => CanEditScene();
+
+    // ------------------------------------------------------------------ 11. do chieu cao (chi doc, khong sua gi)
+
+    private const string PlayerPrefabPath = "Assets/Project/Prefabs/Player/PlayerCharacter.prefab";
+
+    /// <summary>Ghi ra Console chieu cao hinh that (Renderer bounds) cua Player va moi NPC trong MapCho. Khong luu scene.</summary>
+    [MenuItem(MenuRoot + "11. Measure Heights (MapCho)", priority = 10)]
+    public static void MeasureHeightsMenu()
+    {
+        if (BlockedByPlayMode() || !OpenMarketScene(out Scene scene))
+            return;
+
+        var lines = new List<string>();
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+        if (prefab != null)
+        {
+            var temp = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            try
+            {
+                var cc = temp.GetComponent<CharacterController>();
+                var b = RendererBounds(temp);
+                lines.Add("Player: hinh cao " + b.size.y.ToString("F2") + " m" +
+                          (cc != null ? ", CharacterController " + (cc.height * temp.transform.lossyScale.y).ToString("F2") + " m" : ""));
+                foreach (var r in temp.GetComponentsInChildren<Renderer>(true))
+                    lines.Add("   " + r.name + " (" + r.GetType().Name + "): " + r.bounds.size.y.ToString("F2") + " m, scale " + r.transform.lossyScale.y.ToString("F3"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(temp);
+            }
+        }
+        else
+        {
+            lines.Add("KHONG thay " + PlayerPrefabPath);
+        }
+
+        foreach (var npc in AllTransforms(scene).Select(t => t.GetComponent<NPCController>()).Where(n => n != null))
+            lines.Add(npc.DisplayName + " (" + npc.NpcId + "): hinh cao " + RendererBounds(npc.gameObject).size.y.ToString("F2") + " m");
+
+        string text = string.Join("\n", lines);
+        Debug.Log("[NPC] Chieu cao:\n" + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+    [MenuItem(MenuRoot + "11. Measure Heights (MapCho)", true)]
+    private static bool CanMeasureHeights() => CanEditScene();
+
+    // ------------------------------------------------------------------ 10. chi ban trai cay sap trai cay
+
+    private const string FruitWorkSpotName = "WorkSpot - Chi ban trai cay";
+    private const float WorkGapToStall = 0.45f; // khoang cach tu nguoi toi mep ban khi sap trai cay
+
+    /// <summary>
+    /// Chi xu ly chi ban trai cay: thinh thoang quay vao gian, buoc toi ban, sap trai cay (PickUp) roi ve cho cu.
+    /// Tao diem "WorkSpot - Chi ban trai cay" (keo duoc trong Scene neu dung chua dep), lam lai Animator
+    /// (de co Walk neu da them CoGai@Walk.fbx). Khong doi vi tri / model cua chi.
+    /// </summary>
+    [MenuItem(MenuRoot + "10. Fruit Seller Arranges Fruit (MapCho)", priority = 9)]
+    public static void FruitSellerWorkMenu()
+    {
+        if (BlockedByPlayMode() || !OpenMarketScene(out Scene scene))
+            return;
+
+        string text = SetupFruitSellerWork(scene);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[NPC] " + text);
+        EditorUtility.DisplayDialog("NPC", text, "OK");
+    }
+
+    [MenuItem(MenuRoot + "10. Fruit Seller Arranges Fruit (MapCho)", true)]
+    private static bool CanEditSceneFruitWork() => CanEditScene();
+
+    private static string SetupFruitSellerWork(Scene scene)
+    {
+        var npc = AllTransforms(scene).Select(t => t.GetComponent<NPCController>())
+            .FirstOrDefault(n => n != null && n.NpcId == FruitVendorId);
+        if (npc == null)
+            return "KHONG thay chi ban trai cay (" + FruitVendorId + ") -> chay menu 3 truoc";
+        var stall = FindInScene(scene, FruitStallName);
+        if (stall == null)
+            return "KHONG thay gian '" + FruitStallName + "'";
+
+        // Animator lam lai tai cho (giu GUID) de an Walk moi them; khong dung toi model
+        var controller = BuildNpcController(CoGai.AnimFolder, CoGai.Prefix, CoGai.ControllerPath);
+        var walk = controller != null ? controller.animationClips.FirstOrDefault(c => c.name == "Walk") : null;
+        float walkSpeed = walk != null ? new Vector3(walk.averageSpeed.x, 0f, walk.averageSpeed.z).magnitude : 0f;
+        if (walkSpeed < 0.3f || walkSpeed > 1.6f)
+            walkSpeed = 0.9f; // Walk In Place / chua co Walk
+        var gestures = controller != null
+            ? IdleGestures.Where(g => controller.animationClips.Any(c => c.name == g)).ToList()
+            : new List<string>();
+        if (!gestures.Contains("PickUp"))
+            return "Chi ban trai cay chua co dong tac PickUp (" + CoGai.AnimFolder + "/CoGai@PickUp.fbx)";
+
+        // Mep ban gan chi nhat: ban tia ngang ve tam gian, khong trung collider thi lay khung hinh cua gian
+        Vector3 home = npc.transform.position;
+        Vector3 toStall = stall.position - home;
+        toStall.y = 0f;
+        if (toStall.sqrMagnitude < 0.01f)
+            toStall = -npc.transform.forward;
+        toStall.Normalize();
+
+        Vector3 eye = home + Vector3.up * 0.9f;
+        Vector3 edge;
+        string how;
+        var hit = Physics.RaycastAll(eye, toStall, 8f, ~0, QueryTriggerInteraction.Ignore)
+            .Where(h => h.collider.transform.IsChildOf(stall))
+            .OrderBy(h => h.distance)
+            .FirstOrDefault();
+        if (TableEdgeFromMesh(stall, home, toStall, out Vector3 meshEdge))
+        {
+            // Dinh luoi o tam cao mat ban (0.5-1.3 m) gan chi nhat, phia sau lung (khung bao ca gian rong qua, chi dung trong do)
+            edge = meshEdge;
+            how = "mat ban (luoi)";
+        }
+        else if (hit.collider != null)
+        {
+            edge = hit.point;
+            how = "collider " + hit.collider.name;
+        }
+        else
+        {
+            edge = RendererBounds(stall.gameObject).ClosestPoint(eye);
+            how = "khung hinh gian";
+        }
+
+        Vector3 flat = edge - home;
+        flat.y = 0f;
+        float edgeDistance = flat.magnitude;
+        Vector3 face = edgeDistance > 0.05f ? flat / edgeDistance : toStall;
+        float walkDistance = Mathf.Max(0f, edgeDistance - WorkGapToStall);
+        // Da dung sat ban thi chi quay mat vao, khong buoc
+        Vector3 spotPos = walkDistance < 0.25f ? home : GroundAt(home + face * walkDistance);
+
+        var spot = FindInScene(scene, FruitWorkSpotName);
+        if (spot == null)
+        {
+            var go = new GameObject(FruitWorkSpotName);
+            Undo.RegisterCreatedObjectUndo(go, "WorkSpot chi ban trai cay");
+            go.transform.SetParent(npc.transform.parent, false);
+            spot = go.transform;
+        }
+        Undo.RecordObject(spot, "WorkSpot chi ban trai cay");
+        spot.SetPositionAndRotation(spotPos, Quaternion.LookRotation(face));
+
+        Undo.RecordObject(npc, "Chi ban trai cay lam viec");
+        npc.SetAnimations(gestures, "Talking", 7f, 14f);
+        npc.SetWork(spot, new[] { "PickUp" }, walkSpeed, 1, 2);
+        MarkDirty(npc);
+
+        return "Chi ban trai cay: sap trai cay tai " + Format(spotPos) +
+               " (mep ban cach " + edgeDistance.ToString("F2") + " m theo " + how + ", buoc " +
+               (spotPos == home ? "0" : walkDistance.ToString("F2")) + " m, toc do " + walkSpeed.ToString("F2") + " m/s, " +
+               (walk != null ? "co Walk" : "CHUA co Walk -> xoay tai cho se bi truot, nen them CoGai@Walk.fbx") + ")";
+    }
+
+    /// <summary>
+    /// Diem luoi cua gian o tam cao mat ban (0.5-1.3 m tren chan NPC), trong goc 70 do quanh huong ve gian,
+    /// gan NPC nhat theo mat phang ngang. Bo qua dinh qua sat (&lt; 0.1 m, vd cot / mai ngay tren dau).
+    /// </summary>
+    private static bool TableEdgeFromMesh(Transform stall, Vector3 home, Vector3 toStall, out Vector3 edge)
+    {
+        edge = Vector3.zero;
+        float best = float.MaxValue;
+        foreach (var filter in stall.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var mesh = filter.sharedMesh;
+            if (mesh == null) // trong Editor doc duoc dinh ca khi tat Read/Write
+                continue;
+            var m = filter.transform.localToWorldMatrix;
+            foreach (var v in mesh.vertices)
+            {
+                Vector3 w = m.MultiplyPoint3x4(v);
+                float h = w.y - home.y;
+                if (h < 0.5f || h > 1.3f)
+                    continue;
+                Vector3 flat = w - home;
+                flat.y = 0f;
+                float d = flat.magnitude;
+                if (d < 0.1f || d > 4f || Vector3.Angle(flat, toStall) > 70f)
+                    continue;
+                if (d < best)
+                {
+                    best = d;
+                    edge = w;
+                }
+            }
+        }
+        return best < float.MaxValue;
+    }
+
     // ------------------------------------------------------------------ 4. nguoi di cho
 
     private const string ShopperId = "nguoi_di_cho";
@@ -1671,6 +1932,12 @@ public static class NpcSetupTools
             if (child.GetComponentInChildren<Renderer>(true) != null || child.GetComponentInChildren<Animator>(true) != null)
                 Undo.DestroyObjectImmediate(child.gameObject);
         }
+
+        // Moi NPC phong to deu NpcSizeScale (tren object goc) de dung canh nhan vat chinh cao 1.83 m khong bi nho
+        Undo.RecordObject(root.transform, "Co NPC");
+        root.transform.localScale = Vector3.one * NpcSizeScale;
+        npc.SizeScale = NpcSizeScale;
+        height *= NpcSizeScale;
 
         var visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.scene);
         Undo.RegisterCreatedObjectUndo(visual, "Model NPC");

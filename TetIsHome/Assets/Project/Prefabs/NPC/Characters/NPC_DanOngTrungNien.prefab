@@ -82,6 +82,8 @@ MonoBehaviour:
   idleGestures: []
   gestureInterval: {x: 6, y: 12}
   talkAnimation: Talking
+  idleStartTime: -1
+  animationSpeed: 1
   dialogues: []
   defaultLines:
   - speaker: "Ch\xFA"

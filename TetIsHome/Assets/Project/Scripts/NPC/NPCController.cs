@@ -104,10 +104,23 @@ public class NPCController : MonoBehaviour
     [Tooltip("Toc do Animator (Animator.speed khong duoc luu trong scene nen dat o day).")]
     [SerializeField, Min(0.1f)] private float animationSpeed = 1f;
 
+    [Header("Lam viec tai gian hang (khong bat buoc)")]
+    [Tooltip("Cho dung khi lam viec (vd sat ban trai cay); truc Z (mui ten xanh) = huong nhin vao gian. " +
+             "De trong = moi dong tac lam tai cho.")]
+    [SerializeField] private Transform workSpot;
+    [Tooltip("Dong tac phai ra workSpot moi lam (vd PickUp = sap lai trai cay). Dong tac khac van lam tai cho.")]
+    [SerializeField] private List<string> workGestures = new List<string>();
+    [Tooltip("So lan lam dong tac moi lan ra gian (ngau nhien trong khoang)")]
+    [SerializeField] private Vector2Int workRepeats = new Vector2Int(1, 2);
+    [SerializeField, Min(0.1f)] private float workWalkSpeed = 0.9f;
+
 
     [Header("Hoi thoai")]
     [SerializeField] private List<NpcDialogue> dialogues = new List<NpcDialogue>();
     [SerializeField] private List<GuideLine> defaultLines = new List<GuideLine>();
+
+    [Tooltip("He so phong to tool Editor da nhan vao scale goc (de chay lai khong phong to them)")]
+    [SerializeField, HideInInspector] private float sizeScale = 1f;
 
     [Header("Hinh dang tam (khong bat buoc)")]
     [Tooltip("Nhan mau len vat lieu de phan biet NPC dung chung model. Trang = giu nguyen.")]
@@ -128,10 +141,18 @@ public class NPCController : MonoBehaviour
     private float nextGestureAt;
     private AnimatorUpdateMode normalUpdateMode;
 
+    private enum WorkPhase { None, GoingOut, Working, GoingBack }
+    private WorkPhase workPhase;
+    private Vector3 homePosition;
+    private string workGesture;
+    private int workLeft;
+    private float workCheckAfter;
+
     public string NpcId => npcId;
     public string DisplayName => displayName;
     public NpcState State => state;
     public NpcState DefaultState => defaultState;
+    public float SizeScale { get => sizeScale; set => sizeScale = value; }
 
     // ------------------------------------------------------------------ cau hinh (dung tu Editor / code)
 
@@ -172,6 +193,15 @@ public class NPCController : MonoBehaviour
 
     public void SetAnimationSpeed(float speed) => animationSpeed = Mathf.Max(0.1f, speed);
 
+    /// <summary>Dong tac lam tai gian: NPC quay vao, buoc toi spot, lam xong quay ve cho cu va huong cu.</summary>
+    public void SetWork(Transform spot, IEnumerable<string> gestures, float walk, int minRepeats = 1, int maxRepeats = 2)
+    {
+        workSpot = spot;
+        workGestures = gestures != null ? new List<string>(gestures) : new List<string>();
+        workWalkSpeed = Mathf.Max(0.1f, walk);
+        workRepeats = new Vector2Int(Mathf.Max(1, minRepeats), Mathf.Max(minRepeats, maxRepeats));
+    }
+
     public void AddDialogue(NpcDialogue dialogue) => dialogues.Add(dialogue);
 
     public void ClearDialogues() => dialogues.Clear();
@@ -195,6 +225,7 @@ public class NPCController : MonoBehaviour
         }
 
         homeRotation = transform.rotation;
+        homePosition = transform.position;
         ScheduleGesture();
         ApplyTint();
     }
@@ -222,7 +253,10 @@ public class NPCController : MonoBehaviour
         switch (state)
         {
             case NpcState.Idle:
-                UpdateGestures();
+                if (workPhase != WorkPhase.None)
+                    UpdateWork();
+                else
+                    UpdateGestures();
                 break;
             case NpcState.Patrol:
                 UpdatePatrol();
@@ -266,6 +300,8 @@ public class NPCController : MonoBehaviour
     {
         transform.SetPositionAndRotation(position, rotation);
         homeRotation = rotation;
+        homePosition = position;
+        workPhase = WorkPhase.None;
     }
 
     private void UpdatePatrol()
@@ -370,7 +406,118 @@ public class NPCController : MonoBehaviour
             return;
 
         string gesture = idleGestures[UnityEngine.Random.Range(0, idleGestures.Count)];
+        if (workSpot != null && workGestures.Contains(gesture))
+        {
+            // Lam viec voi gian hang: quay vao va buoc toi gian truoc, khong lam dong tac khi dang quay lung lai
+            workGesture = gesture;
+            workPhase = WorkPhase.GoingOut;
+            return;
+        }
+
         PlayState(gesture, 0.25f);
+    }
+
+    // ------------------------------------------------------------------ lam viec tai gian hang
+
+    private void UpdateWork()
+    {
+        switch (workPhase)
+        {
+            case WorkPhase.GoingOut:
+                if (workSpot == null)
+                    workPhase = WorkPhase.GoingBack;
+                else if (WalkTo(workSpot.position, workSpot.forward))
+                {
+                    workLeft = UnityEngine.Random.Range(workRepeats.x, workRepeats.y + 1);
+                    PlayWorkGesture();
+                }
+                break;
+
+            case WorkPhase.Working:
+                StopWalkAnimation(); // giu Speed = 0, khong thi xong dong tac Animator lai chuyen sang Walk (di tai cho)
+                // Cho dong tac chay xong (Animator tu ve Idle) roi moi lam tiep / quay ve
+                if (Time.time < workCheckAfter || !IsInState(IdleState) || animator.IsInTransition(0))
+                    break;
+                if (--workLeft > 0)
+                    PlayWorkGesture();
+                else
+                    workPhase = WorkPhase.GoingBack;
+                break;
+
+            case WorkPhase.GoingBack:
+                if (WalkTo(homePosition, homeRotation * Vector3.forward))
+                {
+                    workPhase = WorkPhase.None;
+                    ScheduleGesture();
+                }
+                break;
+        }
+    }
+
+    private void PlayWorkGesture()
+    {
+        if (PlayState(workGesture, 0.25f))
+        {
+            workPhase = WorkPhase.Working;
+            workCheckAfter = Time.time + 0.6f;
+        }
+        else
+        {
+            workPhase = WorkPhase.GoingBack;
+        }
+    }
+
+    /// <summary>
+    /// Quay mat roi buoc toi target, toi noi thi quay theo faceDir. True khi da dung dung cho va dung huong.
+    /// Xoay va di deu bat Walk (buoc chan) de khong bi truot / xoay tron tren mot cho.
+    /// </summary>
+    private bool WalkTo(Vector3 target, Vector3 faceDir)
+    {
+        float turn = turnSpeed * 0.5f * Time.deltaTime;
+        Vector3 delta = target - transform.position;
+        delta.y = 0f;
+        float distance = delta.magnitude;
+
+        if (distance > 0.05f)
+        {
+            Quaternion want = Quaternion.LookRotation(delta);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, want, turn);
+            // Chi buoc toi khi da gan quay xong, tranh di ngang / di lui
+            if (Quaternion.Angle(transform.rotation, want) < 30f)
+            {
+                float step = Mathf.Min(workWalkSpeed * Time.deltaTime, distance);
+                Vector3 next = transform.position + delta / distance * step;
+                next.y = Mathf.Lerp(transform.position.y, target.y, step / distance);
+                transform.position = next;
+            }
+            SetSpeedParam(0.5f);
+            return false;
+        }
+
+        transform.position = target;
+        faceDir.y = 0f;
+        if (faceDir.sqrMagnitude > 0.001f)
+        {
+            Quaternion face = Quaternion.LookRotation(faceDir);
+            float angle = Quaternion.Angle(transform.rotation, face);
+            if (angle > 2f)
+            {
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, face, turn);
+                SetSpeedParam(angle > 25f ? 0.5f : 0f);
+                return false;
+            }
+            transform.rotation = face;
+        }
+
+        // Dat Speed = 0 ngay (khong giam tu tu): con > 0.1 thi Animator van o / quay lai Walk
+        StopWalkAnimation();
+        return true;
+    }
+
+    private void StopWalkAnimation()
+    {
+        if (animator != null && HasParameter(SpeedParam))
+            animator.SetFloat(SpeedParam, 0f);
     }
 
     private bool PlayState(string stateName, float fade)
@@ -466,6 +613,9 @@ public class NPCController : MonoBehaviour
         QuestManager.Instance.Report(ObjectiveType.Talk, npcId);
 
         stateBeforeTalk = state;
+        // Dang lam viec o gian ma bi goi: noi xong thi di ve cho cu
+        if (workPhase != WorkPhase.None)
+            workPhase = WorkPhase.GoingBack;
         if (!DialogueUI.Play(lines, choices, OnDialogueFinished))
         {
             // Khong mo duoc hop thoai (vd chua co cau thoai): van tinh la da noi chuyen
@@ -587,6 +737,14 @@ public class NPCController : MonoBehaviour
     {
         Gizmos.color = new Color(0.4f, 0.9f, 1f, 1f);
         Gizmos.DrawWireSphere(transform.position, interactDistance);
+
+        if (workSpot != null)
+        {
+            Gizmos.color = new Color(0.4f, 1f, 0.4f, 1f);
+            Gizmos.DrawLine(transform.position, workSpot.position);
+            Gizmos.DrawWireSphere(workSpot.position, 0.15f);
+            Gizmos.DrawRay(workSpot.position + Vector3.up * 0.05f, workSpot.forward * 0.6f);
+        }
 
         Gizmos.color = new Color(1f, 0.8f, 0.3f, 1f);
         for (int i = 0; i < patrolPoints.Count; i++)
