@@ -17,7 +17,7 @@ using UnityEngine.SceneManagement;
 ///    Chay lai bao nhieu lan cung duoc (xoa NPC tam cu, dat lai theo vi tri gian hang hien tai).
 /// Sau nay co model that: thay model trong prefab Prefabs/NPC/NPC_Placeholder, code / hoi thoai giu nguyen.
 /// </summary>
-public static class NpcSetupTools
+public static partial class NpcSetupTools
 {
     private const string MenuRoot = "Tools/TetIsHome/NPC/";
     private const string PlayerModelPath =
@@ -486,6 +486,8 @@ public static class NpcSetupTools
         public string MaterialPath => Folder + "/" + Prefix + "_Mat.mat";
         public string AnimFolder => Folder + "/Animations";
         public string ControllerPath => Folder + "/" + ControllerName + ".controller";
+        public string VariantTexturePath(string variant) => Folder + "/" + Prefix + "_color_" + variant + ".png";
+        public string VariantMaterialPath(string variant) => Folder + "/" + Prefix + "_" + variant + "_Mat.mat";
         public bool Exists => AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath) != null;
     }
 
@@ -1429,7 +1431,7 @@ public static class NpcSetupTools
 
         var shoppers = new List<string>();
         foreach (var npc in AllTransforms(scene).Select(t => t.GetComponent<NPCController>())
-                     .Where(n => n != null && ShopperIds.Contains(n.NpcId)))
+                     .Where(n => n != null && (ShopperIds.Contains(n.NpcId) || IsCrowdShopper(n))))
         {
             Undo.RecordObject(npc, "Di ngau nhien");
             npc.SetWander(map);
@@ -2227,14 +2229,29 @@ public static class NpcSetupTools
     /// Thay hinh NPC bang model that + Animator rieng (Idle, dong tac, Talking, Walk neu co).
     /// walkSpeed = toc do buoc chan trong animation Walk (0 neu In Place / khong co). False neu chua co model.
     /// </summary>
-    private static bool ApplyCharacter(NPCController npc, NpcCharacter character, NpcState state, out float walkSpeed)
+    /// variant: bien the mau ao ({Prefix}_color_{variant}.png, tao bang NguonModel/_scripts/recolor_tex.py); null = ao goc.
+    private static bool ApplyCharacter(NPCController npc, NpcCharacter character, NpcState state, out float walkSpeed, string variant = null)
     {
         walkSpeed = 0f;
         if (!character.Exists)
             return false;
 
         EnsureHumanoidImport(character.ModelPath);
-        var material = TexturedMaterial(character.MaterialPath, character.TexturePath);
+        Material material;
+        if (string.IsNullOrEmpty(variant))
+        {
+            material = TexturedMaterial(character.MaterialPath, character.TexturePath);
+        }
+        else
+        {
+            string texture = character.VariantTexturePath(variant);
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(texture) == null)
+            {
+                Debug.LogWarning("[NPC] Thieu texture bien the " + texture + " -> chay recolor_tex.py");
+                return false;
+            }
+            material = TexturedMaterial(character.VariantMaterialPath(variant), texture);
+        }
         if (!ReplaceNpcVisual(npc, character.ModelPath, material, character.Height))
             return false;
 
