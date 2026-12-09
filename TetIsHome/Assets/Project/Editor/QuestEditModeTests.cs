@@ -263,7 +263,6 @@ public class QuestEditModeTests
             {
                 Assert.That(objective.type == ObjectiveType.Collect || objective.type == ObjectiveType.Reach ||
                             (objective.type == ObjectiveType.Defeat && objective.targetId == QuestWorldEvents.RatTargetId) ||
-                            (objective.type == ObjectiveType.Defeat && objective.targetId == MarketThugEvent.TargetId) ||
                             (objective.type == ObjectiveType.Talk && System.Array.IndexOf(marketTalk, objective.targetId) >= 0) ||
                             (objective.type == ObjectiveType.Custom && System.Array.IndexOf(marketEvents, objective.targetId) >= 0),
                     Is.True, quest.id + ": muc tieu '" + objective.targetId + "' chua lam duoc trong map hien tai");
@@ -274,7 +273,7 @@ public class QuestEditModeTests
     [Test]
     public void RealQuestsFollowPlayOrder()
     {
-        var expected = new[] { "ve_nha_ba", "don_mai_nha", "noi_banh", "li_xi", "hai_loc", "den_long", "duoi_chuot", "cho_hoa", "net_chu", "dep_loan_cho" };
+        var expected = new[] { "ve_nha_ba", "don_mai_nha", "noi_banh", "li_xi", "hai_loc", "den_long", "duoi_chuot", "cho_hoa", "net_chu" };
         var actual = new List<string>();
         foreach (var quest in QuestDatabase.AllInOrder())
         {
