@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: cho_hoa
   title: "Ch\u1EE3 hoa"
-  description: "Ra ch\u1EE3 T\u1EBFt mua m\u1ED9t c\u00E0nh \u0111\u00E0o v\u1EC1 ch\u01B0ng trong nh\u00E0. (Ch\u1EDD map Ch\u1EE3 T\u1EBFt)"
+  description: "Ra ch\u1EE3 T\u1EBFt mua m\u1ED9t c\u00E0nh \u0111\u00E0o v\u1EC1 ch\u01B0ng trong nh\u00E0."
   giverName: "B\u00E0"
   order: 20
   sequential: 1
@@ -34,7 +34,7 @@ MonoBehaviour:
     amount: 1
     description: "Mua m\u1ED9t c\u00E0nh \u0111\u00E0o"
     consumeItems: 0
-  autoStart: 0
+  autoStart: 1
   requiredQuestId: ve_nha_ba
   itemsOnStart: []
   coinReward: 0

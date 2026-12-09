@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 public static class MarketCalligrapherScaleMatcher
 {
     private const string RequestFileName = "MarketCalligrapherScaleMatcher.request";
-    private const float NewCalligrapherVisualScale = 1.25f;
+    private const float NewCalligrapherVisualScale = 1f; // giu dung ti le nguoi (MarketScaleFixer)
 
     [InitializeOnLoadMethod]
     private static void MatchWhenRequested()

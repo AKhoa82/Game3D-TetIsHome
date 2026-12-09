@@ -11,6 +11,7 @@ using UnityEngine.UI;
 /// Mot lua chon trong hoi thoai.
 /// trustDelta: cong/tru Niem Tin cua lang khi chon.
 /// eventId: bao QuestManager (ObjectiveType.Custom) va su kien DialogueUI.DialogueEvent.
+/// itemId: vat pham trao cho nguoi choi khi chon (vd chu ong do viet), de trong = khong trao.
 /// reply: cau thoai NPC dap lai sau khi chon.
 /// </summary>
 [Serializable]
@@ -19,6 +20,7 @@ public class DialogueChoice
     public string text;
     public int trustDelta;
     public string eventId;
+    public string itemId;
     public List<GuideLine> reply = new List<GuideLine>();
 
     public DialogueChoice() { }
@@ -37,7 +39,7 @@ public class DialogueChoice
 /// chu hien dan tung ky tu, lua chon hoi thoai va Dialogue Event.
 /// Tu tao khi chay (khong can prefab). Goi DialogueUI.Play(lines, choices, onFinished).
 /// Dieu khien: [E] / Space / Enter / click = hien het cau hoac sang cau tiep,
-/// [1]-[4] hoac chuot = chon, [Esc] = bo qua toi phan lua chon (hoac ket thuc).
+/// [1]-[5] hoac chuot = chon, [Esc] = bo qua toi phan lua chon (hoac ket thuc).
 /// Viet {ten} trong cau thoai / lua chon de chen ten nguoi choi.
 /// Trong luc hoi thoai game tam dung (giong tui do).
 /// </summary>
@@ -60,7 +62,7 @@ public class DialogueUI : MonoBehaviour
     private const float PanelWidth = 1360f;
     private const float PanelHeight = 260f;
     private const float PanelBottom = 48f;
-    private const int MaxChoices = 4;
+    private const int MaxChoices = 5;
 
     [SerializeField] private Font font;
     [Tooltip("So ky tu hien moi giay (0 = hien ca cau ngay)")]
@@ -409,8 +411,8 @@ public class DialogueUI : MonoBehaviour
         if (keyboard == null)
             return;
 
-        Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
-        Key[] numpad = { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4 };
+        Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
+        Key[] numpad = { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5 };
 
         for (int i = 0; i < pendingChoices.Count; i++)
         {
@@ -463,6 +465,10 @@ public class DialogueUI : MonoBehaviour
 
         if (choice.trustDelta != 0)
             VillageTrustManager.Instance.Add(choice.trustDelta, "Hội thoại: " + choice.text);
+
+        // Trao vat pham truoc khi bao quest, de lan luu khi quest hoan thanh da co mon do nay
+        if (!string.IsNullOrEmpty(choice.itemId))
+            InventoryManager.Instance.Add(choice.itemId, 1);
 
         if (!string.IsNullOrEmpty(choice.eventId))
         {

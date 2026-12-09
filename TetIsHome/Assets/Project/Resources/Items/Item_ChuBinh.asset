@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdf4ae666d43445c96b3d58135faeb0a, type: 3}
+  m_Name: Item_ChuBinh
+  m_EditorClassIdentifier: 
+  id: chu_binh
+  displayName: "Ch\u1EEF B\xECnh"
+  description: "Ch\u1EEF B\xECnh \xF4ng \u0111\u1ED3 vi\u1EBFt t\u1EB7ng, ch\xFAc nh\xE0 c\u1EEDa y\xEAn \u1ED5n, thu\u1EADn h\xF2a."
+  icon: {fileID: 21300000, guid: ddb924c9dbd84c32b707f39215eaf4f4, type: 3}
+  iconColor: {r: 1.0, g: 0.85, b: 0.42, a: 1}
+  type: 0
+  maxStack: 99
+  price: 0
+  healAmount: 0
+  staminaAmount: 0

@@ -10,7 +10,7 @@ public static class MarketCentralLandmarkEnhancer
     private const string CenterRootName = "03_Central_Landmark";
     private const string TreeName = "Central Cherry Blossom Tree";
     private const string AccentRootName = "Low Flower Accents - Cherry Tree";
-    private const float TargetTreeHeight = 16.8f;
+    private const float TargetTreeHeight = 10f;
     private const float CanopyWidthMultiplier = 1.0833334f;
     private const string RequestFileName = "MarketCentralLandmarkEnhancer.request";
 

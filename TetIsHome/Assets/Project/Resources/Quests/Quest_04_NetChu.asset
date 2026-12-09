@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: net_chu
   title: "N\u00E9t ch\u1EEF cu\u1ED1i n\u0103m"
-  description: "Gh\u00E9 gian h\u00E0ng \u00F4ng \u0111\u1ED3 xin m\u1ED9t ch\u1EEF \u0111\u1EA7u n\u0103m. (Ch\u1EDD map Ch\u1EE3 T\u1EBFt)"
+  description: "Gh\u00E9 gian h\u00E0ng \u00F4ng \u0111\u1ED3 xin m\u1ED9t ch\u1EEF \u0111\u1EA7u n\u0103m."
   giverName: "\u00D4ng \u0111\u1ED3"
   order: 21
   sequential: 1
@@ -29,13 +29,11 @@ MonoBehaviour:
     amount: 1
     description: "Ch\u1ECDn m\u1ED9t ch\u1EEF \u0111\u1EC3 xin"
     consumeItems: 0
-  autoStart: 0
+  autoStart: 1
   requiredQuestId: ve_nha_ba
   itemsOnStart: []
   coinReward: 0
-  itemRewards:
-  - itemId: chu_phuc
-    amount: 1
+  itemRewards: []
   trustReward: 5
   trustPenalty: 0
   nextQuestId: 

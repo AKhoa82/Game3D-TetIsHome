@@ -57,7 +57,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Golden_Chrysanthemum_Garden_20261031_texture_fbx",
             SourceName = "Meshy_AI_Golden_Chrysanthemum_Garden_20261031_texture",
             DisplayName = "Golden Chrysanthemum Garden",
-            TargetHeight = 2.45f,
+            TargetHeight = 1f,
             Smoothness = 0.16f
         },
         new AssetDefinition
@@ -66,7 +66,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Phuc_Loc_Tho_Kumquat_Bonsai_20261031_texture_fbx",
             SourceName = "Meshy_AI_Phuc_Loc_Tho_Kumquat_Bonsai_20261031_texture",
             DisplayName = "Phuc Loc Tho Kumquat Bonsai",
-            TargetHeight = 4.6f,
+            TargetHeight = 1.8f,
             Smoothness = 0.19f
         },
         new AssetDefinition
@@ -75,7 +75,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Umbrella_Market_Stall_Concept_20261031_texture_fbx",
             SourceName = "Meshy_AI_Umbrella_Market_Stall_Concept_20261031_texture",
             DisplayName = "Umbrella Market Stall",
-            TargetHeight = 7.1875f,
+            TargetHeight = 3.4f, // gian hang ~ gap doi nguoi (nhan vat 1.8 m)
             Smoothness = 0.18f
         },
         new AssetDefinition
@@ -84,7 +84,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Vietnamese_Tet_Market_Stall_20261031_texture_fbx",
             SourceName = "Meshy_AI_Vietnamese_Tet_Market_Stall_20261031_texture",
             DisplayName = "Vietnamese Tet Market Stall",
-            TargetHeight = 7.1875f,
+            TargetHeight = 3.4f, // gian hang ~ gap doi nguoi (nhan vat 1.8 m)
             Smoothness = 0.18f
         },
         new AssetDefinition
@@ -93,7 +93,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Flower_Market_Stall_20261031_texture_fbx",
             SourceName = "Meshy_AI_Flower_Market_Stall_20261031_texture",
             DisplayName = "Flower Market Stall",
-            TargetHeight = 7.1875f,
+            TargetHeight = 3.4f, // gian hang ~ gap doi nguoi (nhan vat 1.8 m)
             Smoothness = 0.17f
         },
         new AssetDefinition
@@ -102,7 +102,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Fruit_Market_Abundance_20261031_texture_fbx",
             SourceName = "Meshy_AI_Fruit_Market_Abundance_20261031_texture",
             DisplayName = "Fruit Market Abundance",
-            TargetHeight = 7.1875f,
+            TargetHeight = 3.4f, // gian hang ~ gap doi nguoi (nhan vat 1.8 m)
             Smoothness = 0.16f
         },
         new AssetDefinition
@@ -111,7 +111,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Rainy_Day_Calligraphy_Stall_20261101_texture_fbx",
             SourceName = "Meshy_AI_Rainy_Day_Calligraphy_Stall_20261101_texture",
             DisplayName = "Rainy Day Calligraphy Stall",
-            TargetHeight = 7.1875f,
+            TargetHeight = 3.4f, // gian hang ~ gap doi nguoi (nhan vat 1.8 m)
             Smoothness = 0.17f
         },
         new AssetDefinition
@@ -120,7 +120,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Chợ_Xuân_Festival_Gate_20261101_texture_fbx",
             SourceName = "Meshy_AI_Chợ_Xuân_Festival_Gate_20261101_texture",
             DisplayName = "Cho Xuan Festival Gate",
-            TargetHeight = 11.5f,
+            TargetHeight = 6f,
             Smoothness = 0.18f
         },
         new AssetDefinition
@@ -129,7 +129,7 @@ public static class MarketTetAssetIntegrator
             SourceFolder = LandmarkFolder + "/Meshy_AI_Vietnamese_Market_Fruit_Stand_20261101_texture_fbx",
             SourceName = "Meshy_AI_Vietnamese_Market_Fruit_Stand_20261101_texture",
             DisplayName = "Vietnamese Market Fruit Stand",
-            TargetHeight = 7.1875f,
+            TargetHeight = 3.4f, // gian hang ~ gap doi nguoi (nhan vat 1.8 m)
             Smoothness = 0.16f,
             GroundPercentile = 0.025f
         }
@@ -352,6 +352,9 @@ public static class MarketTetAssetIntegrator
         BoxCollider collider = root.AddComponent<BoxCollider>();
         collider.center = bounds.center;
         collider.size = new Vector3(bounds.size.x * 0.9f, bounds.size.y * 0.9f, bounds.size.z * 0.9f);
+        // Cong: hop bao ca cong chan loi di giua -> thay bang collider rieng tung cot / khoi hai ben
+        if (definition.Key == "FestivalGate")
+            Debug.Log("[MarketTetAssetIntegrator] Cong cho: " + GateColliderFixer.BuildPassableColliders(root));
 
         string prefabPath = OutputFolder + "/" + definition.Key + ".prefab";
         GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);

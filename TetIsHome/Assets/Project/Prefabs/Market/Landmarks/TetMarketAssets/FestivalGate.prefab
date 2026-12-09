@@ -9,7 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6442788701225784024}
-  - component: {fileID: 4928693016676847414}
+  - component: {fileID: 828189504706662965}
+  - component: {fileID: 6380974999861137677}
   m_Layer: 0
   m_Name: FestivalGate
   m_TagString: Untagged
@@ -33,7 +34,7 @@ Transform:
   - {fileID: 2602686536819388073}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &4928693016676847414
+--- !u!65 &828189504706662965
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -52,8 +53,29 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 17.245766, y: 10.349998, z: 6.902701}
-  m_Center: {x: 0, y: 5.7499995, z: 0}
+  m_Size: {x: 4.790491, y: 11.499998, z: 4.6057653}
+  m_Center: {x: -5.4611597, y: 5.749999, z: 0.01930046}
+--- !u!65 &6380974999861137677
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3610126445569468501}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4.790491, y: 11.486815, z: 4.6410217}
+  m_Center: {x: 5.4611597, y: 5.7434077, z: 0.002945304}
 --- !u!1001 &2563710238191700290
 PrefabInstance:
   m_ObjectHideFlags: 0
