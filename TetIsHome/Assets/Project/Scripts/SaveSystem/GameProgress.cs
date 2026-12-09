@@ -158,6 +158,7 @@ public static class GameProgress
 
         GameSession.ResetForNewGame();
         SaveSystem.DeleteAll();
+        MarketProtectionEvent.ResetForNewGame();
         IngredientPreparationState.ResetForNewGame();
         WorldState.ResetForNewGame();
         InventoryManager.Instance.DeleteSave();

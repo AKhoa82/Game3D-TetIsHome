@@ -16,6 +16,12 @@ public class ShopNPC : Interactable
         if (shopData == null)
             return "Cửa hàng chưa mở";
 
+        if (MarketProtectionEvent.IsShopBlocked(shopData))
+            return MarketProtectionEvent.BlockedShopPrompt;
+
+        if (MarketProtectionEvent.HasRewardAtShop(shopData))
+            return "Nhận quà cảm ơn";
+
         return "Mua bán - " + shopData.shopName;
     }
 
@@ -29,6 +35,13 @@ public class ShopNPC : Interactable
 
         if (UIState.BlocksGameplayInput)
             return;
+
+        if (MarketProtectionEvent.IsShopBlocked(shopData) ||
+            MarketProtectionEvent.HasRewardAtShop(shopData))
+        {
+            MarketProtectionEvent.Instance?.InteractAtShop(this);
+            return;
+        }
 
         ShopRequested?.Invoke(shopData);
     }
