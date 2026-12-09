@@ -321,13 +321,15 @@ public static partial class NpcSetupTools
             choices = new List<DialogueChoice>
             {
                 new DialogueChoice("Chữ Phúc", 0, "xin_chu",
-                    new GuideLine(name, "Chữ Phúc – mong cả nhà một năm an vui, đủ đầy.")),
+                    new GuideLine(name, "Chữ Phúc – mong cả nhà một năm an vui, đủ đầy.")) { itemId = "chu_phuc" },
                 new DialogueChoice("Chữ Lộc", 0, "xin_chu",
-                    new GuideLine(name, "Chữ Lộc – làm ăn thuận lợi, lộc đến đầy nhà.")),
+                    new GuideLine(name, "Chữ Lộc – làm ăn thuận lợi, lộc đến đầy nhà.")) { itemId = "chu_loc" },
                 new DialogueChoice("Chữ An", 0, "xin_chu",
-                    new GuideLine(name, "Chữ An – bình an, khỏe mạnh suốt năm.")),
+                    new GuideLine(name, "Chữ An – bình an, khỏe mạnh suốt năm.")) { itemId = "chu_an" },
+                new DialogueChoice("Chữ Bình", 0, "xin_chu",
+                    new GuideLine(name, "Chữ Bình – trong ấm ngoài êm, nhà cửa yên ổn, thuận hòa.")) { itemId = "chu_binh" },
                 new DialogueChoice("Chữ Hiếu", 0, "xin_chu",
-                    new GuideLine(name, "Chữ Hiếu – nhớ ơn ông bà cha mẹ. Bà {ten} vui lắm đấy!"))
+                    new GuideLine(name, "Chữ Hiếu – nhớ ơn ông bà cha mẹ. Bà {ten} vui lắm đấy!")) { itemId = "chu_hieu" }
             }
         });
         npc.AddDialogue(new NpcDialogue

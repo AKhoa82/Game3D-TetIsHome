@@ -33,9 +33,7 @@ MonoBehaviour:
   requiredQuestId: ve_nha_ba
   itemsOnStart: []
   coinReward: 0
-  itemRewards:
-  - itemId: chu_phuc
-    amount: 1
+  itemRewards: []
   trustReward: 5
   trustPenalty: 0
   nextQuestId: 

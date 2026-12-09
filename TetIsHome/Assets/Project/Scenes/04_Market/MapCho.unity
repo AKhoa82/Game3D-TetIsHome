@@ -16353,6 +16353,7 @@ MonoBehaviour:
     - text: "Ch\u1EEF Ph\xFAc"
       trustDelta: 0
       eventId: xin_chu
+      itemId: chu_phuc
       reply:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF Ph\xFAc \u2013 mong c\u1EA3 nh\xE0 m\u1ED9t n\u0103m an vui,
@@ -16361,6 +16362,7 @@ MonoBehaviour:
     - text: "Ch\u1EEF L\u1ED9c"
       trustDelta: 0
       eventId: xin_chu
+      itemId: chu_loc
       reply:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF L\u1ED9c \u2013 l\xE0m \u0103n thu\u1EADn l\u1EE3i, l\u1ED9c
@@ -16369,13 +16371,23 @@ MonoBehaviour:
     - text: "Ch\u1EEF An"
       trustDelta: 0
       eventId: xin_chu
+      itemId: chu_an
       reply:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF An \u2013 b\xECnh an, kh\u1ECFe m\u1EA1nh su\u1ED1t n\u0103m."
         duration: 3.5
+    - text: "Ch\u1EEF B\xECnh"
+      trustDelta: 0
+      eventId: xin_chu
+      itemId: chu_binh
+      reply:
+      - speaker: "\xD4ng \u0111\u1ED3"
+        text: "Ch\u1EEF B\xECnh \u2013 trong \u1EA5m ngo\xE0i \xEAm, nh\xE0 c\u1EEDa y\xEAn \u1ED5n, thu\u1EADn h\xF2a."
+        duration: 3.5
     - text: "Ch\u1EEF Hi\u1EBFu"
       trustDelta: 0
       eventId: xin_chu
+      itemId: chu_hieu
       reply:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF Hi\u1EBFu \u2013 nh\u1EDB \u01A1n \xF4ng b\xE0 cha m\u1EB9.
@@ -60419,6 +60431,7 @@ MonoBehaviour:
     - text: "Ch\u1EEF Ph\xFAc"
       trustDelta: 0
       eventId: xin_chu
+      itemId: chu_phuc
       reply:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF Ph\xFAc \u2013 mong c\u1EA3 nh\xE0 m\u1ED9t n\u0103m an vui,
@@ -60427,6 +60440,7 @@ MonoBehaviour:
     - text: "Ch\u1EEF L\u1ED9c"
       trustDelta: 0
       eventId: xin_chu
+      itemId: chu_loc
       reply:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF L\u1ED9c \u2013 l\xE0m \u0103n thu\u1EADn l\u1EE3i, l\u1ED9c
@@ -60435,13 +60449,23 @@ MonoBehaviour:
     - text: "Ch\u1EEF An"
       trustDelta: 0
       eventId: xin_chu
+      itemId: chu_an
       reply:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF An \u2013 b\xECnh an, kh\u1ECFe m\u1EA1nh su\u1ED1t n\u0103m."
         duration: 3.5
+    - text: "Ch\u1EEF B\xECnh"
+      trustDelta: 0
+      eventId: xin_chu
+      itemId: chu_binh
+      reply:
+      - speaker: "\xD4ng \u0111\u1ED3"
+        text: "Ch\u1EEF B\xECnh \u2013 trong \u1EA5m ngo\xE0i \xEAm, nh\xE0 c\u1EEDa y\xEAn \u1ED5n, thu\u1EADn h\xF2a."
+        duration: 3.5
     - text: "Ch\u1EEF Hi\u1EBFu"
       trustDelta: 0
       eventId: xin_chu
+      itemId: chu_hieu
       reply:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF Hi\u1EBFu \u2013 nh\u1EDB \u01A1n \xF4ng b\xE0 cha m\u1EB9.

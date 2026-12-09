@@ -72,6 +72,25 @@ public class DialogueEditModeTests
     }
 
     [Test]
+    public void CalligraphyChoiceGivesTheChosenWord()
+    {
+        var inventory = InventoryManager.Instance;
+        inventory.Clear();
+        try
+        {
+            DialogueUI.ApplyChoice(new DialogueChoice("Chữ Bình", eventId: "xin_chu") { itemId = "chu_binh" });
+
+            Assert.That(inventory.Count("chu_binh"), Is.EqualTo(1));
+            Assert.That(inventory.Count("chu_phuc"), Is.EqualTo(0));
+            Assert.That(ItemDatabase.Get("chu_binh").displayName, Is.EqualTo("Chữ Bình"));
+        }
+        finally
+        {
+            inventory.Clear();
+        }
+    }
+
+    [Test]
     public void NeutralChoiceChangesNothing()
     {
         int start = trust.Value;
