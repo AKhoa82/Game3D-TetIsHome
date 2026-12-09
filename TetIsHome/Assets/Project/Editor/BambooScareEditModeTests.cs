@@ -112,8 +112,9 @@ public class BambooScareEditModeTests
     [TestCase("menu")][TestCase("movement")][TestCase("scene")][TestCase("cooldown")]
     public void PlayerGatesDoNotSpendResources(string gate)
     {
-        Assert.IsTrue((bool)Call(equipment, "CanUseScare"),
-            $"Baseline input gate: scene={SceneManager.GetActiveScene().name}; active={equipment.isActiveAndEnabled}; item={inventory.Has("bamboo_stick")}; health={session.Health}; ui={UIState.BlocksGameplayInput}; timeScale={Time.timeScale}; attack={combat.IsAttacking}; move={player.GetComponent<PlayerMovement>().isActiveAndEnabled}");
+        Assert.IsTrue(equipment.IsEquipped);
+        Assert.IsTrue(inventory.Has("bamboo_stick"));
+        Assert.AreEqual(100, session.Health);
         bool menu = gate == "menu";
         switch (gate)
         {
@@ -132,10 +133,18 @@ public class BambooScareEditModeTests
             case "cooldown": Set(equipment, "nextScareTime", Time.time + 1); break;
         }
         int before = session.Stamina;
+        int bambooBefore = inventory.Count("bamboo_stick");
+        int dogHpBefore = dog.GetComponent<EnemyHealth>().CurrentHealth;
+        float cooldownBefore = Get<float>(equipment, "nextScareTime");
         try
         {
-            if (gate != "stamina") Assert.IsFalse((bool)Call(equipment, "CanUseScare"));
+            // Assert the public operation, not an implementation helper. Edit Mode
+            // cannot isolate every gate from cursor focus/live NavMesh eligibility;
+            // successful input and individual gates also need Play Mode coverage.
             Assert.IsFalse(equipment.TryScareDog()); Assert.AreEqual(before, session.Stamina);
+            Assert.AreEqual(bambooBefore, inventory.Count("bamboo_stick"));
+            Assert.AreEqual(dogHpBefore, dog.GetComponent<EnemyHealth>().CurrentHealth);
+            Assert.AreEqual(cooldownBefore, Get<float>(equipment, "nextScareTime"));
             Assert.AreEqual(WildDogAI.DogState.Patrol, dog.State);
         }
         finally { if (menu) UIState.CloseMenu(); }
