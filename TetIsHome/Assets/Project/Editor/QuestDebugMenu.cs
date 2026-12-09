@@ -31,4 +31,20 @@ public static class QuestDebugMenu
 
     [MenuItem("Tools/TetIsHome/Quest/Test: Skip 've_nha_ba' + Start Available Quests (Play)", true)]
     private static bool CanSkipFirstQuest() => EditorApplication.isPlaying;
+
+    /// <summary>
+    /// Nhan ngay quest "Dep loan cho Tet" (bo qua dieu kien xong cho_hoa) de test nhom thanh nien pha phach
+    /// trong MapCho: MarketThugEvent thay quest dang lam -> vai giay sau thanh nien vao cho.
+    /// </summary>
+    [MenuItem("Tools/TetIsHome/Quest/Test: Start 'dep_loan_cho' - Thanh nien pha cho (Play)")]
+    public static void StartThugQuest()
+    {
+        var quests = QuestManager.Instance;
+        bool started = quests.StartQuest(MarketThugEvent.QuestId);
+        Debug.Log("[Quest] Test: " + MarketThugEvent.QuestId + " = " + quests.GetState(MarketThugEvent.QuestId) +
+                  (started ? " (vua nhan)" : " (da nhan / da xong tu truoc)"));
+    }
+
+    [MenuItem("Tools/TetIsHome/Quest/Test: Start 'dep_loan_cho' - Thanh nien pha cho (Play)", true)]
+    private static bool CanStartThugQuest() => EditorApplication.isPlaying;
 }

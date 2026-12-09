@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3390b52fdf88435691b30624dcca21ee, type: 3}
+  m_Name: Quest_09_DepLoanCho
+  m_EditorClassIdentifier: 
+  id: dep_loan_cho
+  title: "Dẹp loạn chợ Tết"
+  description: "Bọn thanh niên phá phách đang đập phá sạp hàng ở chợ Tết. Hạ gục chúng để giữ yên chợ!"
+  giverName: "Người bán hàng"
+  order: 22
+  sequential: 1
+  objectives:
+  - type: 4
+    targetId: thanh_nien
+    amount: 3
+    description: "Hạ gục thanh niên phá phách"
+    consumeItems: 0
+  requiresTurnIn: 0
+  turnInScene: 
+  autoStart: 1
+  requiredQuestId: cho_hoa
+  itemsOnStart: []
+  coinReward: 10
+  itemRewards: []
+  trustReward: 10
+  trustPenalty: 0
+  nextQuestId: 
