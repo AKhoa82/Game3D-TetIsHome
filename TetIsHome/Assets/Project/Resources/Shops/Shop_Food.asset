@@ -42,3 +42,7 @@ MonoBehaviour:
     buyPrice: 8
     canSell: 1
     sellPrice: 4
+  - item: {fileID: 11400000, guid: d3157a24a368f854785901e4cee4053a, type: 2}
+    buyPrice: 5
+    canSell: 0
+    sellPrice: 0

@@ -104,6 +104,7 @@ public class ShopUI : MonoBehaviour
     public void Open(ShopData shop)
     {
         if (shop == null || isOpen ||
+            MarketProtectionEvent.IsShopBlocked(shop) ||
             UIState.BlocksGameplayInput ||
             Time.timeScale <= 0f ||
             GameSession.Instance.Health <= 0)
@@ -147,7 +148,7 @@ public class ShopUI : MonoBehaviour
 
         RefreshCoins();
         RefreshTabs();
-        BuildItemList();
+        BuildItemList(-1);
     }
 
     public void Close()
@@ -274,7 +275,7 @@ public class ShopUI : MonoBehaviour
                 int index = i;
 
                 int price = isBuying
-                    ? entry.buyPrice
+                    ? MarketProtectionEvent.GetBuyPrice(currentShop, entry.buyPrice)
                     : entry.sellPrice;
 
                 ShopItemSlotUI slot =
@@ -351,7 +352,7 @@ public class ShopUI : MonoBehaviour
         int owned = InventoryManager.Instance.Count(item.id);
 
         int price = isBuying
-            ? entry.buyPrice
+            ? MarketProtectionEvent.GetBuyPrice(currentShop, entry.buyPrice)
             : entry.sellPrice;
 
         int maxQuantity = isBuying
@@ -468,6 +469,7 @@ public class ShopUI : MonoBehaviour
         {
             if (isBuying)
             {
+                MarketProtectionEvent.Instance?.OnPurchaseCompleted(currentShop);
                 quantity = 1;
                 RefreshDetail();
             }

@@ -1,0 +1,8 @@
+Long Mong Ga
+Original 3D model: nhacedm01598
+Source: https://sketchfab.com/3d-models/long-mong-ga-12da38c82be54e5094b218ddfdef4e1b
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Modified for Tet Is Home: mesh optimization, character rig, skin weights,
+removal of stretched faces, FBX export, and Unity material/prefab setup.
