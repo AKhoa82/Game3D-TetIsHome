@@ -555,10 +555,18 @@ public static partial class NpcSetupTools
         DefaultId = "ba", DisplayName = "Bà"
     };
 
+    // Ba o nha (cot truyen, map 02_House): model rieng ao ba ba nau, mat ro net (NguonModel/_scripts/face_detail.py).
+    // Tach khoi Ba cu di cho o MapCho de hai ba khong giong het nhau.
+    private static readonly NpcCharacter BaNha = new NpcCharacter
+    {
+        Prefix = "BaNha", Height = 1.52f /* ca bui toc; x NpcSizeScale = ~1.64 m */, ControllerName = "BaNha_NPC",
+        DefaultId = "ba", DisplayName = "Bà"
+    };
+
     internal static string CoBanHoaModelPath => CoBanHoa.ModelPath;
 
     // Them nhan vat moi: khai bao o tren roi them vao day
-    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang, AnhBanDuaHau, Ba, ChiDiCho, AnhDiCho, BeDiCho };
+    private static readonly NpcCharacter[] AllCharacters = { CoBanHoa, DanOngTrungNien, CoGai, BacBanNguyenLieu, CoBanNhang, AnhBanDuaHau, Ba, ChiDiCho, AnhDiCho, BeDiCho, BaNha };
 
     private const string CharacterPrefabFolder = PrefabFolder + "/Characters";
 
@@ -2466,11 +2474,36 @@ public static partial class NpcSetupTools
             if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
         }
         if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+        ApplyNormalMap(material, texturePath);
         if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.1f);
         if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(material);
         AssetDatabase.SaveAssets();
         return material;
+    }
+
+    /// <summary>
+    /// Co {Ten}_normal.png canh {Ten}_color.png (bake cung UV, vd BaNha) thi gan lam normal map:
+    /// da va nep ao co chieu sau. Khong co file thi bo qua (cac NPC cu giu nguyen).
+    /// </summary>
+    private static void ApplyNormalMap(Material material, string texturePath)
+    {
+        if (!texturePath.EndsWith("_color.png") || !material.HasProperty("_BumpMap"))
+            return;
+
+        string normalPath = texturePath.Substring(0, texturePath.Length - "_color.png".Length) + "_normal.png";
+        if (AssetImporter.GetAtPath(normalPath) is not TextureImporter importer)
+            return;
+
+        if (importer.textureType != TextureImporterType.NormalMap)
+        {
+            importer.textureType = TextureImporterType.NormalMap;
+            importer.SaveAndReimport();
+        }
+
+        material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath));
+        if (material.HasProperty("_BumpScale")) material.SetFloat("_BumpScale", 1f);
+        material.EnableKeyword("_NORMALMAP");
     }
 
     /// <summary>Bo hinh cu (con "Model" va non la tam), gan model moi + Animator dung chung cua Player.</summary>
