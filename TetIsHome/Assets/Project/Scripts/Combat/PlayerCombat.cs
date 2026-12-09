@@ -45,6 +45,16 @@ public class PlayerCombat : MonoBehaviour
 
     public bool IsBlocking { get; private set; }
 
+    // Read-only gate for equipment actions; does not start or interrupt combat.
+    public bool IsAttacking => pendingAttack || Time.time < nextAttackTime ||
+        (animator != null && animator.isActiveAndEnabled &&
+         animator.runtimeAnimatorController != null &&
+         (IsAttackState(animator.GetCurrentAnimatorStateInfo(0)) ||
+          (animator.IsInTransition(0) && IsAttackState(animator.GetNextAnimatorStateInfo(0)))));
+
+    private static bool IsAttackState(AnimatorStateInfo state) =>
+        (state.IsName("LightAttack") || state.IsName("HeavyAttack")) && state.normalizedTime < 1f;
+
     public Vector3 DodgeDirection { get; private set; }
 
     public float DodgeSpeed => dodgeSpeed;

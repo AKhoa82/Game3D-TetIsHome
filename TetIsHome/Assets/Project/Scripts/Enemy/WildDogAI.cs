@@ -75,6 +75,11 @@ public class WildDogAI : EnemyBase
     private bool warnedAboutNavMesh;
     private float nextNavMeshRetry;
     private float recoverAt;
+    private enum FleeReason { Defeated, Scared }
+    private FleeReason fleeReason;
+    private Transform scareSource;
+    private float scareEscapeDistance;
+    private float nextScareRepath;
 
     protected override void Awake()
     {
@@ -213,7 +218,8 @@ public class WildDogAI : EnemyBase
 
     private bool CanAttackPlayer()
     {
-        return State != DogState.Calm && PlayerIsAlive() &&
+        return State != DogState.Calm && State != DogState.Flee &&
+               State != DogState.ReturnHome && PlayerIsAlive() &&
                Vector3.Distance(transform.position, player.transform.position) <= attackRange &&
                CanSeePlayer();
     }
@@ -262,6 +268,74 @@ public class WildDogAI : EnemyBase
 
     public bool IsEating => isActiveAndEnabled && State == DogState.Calm &&
         health != null && !health.IsDead && Time.time < eatingUntil;
+
+    public bool CanBeScared => CanBeFed;
+
+    // Caller handles weapon/range/visibility and pays only after a valid escape path is accepted.
+    public bool TryScare(GameObject scarer, float distance = 10f, float duration = 15f)
+    {
+        if (!CanBeScared || scarer == null || distance <= 0f || duration <= 0f ||
+            !TryFindEscapePath(scarer.transform.position, distance, out NavMeshPath path) ||
+            !agent.SetPath(path))
+            return false;
+
+        CancelFeeding();
+        fleeReason = FleeReason.Scared;
+        scareSource = scarer.transform;
+        scareEscapeDistance = distance;
+        recoverAt = Time.time + duration;
+        nextScareRepath = Time.time + 1f;
+        attackHitApplied = true;
+        attackStartedAt = 0f;
+        hitReactionUntil = 0f;
+        State = DogState.Flee;
+        agent.isStopped = false;
+        agent.speed = chaseSpeed;
+        PlayAnimation("Run");
+        var audio = GetComponent<WildDogAudio>();
+        if (audio == null || !audio.isActiveAndEnabled)
+            WildDogAudio.PlayScareAt(transform.position);
+        return true;
+    }
+
+    private bool TryFindEscapePath(Vector3 source, float distance, out NavMeshPath escapePath)
+    {
+        escapePath = null;
+        Vector3 away = Vector3.ProjectOnPlane(transform.position - source, Vector3.up);
+        if (away.sqrMagnitude < 0.01f) away = -transform.forward;
+        away.Normalize();
+        // Prefer straight away; use side exits only when walls block that route.
+        foreach (float angle in new[] { 0f, 30f, -30f, 60f, -60f, 80f, -80f })
+        {
+            Vector3 direction = Quaternion.AngleAxis(angle, Vector3.up) * away;
+            Vector3 goal = transform.position + direction * distance;
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            if (!NavMesh.SamplePosition(goal, out NavMeshHit hit, 1.5f, filter)) continue;
+            Vector3 travel = Vector3.ProjectOnPlane(hit.position - transform.position, Vector3.up);
+            if (travel.magnitude < distance * 0.7f || Vector3.Dot(travel, away) <= 0f ||
+                (hit.position - source).sqrMagnitude <= (transform.position - source).sqrMagnitude)
+                continue;
+            var path = new NavMeshPath();
+            if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
+                continue;
+            // Do not choose a detour that starts by running back towards the player.
+            bool safe = true;
+            float minimumDistance = Mathf.Max(0f, Vector3.Distance(transform.position, source) - 0.25f);
+            Vector3 previous = transform.position;
+            foreach (Vector3 corner in path.corners)
+            {
+                Vector3 segment = corner - previous;
+                float t = segment.sqrMagnitude > 0f
+                    ? Mathf.Clamp01(Vector3.Dot(source - previous, segment) / segment.sqrMagnitude) : 0f;
+                if (Vector3.Distance(previous + segment * t, source) < minimumDistance) safe = false;
+                previous = corner;
+            }
+            if (!safe) continue;
+            escapePath = path;
+            return true;
+        }
+        return false;
+    }
 
     public bool TryFeed(GameObject feeder, string foodItemId)
     {
@@ -388,6 +462,10 @@ public class WildDogAI : EnemyBase
         if (health.IsDead)
             return;
 
+        // Damage still changes HP, but cannot restart attacks while escaping/returning.
+        if (State == DogState.Flee || State == DogState.ReturnHome)
+            return;
+
         if (State == DogState.Calm)
         {
             CancelFeeding();
@@ -432,6 +510,8 @@ public class WildDogAI : EnemyBase
     protected override void OnDied()
     {
         CancelFeeding();
+        fleeReason = FleeReason.Defeated;
+        scareSource = null;
         State = DogState.Flee;
         attackHitApplied = true;
         recoverAt = Time.time + fleeDuration;
@@ -478,11 +558,21 @@ public class WildDogAI : EnemyBase
     {
         if (Time.time < recoverAt)
         {
+            if (fleeReason == FleeReason.Scared && scareSource != null &&
+                Time.time >= nextScareRepath && agent.enabled && agent.isOnNavMesh)
+            {
+                nextScareRepath = Time.time + 1f;
+                if ((transform.position - scareSource.position).sqrMagnitude < 25f &&
+                    TryFindEscapePath(scareSource.position, scareEscapeDistance, out NavMeshPath path))
+                    agent.SetPath(path);
+            }
             UpdateAnimation();
             return;
         }
 
-        health.RestoreFullHealth();
+        if (fleeReason == FleeReason.Defeated)
+            health.RestoreFullHealth();
+        scareSource = null;
         State = DogState.ReturnHome;
         if (agent.enabled && agent.isOnNavMesh)
         {
@@ -497,13 +587,28 @@ public class WildDogAI : EnemyBase
     {
         if (!agent.enabled || !agent.isOnNavMesh)
         {
-            if (Time.time >= nextNavMeshRetry)
-                TryStartPatrol();
+            if (agent.enabled && Time.time >= nextNavMeshRetry)
+            {
+                nextNavMeshRetry = Time.time + 1f;
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit,
+                        navMeshSnapDistance, agent.areaMask) && agent.Warp(hit.position))
+                {
+                    agent.isStopped = false;
+                    agent.speed = patrolSpeed;
+                    SetDestination(homePosition);
+                }
+            }
             return;
         }
 
-        if (ReachedDestination())
+        if (ReachedDestination() && Vector3.Distance(transform.position, homePosition) <= agent.stoppingDistance + 0.3f)
             ChangeState(DogState.Patrol);
+        else if (!agent.pathPending && (!agent.hasPath || agent.pathStatus != NavMeshPathStatus.PathComplete) &&
+                 Time.time >= nextNavMeshRetry)
+        {
+            nextNavMeshRetry = Time.time + 1f;
+            SetDestination(homePosition);
+        }
         UpdateAnimation();
     }
 

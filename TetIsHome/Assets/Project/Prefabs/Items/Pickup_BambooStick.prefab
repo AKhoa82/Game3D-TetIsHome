@@ -1,0 +1,159 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2130412968642911349
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 94542319332844921}
+  - component: {fileID: 640007005098138791}
+  - component: {fileID: 1017401231232802064}
+  m_Layer: 6
+  m_Name: Pickup_BambooStick
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &94542319332844921
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130412968642911349}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0, y: -0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2424325058593054677}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &640007005098138791
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130412968642911349}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.15, y: 0.12, z: 0.15}
+  m_Center: {x: 0, y: 0.05, z: 0}
+--- !u!114 &1017401231232802064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130412968642911349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a90410a78fc39c4989f74025fb75fc3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupItem
+  itemName: "G\u1EADy tre"
+  itemID: bamboo_stick
+  quantity: 1
+  persistentId: pickup:GlobalObjectId_V1-2-2f31eecb705f9494c9bbd5897490a3aa-165793194-0
+--- !u!1001 &4595269660961092224
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 94542319332844921}
+    m_Modifications:
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.03
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 3356659747520509059, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_Name
+      value: BambooStickVisual
+      objectReference: {fileID: 0}
+    - target: {fileID: 3356659747520509059, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 3814154857262974649, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 4082321377907799392, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 4116490146050614705, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 5532339184642197880, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8964365145991707536, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+--- !u!4 &2424325058593054677 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2189105262264282453, guid: 21cfaa7908ce3644a9ebfdfd810cd2af, type: 3}
+  m_PrefabInstance: {fileID: 4595269660961092224}
+  m_PrefabAsset: {fileID: 0}
