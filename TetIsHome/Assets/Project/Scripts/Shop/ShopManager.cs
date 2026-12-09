@@ -73,7 +73,7 @@ public static class ShopManager
         }
 
         int unitPrice = isBuying
-            ? entry.buyPrice
+            ? MarketProtectionEvent.GetBuyPrice(shop, entry.buyPrice)
             : entry.sellPrice;
 
         long totalLong = (long)unitPrice * quantity;
@@ -165,7 +165,10 @@ public static class ShopManager
 
                         SaveFileWrite.Create(
                             GameSession.SaveKey,
-                            sessionData)
+                            sessionData),
+                        SaveFileWrite.Create(
+                            MarketProtectionEvent.SaveKey,
+                            MarketProtectionEvent.DataAfterTrade(shop, isBuying))
                     );
                 },
 
@@ -177,6 +180,9 @@ public static class ShopManager
                 message = "Giao dịch thất bại. Vui lòng thử lại.";
                 return false;
             }
+
+            if (isBuying)
+                MarketProtectionEvent.ApplySuccessfulPurchase(shop);
 
             message = isBuying
                 ? $"Đã mua {quantity} {item.DisplayName} (-{total} xu)"

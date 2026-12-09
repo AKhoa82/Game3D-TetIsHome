@@ -50,6 +50,7 @@ public class QuestWaypointUI : MonoBehaviour
     private bool inGameplayScene;
     private PlayerMovement player;
     private QuestManager quests;
+    private bool showingMarketEvent;
 
     // ------------------------------------------------------------------ khoi tao
 
@@ -171,7 +172,21 @@ public class QuestWaypointUI : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (targetDirty)
+        Transform marketTarget = MarketProtectionEvent.WaypointTarget;
+        if (marketTarget != null)
+        {
+            target = marketTarget;
+            targetPortal = null;
+            targetName = MarketProtectionEvent.WaypointName;
+            showingMarketEvent = true;
+        }
+        else if (showingMarketEvent)
+        {
+            showingMarketEvent = false;
+            targetDirty = true;
+        }
+
+        if (targetDirty && !showingMarketEvent)
             FindTarget();
 
         Camera cam = Camera.main;
