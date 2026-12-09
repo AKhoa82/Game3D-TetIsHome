@@ -92,7 +92,16 @@ public class BambooStickEquipment : MonoBehaviour
 
     public bool TryScareDog()
     {
-        if (Cursor.lockState != CursorLockMode.Locked || !CanUseScare()) return false;
+        if (!isActiveAndEnabled || !IsEquipped ||
+            SceneManager.GetActiveScene().name != "05_Suburban" ||
+            !InventoryManager.Instance.Has("bamboo_stick") ||
+            GameSession.Instance.Health <= 0 || UIState.BlocksGameplayInput ||
+            Cursor.lockState != CursorLockMode.Locked || Time.timeScale <= 0f ||
+            combat == null || !combat.isActiveAndEnabled ||
+            combat.IsDodging || combat.IsBlocking || combat.IsAttacking ||
+            movement == null || !movement.isActiveAndEnabled || movement.IsMovementLocked ||
+            controller == null || !controller.enabled || Time.time < nextScareTime)
+            return false;
 
         if (GameSession.Instance.Stamina < scareStaminaCost)
         {
@@ -117,19 +126,6 @@ public class BambooStickEquipment : MonoBehaviour
         nextScareTime = Time.time + scareCooldown;
         ShowScareMessage("Đã xua đuổi chó hoang! (-" + scareStaminaCost + " Stamina)");
         return true;
-    }
-
-    private bool CanUseScare()
-    {
-        return isActiveAndEnabled && IsEquipped &&
-            SceneManager.GetActiveScene().name == "05_Suburban" &&
-            InventoryManager.Instance.Has("bamboo_stick") &&
-            GameSession.Instance.Health > 0 && !UIState.BlocksGameplayInput &&
-            Time.timeScale > 0f &&
-            combat != null && combat.isActiveAndEnabled &&
-            !combat.IsDodging && !combat.IsBlocking && !combat.IsAttacking &&
-            movement != null && movement.isActiveAndEnabled && !movement.IsMovementLocked &&
-            controller != null && controller.enabled && Time.time >= nextScareTime;
     }
 
     private WildDogAI FindScareTarget()
@@ -222,3 +218,4 @@ public class BambooStickEquipment : MonoBehaviour
             UnequipBamboo();
     }
 }
+
