@@ -15,6 +15,27 @@ public class WildDogAudio : MonoBehaviour
     private WildDogAI.DogState previousState;
     private float nextSoundAt;
 
+    // Some independent scene dogs have no audio component. Reuse an existing
+    // configured clip for a one-shot without modifying their saved GameObjects.
+    public static bool HasScareClip()
+    {
+        return FindScareClip() != null;
+    }
+
+    private static AudioClip FindScareClip()
+    {
+        foreach (var audio in FindObjectsByType<WildDogAudio>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (audio.scaredClip != null) return audio.scaredClip;
+        return null;
+    }
+
+    public static void PlayScareAt(Vector3 position)
+    {
+        AudioClip clip = FindScareClip();
+        if (clip != null && Application.isPlaying)
+            AudioSource.PlayClipAtPoint(clip, position);
+    }
+
     private void Awake()
     {
         dog = GetComponent<WildDogAI>();
