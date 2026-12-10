@@ -701,7 +701,7 @@ public class IntroCutscenePlayer : MonoBehaviour
         if (!string.IsNullOrEmpty(spawnId))
             GameSession.Instance.SetNextSpawn(spawnId);
 
-        SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+        LoadingScreen.Load(sceneName);
     }
 
     // Mo den/sang man hinh; fadeAudio = giam dan nhac nen cung luc

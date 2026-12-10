@@ -39,7 +39,9 @@ public class ScenePortal : MonoBehaviour
 
     private void Update()
     {
-        if (isLoading)
+        if (isLoading ||
+    LoadingScreen.IsLoading ||
+    UIState.BlocksGameplayInput)
             return;
 
         if (GameSession.Instance.Health <= 0)
@@ -65,16 +67,16 @@ public class ScenePortal : MonoBehaviour
 
         GameSession.Instance.SetNextSpawn(targetSpawnId);
 
-        isLoading = true;
-
-        SceneManager.LoadScene(
-            targetSceneName,
-            LoadSceneMode.Single);
+        isLoading = LoadingScreen.Load(targetSceneName);
     }
 
     private void OnGUI()
     {
-        if (!isLoading && GameSession.Instance.Health > 0 && IsPlayerNear())
+        if (!isLoading &&
+    !LoadingScreen.IsLoading &&
+    !UIState.BlocksGameplayInput &&
+    GameSession.Instance.Health > 0 &&
+    IsPlayerNear())
         {
             GUI.Box(
                 new Rect(Screen.width / 2 - 130,
