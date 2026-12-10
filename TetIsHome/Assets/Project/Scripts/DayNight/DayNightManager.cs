@@ -1,0 +1,560 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>Moc ket thuc mot ngay: du cac quest nay hoan thanh thi ngay do ket thuc.</summary>
+[Serializable]
+public class DayMilestone
+{
+    [Tooltip("Ngay ap dung (28, 29, 30)")]
+    public int day;
+    [Tooltip("Cac quest phai hoan thanh de ket thuc ngay nay")]
+    public List<string> requiredQuestIds = new List<string>();
+}
+
+[Serializable]
+public class DayNightSaveData
+{
+    public int version = 1;
+    public int day = -1;
+    public float minutes = -1f;
+    public bool newYearsEve;
+}
+
+/// <summary>
+/// Thoi gian trong game: 28 Tet -> 29 Tet -> 30 Tet (dem giao thua). Giu xuyen Scene va tu luu.
+///
+/// - Trong ngay: dong ho chay tu DayStart, dung lai o luc hoang hon (DuskHold) cho toi khi xong viec.
+/// - Xong cac quest moc cua ngay (DayMilestone): troi toi nhanh -> man hinh toi -> sang ngay moi.
+///   Neu moc da xong tu truoc thi ngay van troi binh thuong toi hoang hon roi moi chuyen.
+/// - 30 Tet: xong moc -> troi toi, bat dau "dem giao thua", dong ho chay toi 23:59 roi dung.
+///
+/// He thong khac doc: Day, Minutes, Hour, NightFactor, IsNewYearsEve; nghe OnDayStarted / OnNewYearsEve.
+/// Anh sang trong map do DayNightLighting lo (tu tao o map co Player).
+/// </summary>
+public class DayNightManager : MonoBehaviour
+{
+    public enum Phase
+    {
+        /// <summary>Ban ngay, dong ho chay binh thuong.</summary>
+        Day,
+        /// <summary>Xong viec trong ngay: dong ho tua nhanh toi dem.</summary>
+        Dusk,
+        /// <summary>Man hinh toi dan, doi sang ngay moi, sang dan.</summary>
+        Sleep,
+        /// <summary>Dem giao thua (30 Tet), dong ho chay toi 23:59.</summary>
+        NewYearsEve
+    }
+
+    private static DayNightManager instance;
+
+    public static DayNightManager Instance
+    {
+        get
+        {
+            if (instance == null)
+            {
+                instance = FindFirstObjectByType<DayNightManager>();
+                if (instance == null)
+                {
+                    var obj = new GameObject("DayNightManager");
+                    if (!Application.isPlaying)
+                        obj.hideFlags = HideFlags.HideAndDontSave;
+                    instance = obj.AddComponent<DayNightManager>();
+                }
+            }
+
+            return instance;
+        }
+    }
+
+    public const string SaveKey = "daynight";
+    public const int FirstDay = 28;
+    public const int LastDay = 30;
+    public const float MinutesPerDay = 24f * 60f;
+
+    [Header("Thoi gian")]
+    [Tooltip("So giay that cho 1 gio trong game (60 = 1 ngay 06:30 -> 17:30 mat ~11 phut)")]
+    [SerializeField, Min(1f)] private float secondsPerGameHour = 60f;
+    [Tooltip("Gio bat dau moi ngay (phut tu 00:00). 390 = 06:30")]
+    [SerializeField, Range(0f, 1439f)] private float dayStartMinutes = 6f * 60f + 30f;
+    [Tooltip("Dong ho dung o day cho toi khi xong viec trong ngay. 1050 = 17:30")]
+    [SerializeField, Range(0f, 1439f)] private float duskHoldMinutes = 17f * 60f + 30f;
+    [Tooltip("Gio troi toi han sau khi xong viec (truoc khi ngu). 1290 = 21:30")]
+    [SerializeField, Range(0f, 1439f)] private float nightMinutes = 21f * 60f + 30f;
+    [Tooltip("Gio bat dau dem giao thua (30 Tet). 1140 = 19:00")]
+    [SerializeField, Range(0f, 1439f)] private float newYearsEveStartMinutes = 19f * 60f;
+    [Tooltip("Toc do tua nhanh luc chuyen sang dem (phut game moi giay that)")]
+    [SerializeField, Min(1f)] private float fastForwardMinutesPerSecond = 75f;
+
+    [Header("Chuyen ngay")]
+    [Tooltip("Tat = chi sang ngay moi khi goi Sleep() (vd: tuong tac voi giuong)")]
+    [SerializeField] private bool autoAdvanceDay = true;
+    [SerializeField, Min(0f)] private float sleepFadeSeconds = 1.2f;
+    [SerializeField, Min(0f)] private float sleepBlackSeconds = 0.8f;
+
+    [Header("Moc tung ngay")]
+    [SerializeField] private List<DayMilestone> milestones = DefaultMilestones();
+
+    [Header("Luu")]
+    [SerializeField] private bool autoSave = true;
+    [SerializeField, Min(1f)] private float saveIntervalSeconds = 10f;
+
+    private int day = FirstDay;
+    private float minutes;
+    private Phase phase = Phase.Day;
+    private float sleepTimer;
+    private float duskTarget;
+    private float duskSpeed;
+    private bool loaded;
+    private bool dirty;
+    private float nextSaveAt;
+    private bool inGameplayScene;
+    private QuestManager hookedQuests;
+
+    /// <summary>Bat dau mot ngay moi (sau man hinh toi, hoac khi New Game / nap file).</summary>
+    public event Action<int> OnDayStarted;
+    /// <summary>Xong viec trong ngay, troi bat dau toi.</summary>
+    public event Action<int> OnDayEnding;
+    /// <summary>Bat dau dem giao thua (30 Tet).</summary>
+    public event Action OnNewYearsEve;
+    /// <summary>Dong ho cham 23:59 dem 30 (dung cho su kien giao thua / Final Defense).</summary>
+    public event Action OnMidnight;
+
+    public static List<DayMilestone> DefaultMilestones()
+    {
+        return new List<DayMilestone>
+        {
+            // 28 Tet: o nha ba - don mai nha, duoi chuot
+            new DayMilestone { day = 28, requiredQuestIds = new List<string> { "don_mai_nha", "duoi_chuot" } },
+            // 29 Tet: ra cho hoa, xin chu ong do, goi banh chung
+            new DayMilestone { day = 29, requiredQuestIds = new List<string> { "cho_hoa", "net_chu", "noi_banh" } },
+            // 30 Tet: li xi, treo den long -> dem giao thua
+            new DayMilestone { day = 30, requiredQuestIds = new List<string> { "li_xi", "den_long" } },
+        };
+    }
+
+    // ------------------------------------------------------------------ doc
+
+    public int Day { get { EnsureLoaded(); return day; } }
+    public float Minutes { get { EnsureLoaded(); return minutes; } }
+    public float Hour => Minutes / 60f;
+    public Phase CurrentPhase { get { EnsureLoaded(); return phase; } }
+    public bool IsNewYearsEve => CurrentPhase == Phase.NewYearsEve;
+    public bool AutoAdvanceDay { get => autoAdvanceDay; set => autoAdvanceDay = value; }
+    public IReadOnlyList<DayMilestone> Milestones => milestones;
+
+    /// <summary>Do toi cua man hinh khi chuyen ngay (0 = binh thuong, 1 = den hoan toan).</summary>
+    public float SleepFade
+    {
+        get
+        {
+            if (phase != Phase.Sleep)
+                return 0f;
+            float fade = Mathf.Max(0.0001f, sleepFadeSeconds);
+            float t = sleepTimer;
+            if (t < fade) return t / fade;
+            t -= fade;
+            if (t < sleepBlackSeconds) return 1f;
+            t -= sleepBlackSeconds;
+            return 1f - Mathf.Clamp01(t / fade);
+        }
+    }
+
+    /// <summary>Do cao mat troi: -1 (nua dem) .. 1 (trua). 06:00 / 18:00 = 0.</summary>
+    public static float SunHeightAt(float minuteOfDay)
+    {
+        return Mathf.Sin((minuteOfDay / MinutesPerDay * 360f - 90f) * Mathf.Deg2Rad);
+    }
+
+    /// <summary>0 = ban ngay, 1 = dem. Chuyen mem quanh binh minh / hoang hon.</summary>
+    public static float NightFactorAt(float minuteOfDay)
+    {
+        return 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.12f, 0.12f, SunHeightAt(minuteOfDay)));
+    }
+
+    public float NightFactor => NightFactorAt(Minutes);
+    public bool IsNight => NightFactor > 0.5f;
+
+    public static string DayLabel(int day) => day + " Tết";
+
+    public static string ClockLabel(float minuteOfDay)
+    {
+        int total = Mathf.Clamp(Mathf.FloorToInt(minuteOfDay), 0, (int)MinutesPerDay - 1);
+        return (total / 60).ToString("00") + ":" + (total % 60).ToString("00");
+    }
+
+    public static string PeriodLabel(float minuteOfDay)
+    {
+        float h = minuteOfDay / 60f;
+        if (h < 4f) return "Đêm";
+        if (h < 10.5f) return "Sáng";
+        if (h < 13f) return "Trưa";
+        if (h < 18f) return "Chiều";
+        if (h < 22f) return "Tối";
+        return "Đêm";
+    }
+
+    // ------------------------------------------------------------------ khoi tao
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        var manager = Instance;
+        manager.HookQuests();
+        manager.HandleSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+    }
+
+    private void Awake()
+    {
+        if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        instance = this;
+
+        if (Application.isPlaying)
+        {
+            DontDestroyOnLoad(gameObject);
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+        }
+
+        EnsureLoaded();
+    }
+
+    private void Start()
+    {
+        HookQuests();
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        if (hookedQuests != null)
+            hookedQuests.OnQuestCompleted -= HandleQuestCompleted;
+        if (instance == this)
+            instance = null;
+    }
+
+    private void EnsureLoaded()
+    {
+        if (loaded)
+            return;
+
+        loaded = true;
+        SetStartState();
+
+        if (Application.isPlaying && autoSave && SaveSystem.TryLoad(SaveKey, out DayNightSaveData data))
+            LoadSaveData(data, false);
+    }
+
+    private void SetStartState()
+    {
+        day = FirstDay;
+        minutes = dayStartMinutes;
+        phase = Phase.Day;
+        sleepTimer = 0f;
+    }
+
+    public void HookQuests()
+    {
+        var quests = QuestManager.Instance;
+        if (hookedQuests == quests)
+            return;
+
+        if (hookedQuests != null)
+            hookedQuests.OnQuestCompleted -= HandleQuestCompleted;
+
+        hookedQuests = quests;
+        hookedQuests.OnQuestCompleted += HandleQuestCompleted;
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single)
+            return;
+
+        inGameplayScene = GameProgress.SceneHasPlayer(scene);
+        if (!inGameplayScene)
+            return;
+
+        // Moi map choi tu co bo dieu khien anh sang (tu huy khi doi map)
+        if (FindFirstObjectByType<DayNightLighting>() == null)
+        {
+            var go = new GameObject("DayNightLighting");
+            SceneManager.MoveGameObjectToScene(go, scene);
+            go.AddComponent<DayNightLighting>();
+        }
+
+        Save();
+    }
+
+    private void HandleQuestCompleted(QuestProgress p)
+    {
+        // Xong moc ngay luc dang ban ngay -> troi toi ngay
+        if (phase == Phase.Day && autoAdvanceDay && IsMilestoneMet(day))
+            BeginDusk();
+    }
+
+    // ------------------------------------------------------------------ dong ho
+
+    private void Update()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        // Dong ho chi chay trong map choi, khong chay khi mo menu / hoi thoai
+        bool running = inGameplayScene && !UIState.IsMenuOpen;
+        if (running || phase == Phase.Sleep)
+            Tick(phase == Phase.Sleep ? Time.unscaledDeltaTime : Time.deltaTime);
+
+        if (dirty && Time.unscaledTime >= nextSaveAt)
+            Save();
+    }
+
+    /// <summary>Cho thoi gian troi dt giay that (public de test).</summary>
+    public void Tick(float dt)
+    {
+        EnsureLoaded();
+        if (dt <= 0f)
+            return;
+
+        switch (phase)
+        {
+            case Phase.Day:
+            {
+                float before = minutes;
+                minutes = Mathf.Min(duskHoldMinutes, minutes + dt * 60f / secondsPerGameHour);
+                if (minutes != before) MarkDirty();
+
+                // Moc da xong tu truoc: het ngay binh thuong roi moi chuyen
+                if (minutes >= duskHoldMinutes && autoAdvanceDay && IsMilestoneMet(day))
+                    BeginDusk();
+                break;
+            }
+
+            case Phase.Dusk:
+            {
+                minutes = Mathf.MoveTowards(minutes, duskTarget, dt * duskSpeed);
+                MarkDirty();
+                if (minutes >= duskTarget)
+                {
+                    if (day >= LastDay)
+                        BeginNewYearsEve();
+                    else
+                        BeginSleep();
+                }
+                break;
+            }
+
+            case Phase.Sleep:
+            {
+                float fade = Mathf.Max(0.0001f, sleepFadeSeconds);
+                float swapAt = fade + sleepBlackSeconds * 0.5f;
+                bool wasBefore = sleepTimer < swapAt;
+                sleepTimer += dt;
+
+                // Doi ngay luc man hinh dang den
+                if (wasBefore && sleepTimer >= swapAt)
+                {
+                    day = Mathf.Min(LastDay, day + 1);
+                    minutes = dayStartMinutes;
+                    MarkDirty();
+                    Save();
+                    OnDayStarted?.Invoke(day);
+                }
+
+                if (sleepTimer >= fade * 2f + sleepBlackSeconds)
+                {
+                    phase = Phase.Day;
+                    sleepTimer = 0f;
+                }
+                break;
+            }
+
+            case Phase.NewYearsEve:
+            {
+                const float end = MinutesPerDay - 1f;
+                bool wasBefore = minutes < end;
+                minutes = Mathf.Min(end, minutes + dt * 60f / secondsPerGameHour);
+                MarkDirty();
+                if (wasBefore && minutes >= end)
+                {
+                    Save();
+                    OnMidnight?.Invoke();
+                }
+                break;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ chuyen ngay
+
+    public bool IsMilestoneMet(int forDay)
+    {
+        var milestone = milestones?.Find(m => m != null && m.day == forDay);
+        if (milestone == null || milestone.requiredQuestIds == null || milestone.requiredQuestIds.Count == 0)
+            return false;
+
+        var quests = QuestManager.Instance;
+        foreach (var id in milestone.requiredQuestIds)
+        {
+            if (!string.IsNullOrEmpty(id) && !quests.IsCompleted(id))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Ket thuc ngay ngay bay gio (vd: tuong tac voi giuong). Tra ve false neu dang chuyen / da la dem giao thua.</summary>
+    public bool Sleep()
+    {
+        EnsureLoaded();
+        if (phase != Phase.Day)
+            return false;
+
+        BeginDusk();
+        return true;
+    }
+
+    private void BeginDusk()
+    {
+        if (phase != Phase.Day)
+            return;
+
+        phase = Phase.Dusk;
+        duskTarget = Mathf.Max(minutes, day >= LastDay ? newYearsEveStartMinutes : nightMinutes);
+        // Tua nhanh nhung khong qua ~6 giay du dang o buoi sang
+        duskSpeed = Mathf.Max(fastForwardMinutesPerSecond, (duskTarget - minutes) / 6f);
+        MarkDirty();
+        OnDayEnding?.Invoke(day);
+    }
+
+    private void BeginSleep()
+    {
+        phase = Phase.Sleep;
+        sleepTimer = 0f;
+    }
+
+    private void BeginNewYearsEve()
+    {
+        phase = Phase.NewYearsEve;
+        minutes = Mathf.Max(minutes, newYearsEveStartMinutes);
+        MarkDirty();
+        Save();
+        OnNewYearsEve?.Invoke();
+    }
+
+    /// <summary>Nhay thang toi mot ngay / gio (debug, cinematic, cot truyen).</summary>
+    public void SetTime(int newDay, float newMinutes)
+    {
+        EnsureLoaded();
+        int clampedDay = Mathf.Clamp(newDay, FirstDay, LastDay);
+        bool dayChanged = clampedDay != day;
+        day = clampedDay;
+        minutes = Mathf.Clamp(newMinutes, 0f, MinutesPerDay - 1f);
+        phase = Phase.Day;
+        sleepTimer = 0f;
+        MarkDirty();
+        Save();
+        if (dayChanged)
+            OnDayStarted?.Invoke(day);
+    }
+
+    /// <summary>Bat dau dem giao thua ngay (debug / cot truyen).</summary>
+    public void StartNewYearsEveNow()
+    {
+        EnsureLoaded();
+        day = LastDay;
+        BeginNewYearsEve();
+    }
+
+    /// <summary>Thay moc chuyen ngay (dung cho test).</summary>
+    public void SetMilestones(List<DayMilestone> list)
+    {
+        milestones = list ?? new List<DayMilestone>();
+    }
+
+    // ------------------------------------------------------------------ luu / nap
+
+    private void MarkDirty()
+    {
+        if (!dirty) nextSaveAt = Time.unscaledTime + saveIntervalSeconds;
+        dirty = true;
+    }
+
+    private void Save()
+    {
+        if (!Application.isPlaying || !autoSave)
+        {
+            dirty = false;
+            return;
+        }
+
+        dirty = !SaveSystem.Save(SaveKey, CreateSaveData());
+        if (dirty) nextSaveAt = Time.unscaledTime + saveIntervalSeconds;
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (instance == this) Save();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused && instance == this) Save();
+    }
+
+    public DayNightSaveData CreateSaveData()
+    {
+        EnsureLoaded();
+
+        // Dang chuyen ngay: luu trang thai sau khi chuyen de nap lai khong bi ket giua chung
+        if (phase == Phase.Dusk || phase == Phase.Sleep)
+        {
+            if (day >= LastDay)
+                return new DayNightSaveData { day = LastDay, minutes = Mathf.Max(minutes, newYearsEveStartMinutes), newYearsEve = true };
+
+            bool swapped = phase == Phase.Sleep && sleepTimer >= Mathf.Max(0.0001f, sleepFadeSeconds) + sleepBlackSeconds * 0.5f;
+            return new DayNightSaveData { day = swapped ? day : Mathf.Min(LastDay, day + 1), minutes = dayStartMinutes };
+        }
+
+        return new DayNightSaveData { day = day, minutes = minutes, newYearsEve = phase == Phase.NewYearsEve };
+    }
+
+    public void LoadSaveData(DayNightSaveData data, bool notify = true)
+    {
+        loaded = true;
+        if (data == null || data.day < FirstDay || data.day > LastDay || data.minutes < 0f || data.minutes >= MinutesPerDay)
+        {
+            SetStartState();
+        }
+        else
+        {
+            day = data.day;
+            minutes = data.minutes;
+            phase = data.newYearsEve && day == LastDay ? Phase.NewYearsEve : Phase.Day;
+            if (phase == Phase.Day)
+                minutes = Mathf.Min(minutes, duskHoldMinutes);
+            sleepTimer = 0f;
+        }
+
+        dirty = false;
+        if (notify)
+            OnDayStarted?.Invoke(day);
+    }
+
+    /// <summary>Ve sang 28 Tet va xoa file luu (dung cho New Game).</summary>
+    public void ResetToStart()
+    {
+        loaded = true;
+        SetStartState();
+        dirty = false;
+        if (Application.isPlaying)
+            SaveSystem.Delete(SaveKey);
+        OnDayStarted?.Invoke(day);
+    }
+}
