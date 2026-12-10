@@ -154,7 +154,9 @@ public class PlayerInteraction : MonoBehaviour
 
         return key == KeyCode.G
             ? Keyboard.current.gKey.wasPressedThisFrame
-            : Keyboard.current.fKey.wasPressedThisFrame;
+            : key == KeyCode.E
+                ? Keyboard.current.eKey.wasPressedThisFrame
+                : Keyboard.current.fKey.wasPressedThisFrame;
 #elif ENABLE_LEGACY_INPUT_MANAGER
         return Input.GetKeyDown(key);
 #else

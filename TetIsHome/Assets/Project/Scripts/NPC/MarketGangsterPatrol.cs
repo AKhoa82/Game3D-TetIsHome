@@ -14,6 +14,10 @@ public sealed class MarketGangsterPatrol : MonoBehaviour
     private int nextPoint;
     private float resumeAt;
     private bool waiting;
+    private Vector3 currentGoal;
+    private Vector3 lastProgressPosition;
+    private float lastProgressAt;
+    private float detourUntil;
 
     public void Configure(Transform[] points)
     {
@@ -59,11 +63,44 @@ public sealed class MarketGangsterPatrol : MonoBehaviour
                 MoveToNextPoint();
             }
         }
-        else if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.15f)
+        else if (detourUntil > 0f &&
+            (Time.time >= detourUntil ||
+             (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.3f)))
+        {
+            detourUntil = 0f;
+            agent.SetDestination(currentGoal);
+            lastProgressPosition = transform.position;
+            lastProgressAt = Time.time;
+        }
+        else if (detourUntil <= 0f && !agent.pathPending &&
+                 agent.remainingDistance <= agent.stoppingDistance + 0.15f)
         {
             waiting = true;
             resumeAt = Time.time + pauseSeconds;
             agent.ResetPath();
+        }
+        else if (!agent.pathPending && detourUntil <= 0f)
+        {
+            if (Vector3.Distance(transform.position, lastProgressPosition) >= 0.4f)
+            {
+                lastProgressPosition = transform.position;
+                lastProgressAt = Time.time;
+            }
+            if (Time.time - lastProgressAt >= 1.5f)
+            {
+                if (MarketNavMeshDetour.TryFind(agent, currentGoal, -1, null, out Vector3 detour))
+                {
+                    agent.SetDestination(detour);
+                    detourUntil = Time.time + 3f;
+                }
+                else
+                {
+                    agent.ResetPath();
+                    agent.SetDestination(currentGoal);
+                }
+                lastProgressPosition = transform.position;
+                lastProgressAt = Time.time;
+            }
         }
 
         if (animator != null)
@@ -79,7 +116,13 @@ public sealed class MarketGangsterPatrol : MonoBehaviour
             if (point == null || !NavMesh.SamplePosition(point.position, out NavMeshHit hit, 2f, agent.areaMask))
                 continue;
             if (agent.SetDestination(hit.position))
+            {
+                currentGoal = hit.position;
+                lastProgressPosition = transform.position;
+                lastProgressAt = Time.time;
+                detourUntil = 0f;
                 return;
+            }
         }
         Debug.LogWarning("No reachable market patrol point found.", this);
         enabled = false;

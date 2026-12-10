@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
 /// Nguoi di cho di dao ngau nhien tren loi di vang (MarketWalkMap):
@@ -34,6 +35,8 @@ public partial class NPCController
     private Vector3 wanderFace;
     private bool wanderHasFace;
     private float blockedTime;
+    private static NavMeshAgent[] nearbyAgents;
+    private static float nextAgentRefreshAt;
 
     public bool Wanders => walkMap != null;
 
@@ -181,6 +184,14 @@ public partial class NPCController
         }
         if (player != null)
             Avoid(player.position, ref steer, ref blocked, desired, right);
+        if (nearbyAgents == null || Time.time >= nextAgentRefreshAt)
+        {
+            nearbyAgents = FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None);
+            nextAgentRefreshAt = Time.time + 1f;
+        }
+        foreach (NavMeshAgent agent in nearbyAgents)
+            if (agent != null && agent.isActiveAndEnabled && agent.transform != transform)
+                Avoid(agent.transform.position, ref steer, ref blocked, desired, right);
 
         if (blocked)
             return Vector3.zero;

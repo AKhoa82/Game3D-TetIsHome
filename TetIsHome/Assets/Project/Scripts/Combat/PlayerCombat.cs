@@ -36,6 +36,7 @@ public class PlayerCombat : MonoBehaviour
     private float dodgeEndTime;
 
     private bool pendingAttack;
+    private bool combatLocked;
     private float attackHitTime;
     private int pendingDamage;
     private float pendingRange;
@@ -54,6 +55,8 @@ public class PlayerCombat : MonoBehaviour
 
     private static bool IsAttackState(AnimatorStateInfo state) =>
         (state.IsName("LightAttack") || state.IsName("HeavyAttack")) && state.normalizedTime < 1f;
+
+    public bool IsCombatLocked => combatLocked;
 
     public Vector3 DodgeDirection { get; private set; }
 
@@ -79,6 +82,9 @@ public class PlayerCombat : MonoBehaviour
             SetBlocking(false);
             return;
         }
+
+        if (combatLocked)
+            return;
 
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
@@ -157,6 +163,27 @@ public class PlayerCombat : MonoBehaviour
         );
     }
 
+    /// <summary>Temporarily disables fighting while preserving damage and movement handling.</summary>
+    public void SetCombatLocked(bool locked)
+    {
+        if (combatLocked == locked)
+            return;
+
+        combatLocked = locked;
+        if (!locked)
+            return;
+
+        pendingAttack = false;
+        dodgeEndTime = 0f;
+        SetBlocking(false);
+        if (animator != null)
+        {
+            animator.ResetTrigger("LightAttack");
+            animator.ResetTrigger("HeavyAttack");
+            animator.ResetTrigger("Dodge");
+        }
+    }
+
     // ================= HEAVY ATTACK =================
 
     public void HeavyAttack()
@@ -190,6 +217,7 @@ public class PlayerCombat : MonoBehaviour
         GameSession session = GameSession.Instance;
 
         if (!isActiveAndEnabled ||
+            combatLocked ||
             !movement.isActiveAndEnabled ||
             !controller.enabled ||
             session.Health <= 0 ||
@@ -221,6 +249,9 @@ public class PlayerCombat : MonoBehaviour
 
     private void HitEnemy(int damage, float range)
     {
+        if (combatLocked)
+            return;
+
         Vector3 origin =
             transform.position + Vector3.up * 0.7f;
 
@@ -330,6 +361,9 @@ public class PlayerCombat : MonoBehaviour
 
     private void Dodge()
     {
+        if (combatLocked)
+            return;
+
         GameSession session = GameSession.Instance;
 
         if (Time.time < nextDodgeTime ||
