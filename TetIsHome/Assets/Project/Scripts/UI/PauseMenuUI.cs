@@ -384,9 +384,17 @@ public class PauseMenuUI : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
 
         if (Application.CanStreamedLevelBeLoaded(TitleSceneName))
-            SceneManager.LoadScene(TitleSceneName, LoadSceneMode.Single);
+        {
+            LoadingScreen.Load(TitleSceneName);
+        }
         else
-            SceneManager.LoadScene(0, LoadSceneMode.Single);
+        {
+            string fallbackScene =
+                System.IO.Path.GetFileNameWithoutExtension(
+                    SceneUtility.GetScenePathByBuildIndex(0));
+
+            LoadingScreen.Load(fallbackScene);
+        }
     }
 
     private void QuitGame()

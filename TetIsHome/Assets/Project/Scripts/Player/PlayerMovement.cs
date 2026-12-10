@@ -42,7 +42,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (movementLocked)
+        if (movementLocked || LoadingScreen.IsLoading)
             return;
 
         Vector2 input = ReadMoveInput();
