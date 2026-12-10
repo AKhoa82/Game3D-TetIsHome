@@ -470,13 +470,11 @@ public class ShopUI : MonoBehaviour
             if (isBuying)
             {
                 MarketProtectionEvent.Instance?.OnPurchaseCompleted(currentShop);
-                quantity = 1;
-                RefreshDetail();
             }
-            else
-            {
-                BuildItemList(selectedIndex);
-            }
+
+            // A purchase can consume the shop-wide discount. Refresh every row
+            // as well as the detail panel, retaining the selected item if present.
+            BuildItemList(selectedIndex);
         }
         else
         {

@@ -352,11 +352,8 @@ public class InventoryUI : MonoBehaviour
         detailType.text = item.TypeLabel;
         detailDescription.text = item.description;
 
-        bool isIngredient = BanhChungRecipe.IsIngredient(item.id);
         useButton.gameObject.SetActive(item.CanUse);
         useButtonLabel.text = "Sử dụng";
-        if (isIngredient)
-            detailDescription.text += "\nMang đến bồn rửa trong bếp để sơ chế.";
     }
 
     /// <summary>Co icon thi hien icon, khong thi ve vong tron vang + chu cai dau cua ten.</summary>
