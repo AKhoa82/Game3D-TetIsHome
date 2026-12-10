@@ -27,6 +27,10 @@ public sealed class MarketProtectionEvent : MonoBehaviour
     [SerializeField, Min(1f)] private float sightDistance = 8f;
     [SerializeField, Range(20f, 180f)] private float sightAngle = 120f;
     [SerializeField, Min(1f)] private float rescueDistance = 5f;
+    [SerializeField, Min(5f)] private float policeChaseRadius = 24f;
+    [SerializeField, Min(1f)] private float policeReturnRadius = 18f;
+    [SerializeField, Min(1f)] private float policeResponseDelay = 3f;
+    [SerializeField, Min(5f)] private float policeResponseTimeout = 60f;
 
     private static MarketProtectionSaveData data;
     private MarketGangsterPatrol patrol;
@@ -34,14 +38,28 @@ public sealed class MarketProtectionEvent : MonoBehaviour
     private Animator gangsterAnimator;
     private EnemyHealth gangsterHealthComponent;
     private PlayerMovement player;
+    private PlayerCombat playerCombat;
     private ShopNPC victim;
-    private NavMeshAgent policeAgent;
-    private GameObject police;
+    private readonly GameObject[] police = new GameObject[2];
+    private readonly NavMeshAgent[] policeAgents = new NavMeshAgent[2];
+    private readonly Animator[] policeAnimators = new Animator[2];
+    private readonly Vector3[] policeGatePositions = new Vector3[2];
+    private readonly Vector3[] policeLastProgressPositions = new Vector3[2];
+    private readonly Vector3[] policeDetours = new Vector3[2];
+    private readonly float[] policeLastProgressTimes = new float[2];
+    private readonly float[] policeDetourUntil = new float[2];
+    private readonly float[] policeNextPathAt = new float[2];
     private TextMesh marker;
     private float nextAttackAt;
     private float nextPathAt;
     private float nextShopSearchAt;
     private float policeArriveAt;
+    private float policeResponseDeadline;
+    private float nextPoliceSpawnAttemptAt;
+    private float policeReturnAt;
+    private bool policeReturning;
+    private float chaseStartAt;
+    private bool returningToShop;
     private float approachStartedAt;
     private bool attackPending;
     private float attackHitAt;
@@ -85,7 +103,8 @@ public sealed class MarketProtectionEvent : MonoBehaviour
     private static Phase CurrentPhase => (Phase)Data.phase;
 
     public static Transform WaypointTarget => Instance != null && Instance.victim != null &&
-        CurrentPhase >= Phase.Approaching && CurrentPhase <= Phase.RewardPending
+        CurrentPhase != Phase.PoliceCalled &&
+        CurrentPhase >= Phase.Confronting && CurrentPhase <= Phase.RewardPending
             ? Instance.victim.transform : null;
 
     public static string WaypointName => CurrentPhase == Phase.RewardPending
@@ -106,6 +125,7 @@ public sealed class MarketProtectionEvent : MonoBehaviour
 
     private void OnDestroy()
     {
+        SetEscapeCombatLock(false);
         SceneManager.sceneLoaded -= OnSceneLoaded;
         if (gangsterHealthComponent != null)
             gangsterHealthComponent.Died -= OnGangsterDefeated;
@@ -121,18 +141,35 @@ public sealed class MarketProtectionEvent : MonoBehaviour
 
     private void RefreshScene(Scene scene)
     {
+        SetEscapeCombatLock(false);
         fleeing = false;
         attackPending = false;
+        returningToShop = false;
+        policeReturning = false;
         if (gangsterHealthComponent != null)
             gangsterHealthComponent.Died -= OnGangsterDefeated;
-        if (police != null)
-            Destroy(police);
+        for (int i = 0; i < police.Length; i++)
+        {
+            if (police[i] != null)
+            {
+                if (police[i].scene != scene)
+                    Destroy(police[i]);
+                else if (policeAgents[i] != null && policeAgents[i].isOnNavMesh)
+                {
+                    policeAgents[i].ResetPath();
+                    policeAgents[i].Warp(policeGatePositions[i]);
+                }
+            }
+            police[i] = null;
+            policeAgents[i] = null;
+            policeAnimators[i] = null;
+        }
         if (marker != null)
             Destroy(marker.gameObject);
-        police = null;
         marker = null;
         patrol = FindFirstObjectByType<MarketGangsterPatrol>();
         player = GameProgress.FindPlayer(scene);
+        playerCombat = player != null ? player.GetComponent<PlayerCombat>() : null;
         gangsterAgent = patrol != null ? patrol.GetComponent<NavMeshAgent>() : null;
         gangsterAnimator = patrol != null ? patrol.GetComponentInChildren<Animator>() : null;
         gangsterHealthComponent = patrol != null ? patrol.GetComponent<EnemyHealth>() : null;
@@ -142,9 +179,20 @@ public sealed class MarketProtectionEvent : MonoBehaviour
         if (patrol == null)
             return;
 
+        RegisterMarketCrowd(scene);
+        if (gangsterAgent != null)
+        {
+            gangsterAgent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+            gangsterAgent.avoidancePriority = 50;
+            gangsterAgent.autoRepath = true;
+        }
+        SpawnPoliceAtGate();
+
         if (CurrentPhase == Phase.Complete || CurrentPhase == Phase.RewardPending)
         {
-            patrol.gameObject.SetActive(false);
+            var interaction = patrol.GetComponent<MarketGangsterInteractable>();
+            if (interaction != null) interaction.enabled = false;
+            patrol.enabled = true;
             if (CurrentPhase == Phase.RewardPending)
                 ShowMarker();
             return;
@@ -165,6 +213,36 @@ public sealed class MarketProtectionEvent : MonoBehaviour
             if (npc.Shop != null && npc.Shop.shopId == shopId)
                 return npc;
         return null;
+    }
+
+    private void RegisterMarketCrowd(Scene scene)
+    {
+        if (player != null)
+        {
+            CharacterController controller = player.GetComponent<CharacterController>();
+            AddCrowdObstacle(player.gameObject,
+                controller != null ? controller.radius : 0.4f,
+                controller != null ? controller.height : 1.8f,
+                controller != null ? controller.center : new Vector3(0f, 0.9f, 0f));
+        }
+        foreach (NPCController npc in FindObjectsByType<NPCController>(FindObjectsSortMode.None))
+            if (npc.gameObject.scene == scene)
+                AddCrowdObstacle(npc.gameObject, 0.4f, 1.8f, new Vector3(0f, 0.9f, 0f));
+        foreach (ShopNPC npc in FindObjectsByType<ShopNPC>(FindObjectsSortMode.None))
+            if (npc.gameObject.scene == scene && npc.GetComponentInParent<NPCController>() == null)
+                AddCrowdObstacle(npc.gameObject, 0.4f, 1.8f, new Vector3(0f, 0.9f, 0f));
+    }
+
+    private static void AddCrowdObstacle(GameObject person, float radius, float height, Vector3 center)
+    {
+        if (person.GetComponent<NavMeshAgent>() != null) return;
+        NavMeshObstacle obstacle = person.GetComponent<NavMeshObstacle>();
+        if (obstacle == null) obstacle = person.AddComponent<NavMeshObstacle>();
+        obstacle.shape = NavMeshObstacleShape.Capsule;
+        obstacle.radius = radius;
+        obstacle.height = height;
+        obstacle.center = center;
+        obstacle.carving = false;
     }
 
     public static bool IsShopBlocked(ShopData shop)
@@ -321,11 +399,6 @@ public sealed class MarketProtectionEvent : MonoBehaviour
         approachStartedAt = Time.time;
         SetPhase(Phase.Approaching);
         victim.enabled = false;
-        ShowMarker();
-        if (Vector3.Distance(player.transform.position, victim.transform.position) <= 12f)
-            GuideHUD.Instance.ShowSubtitle(new GuideLine("Người bán", "Giang hồ đang tới quầy! Cháu giúp cô với!", 4f));
-        else
-            GuideHUD.Instance.ShowSubtitle(new GuideLine("Người dân", "Có giang hồ đang tới quấy rối một gian hàng trong chợ! Hãy tới giúp người bán!", 5f));
     }
 
     private void Update()
@@ -365,6 +438,8 @@ public sealed class MarketProtectionEvent : MonoBehaviour
 
         if (CurrentPhase == Phase.PoliceCalled)
             TickPolice();
+        if (policeReturning)
+            TickPoliceReturn();
         if (fleeing)
             TickRetreat();
         if (marker != null && Camera.main != null)
@@ -402,9 +477,18 @@ public sealed class MarketProtectionEvent : MonoBehaviour
     private void SetPhase(Phase phase)
     {
         Data.phase = (int)phase;
+        SetEscapeCombatLock(phase == Phase.PoliceCalled);
         SaveSystem.Save(SaveKey, Data);
-        if (phase == Phase.WaitForShopClose)
+        if (phase == Phase.Confronting)
             QuestManager.Instance.StartQuest("bao_ke_cho");
+    }
+
+    private void SetEscapeCombatLock(bool locked)
+    {
+        if (playerCombat == null && player != null)
+            playerCombat = player.GetComponent<PlayerCombat>();
+        if (playerCombat != null)
+            playerCombat.SetCombatLocked(locked);
     }
 
     private void SetMoving(bool moving)
@@ -447,8 +531,7 @@ public sealed class MarketProtectionEvent : MonoBehaviour
             new List<DialogueChoice>
             {
                 new DialogueChoice("Đánh đuổi giang hồ"),
-                new DialogueChoice("Gọi công an"),
-                new DialogueChoice("Để sau")
+                new DialogueChoice("Gọi công an")
             },
             choice =>
             {
@@ -486,6 +569,30 @@ public sealed class MarketProtectionEvent : MonoBehaviour
     {
         if (!gangsterAgent.isOnNavMesh || GameSession.Instance.Health <= 0 || UIState.IsMenuOpen)
             return;
+        bool policeChase = CurrentPhase == Phase.PoliceCalled;
+        if (policeChase)
+        {
+            if (Time.time < chaseStartAt)
+            {
+                gangsterAgent.ResetPath();
+                SetMoving(false);
+                return;
+            }
+            if (victim != null)
+            {
+                float distanceFromShop = Vector3.Distance(player.transform.position, victim.transform.position);
+                if (distanceFromShop > policeChaseRadius)
+                    returningToShop = true;
+                else if (distanceFromShop < Mathf.Min(policeReturnRadius, policeChaseRadius - 1f))
+                    returningToShop = false;
+            }
+            if (returningToShop)
+            {
+                attackPending = false;
+                TickReturnToShop();
+                return;
+            }
+        }
         Vector3 delta = player.transform.position - patrol.transform.position;
         delta.y = 0f;
         if (attackPending && Time.time >= attackHitAt)
@@ -500,7 +607,7 @@ public sealed class MarketProtectionEvent : MonoBehaviour
             SetMoving(false);
             return;
         }
-        if (delta.magnitude > 12f)
+        if (!policeChase && delta.magnitude > 12f)
         {
             gangsterAgent.ResetPath();
             SetMoving(false);
@@ -530,80 +637,378 @@ public sealed class MarketProtectionEvent : MonoBehaviour
         patrol.GetComponent<MarketGangsterArmPose>()?.PlayAttack(0.7f);
     }
 
+    private void TickReturnToShop()
+    {
+        if (victim == null)
+            return;
+        if (Vector3.Distance(patrol.transform.position, victim.transform.position) <= 2f)
+        {
+            gangsterAgent.ResetPath();
+            SetMoving(false);
+            return;
+        }
+        if (Time.time >= nextPathAt)
+        {
+            if (TryApproachPoint(victim, out Vector3 point))
+                gangsterAgent.SetDestination(point);
+            nextPathAt = Time.time + 0.8f;
+        }
+        SetMoving(gangsterAgent.velocity.sqrMagnitude > 0.02f);
+    }
+
     private void CallPolice()
     {
         if (CurrentPhase != Phase.Confronting) return;
+        returningToShop = false;
+        attackPending = false;
+        nextPathAt = Time.time;
+        chaseStartAt = Time.time + 0.7f;
+        nextAttackAt = Time.time + 1.8f;
+        policeArriveAt = Time.time + policeResponseDelay;
+        policeResponseDeadline = Time.time + Mathf.Max(policeResponseTimeout, policeResponseDelay + 5f);
+        nextPoliceSpawnAttemptAt = policeArriveAt;
+        policeReturning = false;
+        for (int i = 0; i < police.Length; i++)
+        {
+            ResetPoliceNavigation(i);
+            if (policeAnimators[i] != null)
+                policeAnimators[i].SetBool("Returning", false);
+            SetPoliceInteractionEnabled(i, false);
+        }
+        if (gangsterAgent != null && gangsterAgent.isOnNavMesh)
+            gangsterAgent.ResetPath();
+        SetMoving(false);
+        patrol.GetComponent<MarketGangsterArmPose>()?.Threaten(0.7f);
         SetPhase(Phase.PoliceCalled);
-        policeArriveAt = Time.time + 3f;
-        GuideHUD.Instance.ShowSubtitle(new GuideLine("Người chơi", "Tôi đã gọi công an! Mọi người tránh xa ra!"));
+        GuideHUD.Instance.ShowSubtitle(new GuideLine("Giang hồ", "Mày dám gọi công an phá chuyện của tao à? Liệu hồn đấy!", 2f));
+        GuideHUD.Instance.ShowSubtitle(new GuideLine("Người chơi", "Công an đang tới! Mau chạy và giữ khoảng cách với hắn!", 3f));
     }
 
     private void TickPolice()
     {
-        if (Time.time < policeArriveAt || victim == null) return;
-        if (police == null)
+        if (Time.time >= policeResponseDeadline)
         {
-            // Temporary in-scene officer until a character asset is available.
-            police = new GameObject("CongAn_Cho_Tam");
-            police.name = "CongAn_Cho_Tam";
-            police.transform.position = FindPoliceSpawn();
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "DongPhucCongAn_Tam";
-            body.transform.SetParent(police.transform, false);
-            body.transform.localPosition = Vector3.up;
-            body.transform.localScale = new Vector3(0.7f, 1f, 0.7f);
-            var renderer = body.GetComponent<Renderer>();
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
-            if (shader != null)
+            FailPoliceResponse();
+            return;
+        }
+        if (Time.time < policeArriveAt || UIState.IsMenuOpen || Time.timeScale <= 0f)
+            return;
+        if (victim == null || patrol == null)
+        {
+            FailPoliceResponse();
+            return;
+        }
+        if (police[0] == null || police[1] == null)
+        {
+            if (Time.time < nextPoliceSpawnAttemptAt)
+                return;
+            nextPoliceSpawnAttemptAt = Time.time + 1f;
+            SpawnPoliceAtGate();
+            if (police[0] == null || police[1] == null)
+                return;
+        }
+        bool officerArrived = true;
+        for (int i = 0; i < police.Length; i++)
+        {
+            NavMeshAgent agent = policeAgents[i];
+            if (agent == null || !agent.isOnNavMesh)
             {
-                renderer.material = new Material(shader);
-                renderer.material.color = new Color(0.08f, 0.18f, 0.48f);
+                RecreatePoliceAtGate(i);
+                return;
             }
-            var label = new GameObject("NhanDienCongAn").AddComponent<TextMesh>();
-            label.transform.SetParent(police.transform, false);
-            label.transform.localPosition = Vector3.up * 2.3f;
-            label.text = "CÔNG AN";
-            label.fontSize = 48;
-            label.characterSize = 0.035f;
-            label.anchor = TextAnchor.MiddleCenter;
-            label.color = Color.white;
-            policeAgent = police.AddComponent<NavMeshAgent>();
-            policeAgent.speed = 3.5f;
-            policeAgent.stoppingDistance = 2f;
+            Vector3 target = FindPoliceDestination(i);
+            bool arrived = MovePoliceTowards(i, target, 1.8f);
+            officerArrived &= arrived;
+            SetPoliceWalking(i, !arrived && agent.velocity.sqrMagnitude > 0.04f);
         }
-        if (policeAgent != null && policeAgent.isOnNavMesh)
-        {
-            policeAgent.SetDestination(patrol.transform.position);
-            if (Vector3.Distance(police.transform.position, patrol.transform.position) <= 3f)
-                ResolveIncident("Công an", "Dừng lại! Anh không được quấy rối người bán hàng.");
-        }
-        else if (Time.time >= policeArriveAt + 12f)
-            ResolveIncident("Công an", "Chúng tôi đã tới. Gian hàng này đã an toàn.");
+        if (officerArrived)
+            ResolveIncident("Công an", "Dừng lại! Anh không được quấy rối người bán hàng.");
     }
 
-    private Vector3 FindPoliceSpawn()
+    private void FailPoliceResponse()
     {
-        Vector3 center = patrol.transform.position;
-        Vector3 best = center;
-        float bestDistance = 0f;
-        for (int radius = 8; radius <= 14; radius += 3)
-        for (int angle = 0; angle < 360; angle += 45)
+        if (CurrentPhase != Phase.PoliceCalled) return;
+        SendPoliceHome(0f);
+        attackPending = false;
+        returningToShop = true;
+        if (gangsterAgent != null && gangsterAgent.isOnNavMesh)
+            gangsterAgent.ResetPath();
+        SetMoving(false);
+        SetPhase(Phase.WaitForShopClose);
+        GuideHUD.Instance.ShowSubtitle(new GuideLine("Người dân", "Công an chưa tìm được đường tới quầy. Hãy thử gọi lại khi hắn quay về.", 3f));
+    }
+
+    private void SpawnPoliceAtGate()
+    {
+        GameObject gate = GameObject.Find("Tet Market Festival Gate - South Entrance");
+        if (gate == null) return;
+        for (int i = 0; i < police.Length; i++)
         {
-            float radians = angle * Mathf.Deg2Rad;
-            Vector3 candidate = center + new Vector3(Mathf.Cos(radians), 0, Mathf.Sin(radians)) * radius;
-            if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, gangsterAgent.areaMask))
+            if (police[i] != null) continue;
+            string officerName = "CongAn_" + (i + 1);
+            GameObject existing = GameObject.Find(officerName);
+            if (existing != null && existing.scene == gate.scene)
+                police[i] = existing;
+            else
+            {
+                if (!TryFindGatePosition(gate, i, out Vector3 spawn))
+                    continue;
+                string resource = "Police/PoliceOfficer_" + (i + 1);
+                GameObject prefab = Resources.Load<GameObject>(resource);
+                if (prefab == null)
+                {
+                    Debug.LogError("Missing police prefab: Resources/" + resource);
+                    continue;
+                }
+                police[i] = Instantiate(prefab, spawn, Quaternion.LookRotation(Vector3.forward));
+                police[i].name = officerName;
+            }
+            policeAgents[i] = police[i].GetComponent<NavMeshAgent>();
+            if (policeAgents[i] == null || !policeAgents[i].isOnNavMesh)
+            {
+                Debug.LogError("Police officer is not on the market NavMesh: " + police[i].name);
+                Destroy(police[i]);
+                police[i] = null;
+                policeAgents[i] = null;
+                continue;
+            }
+            if (patrol != null && !HasCompletePolicePath(policeAgents[i], patrol.transform.position))
+            {
+                if (!TryFindConnectedGatePosition(policeAgents[i], patrol.transform.position, out Vector3 connected) ||
+                    !policeAgents[i].Warp(connected))
+                {
+                    Debug.LogError("Police officer has no NavMesh route from the gate to the market: " + police[i].name);
+                    Destroy(police[i]);
+                    police[i] = null;
+                    policeAgents[i] = null;
+                    continue;
+                }
+            }
+            policeGatePositions[i] = policeAgents[i].transform.position;
+            // The officers start side by side. Give one the right of way at narrow gaps.
+            policeAgents[i].obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+            policeAgents[i].avoidancePriority = i == 0 ? 30 : 70;
+            policeAgents[i].autoRepath = true;
+            ResetPoliceNavigation(i);
+            policeAnimators[i] = police[i].GetComponentInChildren<Animator>();
+            SetPoliceWalking(i, false);
+            if (policeAnimators[i] != null)
+                policeAnimators[i].Play("Idle", 0, i == 0 ? 0f : 0.5f);
+            SetPoliceInteractionEnabled(i, CurrentPhase != Phase.PoliceCalled && !policeReturning);
+        }
+    }
+
+    private void RecreatePoliceAtGate(int index)
+    {
+        if (police[index] != null) Destroy(police[index]);
+        police[index] = null;
+        policeAgents[index] = null;
+        policeAnimators[index] = null;
+        SpawnPoliceAtGate();
+    }
+
+    private static bool HasCompletePolicePath(NavMeshAgent agent, Vector3 destination)
+    {
+        NavMeshPath path = new NavMeshPath();
+        return agent.CalculatePath(destination, path) && path.status == NavMeshPathStatus.PathComplete;
+    }
+
+    private static bool TryFindConnectedGatePosition(NavMeshAgent agent, Vector3 destination, out Vector3 connected)
+    {
+        Vector3 origin = agent.transform.position;
+        Vector3 inward = destination - origin;
+        inward.y = 0f;
+        inward.Normalize();
+        for (float distance = 0.5f; distance <= 5f; distance += 0.5f)
+        {
+            Vector3 probe = origin + inward * distance;
+            if (!NavMesh.SamplePosition(probe, out NavMeshHit hit, 0.5f, agent.areaMask))
+                continue;
+            NavMeshPath path = new NavMeshPath();
+            if (NavMesh.CalculatePath(hit.position, destination, agent.areaMask, path) &&
+                path.status == NavMeshPathStatus.PathComplete)
+            {
+                connected = hit.position;
+                return true;
+            }
+        }
+        connected = origin;
+        return false;
+    }
+
+    private void SetPoliceWalking(int index, bool walking)
+    {
+        Animator animator = policeAnimators[index];
+        if (animator == null) return;
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.name == "Moving" && parameter.type == AnimatorControllerParameterType.Bool)
+            {
+                animator.SetBool("Moving", walking);
+                return;
+            }
+            if (parameter.name == "Speed" && parameter.type == AnimatorControllerParameterType.Float)
+            {
+                animator.SetFloat("Speed", walking ? 1f : 0f);
+                return;
+            }
+        }
+    }
+
+    private Vector3 FindPoliceDestination(int index)
+    {
+        Vector3 desired = patrol.transform.position + new Vector3(index == 0 ? -1.3f : 1.3f, 0f, -0.4f);
+        int areaMask = gangsterAgent != null ? gangsterAgent.areaMask : NavMesh.AllAreas;
+        return NavMesh.SamplePosition(desired, out NavMeshHit hit, 2.5f, areaMask) ? hit.position : desired;
+    }
+
+    private void ResetPoliceNavigation(int index)
+    {
+        policeLastProgressPositions[index] = policeAgents[index] != null
+            ? policeAgents[index].transform.position : Vector3.zero;
+        policeLastProgressTimes[index] = Time.time;
+        policeDetourUntil[index] = 0f;
+        policeNextPathAt[index] = 0f;
+    }
+
+    private bool MovePoliceTowards(int index, Vector3 goal, float arrivalDistance)
+    {
+        NavMeshAgent agent = policeAgents[index];
+        Vector3 position = agent.transform.position;
+        if (!agent.pathPending && Vector3.Distance(position, goal) <= arrivalDistance)
+        {
+            if (agent.hasPath) agent.ResetPath();
+            ResetPoliceNavigation(index);
+            return true;
+        }
+
+        if (Vector3.Distance(position, policeLastProgressPositions[index]) >= 0.4f)
+        {
+            policeLastProgressPositions[index] = position;
+            policeLastProgressTimes[index] = Time.time;
+        }
+
+        bool detouring = policeDetourUntil[index] > Time.time &&
+            Vector3.Distance(position, policeDetours[index]) > 0.7f;
+        if (!detouring && policeDetourUntil[index] > 0f)
+        {
+            policeDetourUntil[index] = 0f;
+            policeNextPathAt[index] = 0f;
+        }
+
+        if (Time.time - policeLastProgressTimes[index] >= 1.5f &&
+            !agent.pathPending && Vector3.Distance(position, goal) > arrivalDistance + 0.5f)
+        {
+            if (TryFindPoliceDetour(index, goal, out Vector3 detour))
+            {
+                policeDetours[index] = detour;
+                policeDetourUntil[index] = Time.time + 3f;
+                agent.SetDestination(detour);
+                detouring = true;
+            }
+            else
+            {
+                // Force a fresh NavMesh path if local avoidance cannot resolve the blockage.
+                agent.ResetPath();
+            }
+            policeLastProgressPositions[index] = position;
+            policeLastProgressTimes[index] = Time.time;
+            policeNextPathAt[index] = Time.time + 0.5f;
+        }
+
+        if (Time.time >= policeNextPathAt[index] && !agent.pathPending)
+        {
+            Vector3 destination = detouring ? policeDetours[index] : goal;
+            if (!agent.hasPath || agent.pathStatus != NavMeshPathStatus.PathComplete ||
+                Vector3.Distance(agent.destination, destination) > 0.8f)
+                agent.SetDestination(destination);
+            policeNextPathAt[index] = Time.time + 0.5f;
+        }
+        return false;
+    }
+
+    private bool TryFindPoliceDetour(int index, Vector3 goal, out Vector3 detour)
+    {
+        NavMeshAgent other = policeAgents[1 - index];
+        return MarketNavMeshDetour.TryFind(policeAgents[index], goal, index == 0 ? -1 : 1,
+            other != null ? other.transform : null, out detour);
+    }
+
+    private bool TryFindGatePosition(GameObject gate, int index, out Vector3 spawn)
+    {
+        spawn = Vector3.zero;
+        BoxCollider[] pillars = gate.GetComponents<BoxCollider>();
+        if (pillars.Length < 2) return false;
+        BoxCollider pillar = index == 0
+            ? (pillars[0].bounds.center.x < pillars[1].bounds.center.x ? pillars[0] : pillars[1])
+            : (pillars[0].bounds.center.x > pillars[1].bounds.center.x ? pillars[0] : pillars[1]);
+        int areaMask = gangsterAgent != null ? gangsterAgent.areaMask : NavMesh.AllAreas;
+        for (int depth = 0; depth < 4; depth++)
+        for (int shift = 0; shift < 3; shift++)
+        {
+            Vector3 candidate = pillar.bounds.center +
+                gate.transform.forward * (pillar.bounds.extents.z + 0.9f + depth * 0.6f) +
+                gate.transform.right * ((shift - 1) * 0.5f);
+            candidate.y = gate.transform.position.y + 1f;
+            if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 1.5f, areaMask))
+                continue;
+            if (Vector3.Dot(hit.position - pillar.bounds.center, gate.transform.forward) <
+                pillar.bounds.extents.z + 0.25f)
                 continue;
             var path = new NavMeshPath();
-            if (!NavMesh.CalculatePath(hit.position, center, gangsterAgent.areaMask, path) ||
+            if (!NavMesh.CalculatePath(hit.position, patrol.transform.position, areaMask, path) ||
                 path.status != NavMeshPathStatus.PathComplete)
                 continue;
-            float distance = Vector3.Distance(hit.position, center);
-            if (distance <= bestDistance) continue;
-            best = hit.position;
-            bestDistance = distance;
+            if (index == 1 && police[0] != null &&
+                Vector3.Distance(hit.position, police[0].transform.position) < 1.5f)
+                continue;
+            spawn = hit.position;
+            return true;
         }
-        return best;
+        return false;
+    }
+
+    private void SendPoliceHome(float delay)
+    {
+        policeReturning = true;
+        policeReturnAt = Time.time + delay;
+        for (int i = 0; i < police.Length; i++)
+        {
+            if (policeAgents[i] != null && policeAgents[i].isOnNavMesh)
+                policeAgents[i].ResetPath();
+            ResetPoliceNavigation(i);
+            SetPoliceWalking(i, false);
+            SetPoliceInteractionEnabled(i, false);
+        }
+    }
+
+    private void TickPoliceReturn()
+    {
+        if (Time.time < policeReturnAt || UIState.IsMenuOpen || Time.timeScale <= 0f) return;
+        bool allHome = true;
+        for (int i = 0; i < police.Length; i++)
+        {
+            NavMeshAgent agent = policeAgents[i];
+            if (agent == null || !agent.isOnNavMesh) continue;
+            bool home = MovePoliceTowards(i, policeGatePositions[i], 0.8f);
+            allHome &= home;
+            if (policeAnimators[i] != null)
+                policeAnimators[i].SetBool("Returning", !home);
+            SetPoliceWalking(i, !home && agent.velocity.sqrMagnitude > 0.04f);
+        }
+        if (allHome)
+        {
+            policeReturning = false;
+            for (int i = 0; i < police.Length; i++)
+                SetPoliceInteractionEnabled(i, true);
+        }
+    }
+
+    private void SetPoliceInteractionEnabled(int index, bool enabled)
+    {
+        if (police[index] == null) return;
+        MarketPoliceInteractable interaction = police[index].GetComponent<MarketPoliceInteractable>();
+        if (interaction != null) interaction.enabled = enabled;
     }
 
     private void OnGangsterDefeated()
@@ -620,7 +1025,14 @@ public sealed class MarketProtectionEvent : MonoBehaviour
         attackPending = false;
         var gangsterInteraction = patrol != null ? patrol.GetComponent<MarketGangsterInteractable>() : null;
         if (gangsterInteraction != null) gangsterInteraction.enabled = false;
-        if (police != null) Destroy(police);
+        for (int i = 0; i < policeAgents.Length; i++)
+        {
+            if (policeAgents[i] != null && policeAgents[i].isOnNavMesh)
+                policeAgents[i].ResetPath();
+            SetPoliceWalking(i, false);
+        }
+        if (CurrentPhase == Phase.PoliceCalled)
+            SendPoliceHome(3f);
         BeginFlee(lostFight);
         SetPhase(Phase.RewardPending);
         if (lostFight)
@@ -667,7 +1079,9 @@ public sealed class MarketProtectionEvent : MonoBehaviour
                 gangsterAgent.ResetPath();
                 SetMoving(false);
                 fleeing = false;
-                return; // Remain in the distant part of the market; never pop out in front of the player.
+                gangsterHealthComponent?.RestoreFullHealth();
+                patrol.enabled = true;
+                return;
             }
 
             if (Time.time < nextRetreatPathAt) return;
