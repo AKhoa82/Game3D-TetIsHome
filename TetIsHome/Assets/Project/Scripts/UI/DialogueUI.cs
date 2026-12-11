@@ -22,6 +22,10 @@ public class DialogueChoice
     public string eventId;
     public string itemId;
     public List<GuideLine> reply = new List<GuideLine>();
+    [Tooltip("Niem Tin chi tinh 1 lan cho moi key (de trong = theo noi dung lua chon). Vd: help:ba")]
+    public string trustKey;
+    [Tooltip("Ly do hien trong lich su Niem Tin (de trong = 'Hoi thoai: ...')")]
+    public string trustReason;
 
     public DialogueChoice() { }
 
@@ -463,8 +467,13 @@ public class DialogueUI : MonoBehaviour
         if (choice == null)
             return;
 
+        // Moi lua chon chi tinh Niem Tin 1 lan (noi lai / chon lai khong cong them)
         if (choice.trustDelta != 0)
-            VillageTrustManager.Instance.Add(choice.trustDelta, "Hội thoại: " + choice.text);
+        {
+            string key = string.IsNullOrEmpty(choice.trustKey) ? "dialogue:" + choice.text : choice.trustKey;
+            string reason = string.IsNullOrEmpty(choice.trustReason) ? "Hội thoại: " + choice.text : choice.trustReason;
+            VillageTrustManager.Instance.AddOnce(key, choice.trustDelta, reason);
+        }
 
         // Trao vat pham truoc khi bao quest, de lan luu khi quest hoan thanh da co mon do nay
         if (!string.IsNullOrEmpty(choice.itemId))

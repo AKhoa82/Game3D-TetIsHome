@@ -651,6 +651,9 @@ public partial class NPCController : MonoBehaviour
         activeDialogue = PickDialogue();
         var lines = activeDialogue != null && activeDialogue.lines.Count > 0 ? activeDialogue.lines : defaultLines;
         var choices = activeDialogue?.choices;
+        // Khong co lua chon nao khac: moi nguoi choi giup NPC (+5 Niem Tin, moi NPC 1 lan)
+        if (choices == null || choices.Count == 0)
+            choices = NpcHelpOffers.ChoicesFor(npcId, displayName);
 
         // Bao Talk truoc de lua chon trong hoi thoai (su kien Custom) tinh dung thu tu muc tieu
         QuestManager.Instance.Report(ObjectiveType.Talk, npcId);

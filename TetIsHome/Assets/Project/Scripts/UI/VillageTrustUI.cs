@@ -48,6 +48,9 @@ public class VillageTrustUI : MonoBehaviour
     private float shownFraction = -1f;
     private float flash;
     private bool inGameplayScene;
+    // Diem doi luc thanh dang an (vd giup NPC trong hoi thoai): de danh, dong hoi thoai moi bao
+    private int pendingDelta;
+    private string pendingReason;
     private VillageTrustManager trust;
 
     // ------------------------------------------------------------------ khoi tao
@@ -99,11 +102,23 @@ public class VillageTrustUI : MonoBehaviour
     {
         Refresh(delta == 0);
 
-        if (delta != 0)
-        {
-            flash = 1f;
-            ShowPopup(delta);
-        }
+        if (delta == 0)
+            return;
+
+        // Thanh dang an (hoi thoai / tui do dang mo): gop lai, hien khi thanh hien ra
+        pendingReason = pendingDelta == 0 ? reason : null; // nhieu nguon cung luc thi chi ghi tong
+        pendingDelta += delta;
+    }
+
+    private void FlushPending()
+    {
+        if (pendingDelta == 0)
+            return;
+
+        flash = 1f;
+        ShowPopup(pendingDelta, pendingReason);
+        pendingDelta = 0;
+        pendingReason = null;
     }
 
     private void Refresh(bool instant)
@@ -145,6 +160,10 @@ public class VillageTrustUI : MonoBehaviour
         if (trust == null)
             return;
 
+        // Thanh da hien han -> bao diem vua doi (ke ca doi luc dang noi chuyen)
+        if (visible && group.alpha > 0.9f)
+            FlushPending();
+
         // Thanh chay dan toi gia tri moi
         float target = trust.Normalized;
         if (!Mathf.Approximately(shownFraction, target))
@@ -166,11 +185,12 @@ public class VillageTrustUI : MonoBehaviour
 
     // ------------------------------------------------------------------ chu bay len
 
-    private void ShowPopup(int delta)
+    private void ShowPopup(int delta, string reason)
     {
-        popupText.text = delta > 0
-            ? "<color=" + GainColor + ">+" + delta + " Niềm tin</color>"
-            : "<color=" + LossColor + ">" + delta + " Niềm tin</color>";
+        popupText.text = (delta > 0
+                             ? "<color=" + GainColor + ">+" + delta + " Niềm tin</color>"
+                             : "<color=" + LossColor + ">" + delta + " Niềm tin</color>") +
+                         (string.IsNullOrEmpty(reason) ? "" : "  <size=16><color=#FFFFFFCC>· " + reason + "</color></size>");
 
         if (popupRoutine != null)
             StopCoroutine(popupRoutine);
@@ -271,6 +291,7 @@ public class VillageTrustUI : MonoBehaviour
         // Chu "+10 Niem tin" ben duoi khung
         popupText = CreateText("Popup", holder.transform, 20, Color.white, TextAnchor.MiddleRight);
         popupText.fontStyle = FontStyle.Bold;
+        popupText.horizontalOverflow = HorizontalWrapMode.Overflow; // ly do dai thi tran sang trai, khong xuong dong
         var popupRect = popupText.rectTransform;
         popupRect.anchorMin = popupRect.anchorMax = new Vector2(1f, 1f);
         popupRect.pivot = new Vector2(1f, 1f);

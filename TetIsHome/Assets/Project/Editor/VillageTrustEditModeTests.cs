@@ -49,10 +49,13 @@ public class VillageTrustEditModeTests
     }
 
     [Test]
-    public void StartsAtStartValueInLowTier()
+    public void StartsAt50InMediumTierLikeScript()
     {
-        Assert.That(trust.Value, Is.EqualTo(30));
-        Assert.That(trust.Tier, Is.EqualTo(VillageTrustTier.Low));
+        // Kich ban: ban dau 50/100; A >= 80, B 50-79, C < 50
+        Assert.That(trust.Value, Is.EqualTo(50));
+        Assert.That(trust.Tier, Is.EqualTo(VillageTrustTier.Medium));
+        Assert.That(trust.MediumThreshold, Is.EqualTo(50));
+        Assert.That(trust.HighThreshold, Is.EqualTo(80));
     }
 
     [Test]
@@ -62,7 +65,7 @@ public class VillageTrustEditModeTests
         int lastDelta = 0;
         trust.OnChanged += (value, delta, reason) => { changes++; lastDelta = delta; };
 
-        Assert.That(trust.Add(200, "test"), Is.EqualTo(VillageTrustManager.MaxValue - 30));
+        Assert.That(trust.Add(200, "test"), Is.EqualTo(VillageTrustManager.MaxValue - 50));
         Assert.That(trust.Value, Is.EqualTo(VillageTrustManager.MaxValue));
         Assert.That(trust.Add(5), Is.Zero, "Da toi da thi khong cong them");
         Assert.That(trust.Add(-500), Is.EqualTo(-VillageTrustManager.MaxValue));
@@ -87,7 +90,7 @@ public class VillageTrustEditModeTests
         quests.StartQuest(quest);
         quests.Report(ObjectiveType.Talk, "test_ba");
 
-        Assert.That(trust.Value, Is.EqualTo(40));
+        Assert.That(trust.Value, Is.EqualTo(60));
         Assert.That(trust.History[trust.History.Count - 1].reason, Does.Contain("test_trust_done"));
     }
 
@@ -98,7 +101,7 @@ public class VillageTrustEditModeTests
         quests.StartQuest(quest);
         quests.FailQuest(quest.id);
 
-        Assert.That(trust.Value, Is.EqualTo(25));
+        Assert.That(trust.Value, Is.EqualTo(45));
     }
 
     [Test]
@@ -110,7 +113,7 @@ public class VillageTrustEditModeTests
         trust.ResetToStart();
         trust.LoadSaveData(data);
 
-        Assert.That(trust.Value, Is.EqualTo(42));
+        Assert.That(trust.Value, Is.EqualTo(62));
         Assert.That(trust.History.Count, Is.EqualTo(1));
         Assert.That(trust.History[0].reason, Is.EqualTo("giup ba"));
     }
@@ -119,7 +122,7 @@ public class VillageTrustEditModeTests
     public void RealQuestsCanReachBestEnding()
     {
         // Lam het cac nhiem vu tu nhan hien co phai du diem len muc Gan bo
-        int total = 30;
+        int total = trust.Value;
         foreach (var quest in Resources.LoadAll<QuestData>(QuestDatabase.ResourcesFolder))
         {
             if (quest.autoStart)
@@ -127,5 +130,74 @@ public class VillageTrustEditModeTests
         }
 
         Assert.That(trust.TierOf(total), Is.EqualTo(VillageTrustTier.High), "Tong diem toi da: " + total);
+    }
+
+    [Test]
+    public void AddOnceCountsOnlyOncePerKeyAndSurvivesSave()
+    {
+        Assert.That(trust.AddOnce("test:once", 5, "giup"), Is.EqualTo(5));
+        Assert.That(trust.AddOnce("test:once", 5, "giup"), Is.Zero);
+        Assert.That(trust.Value, Is.EqualTo(55));
+
+        var data = JsonUtility.FromJson<VillageTrustSaveData>(JsonUtility.ToJson(trust.CreateSaveData()));
+        trust.ResetToStart();
+        Assert.That(trust.HasAwarded("test:once"), Is.False, "New Game xoa danh sach");
+
+        trust.LoadSaveData(data);
+        Assert.That(trust.HasAwarded("test:once"), Is.True);
+        Assert.That(trust.AddOnce("test:once", 5), Is.Zero, "Nap lai van khong cong lan 2");
+    }
+
+    [Test]
+    public void DialogueChoiceTrustCannotBeFarmed()
+    {
+        var choice = new DialogueChoice("Chuc ba nam moi", 5);
+        DialogueUI.ApplyChoice(choice);
+        DialogueUI.ApplyChoice(choice);
+        Assert.That(trust.Value, Is.EqualTo(55));
+    }
+
+    [Test]
+    public void HelpingNpcGivesFiveOnceThenOfferDisappears()
+    {
+        var choices = NpcHelpOffers.ChoicesFor("ba", "Bà");
+        Assert.That(choices, Is.Not.Null);
+        Assert.That(choices[0].trustDelta, Is.EqualTo(VillageTrustEvents.HelpNpcPoints));
+        Assert.That(choices[1].trustDelta, Is.Zero, "Lua chon chao khong cong diem");
+
+        DialogueUI.ApplyChoice(choices[0]);
+        Assert.That(trust.Value, Is.EqualTo(55));
+        Assert.That(NpcHelpOffers.ChoicesFor("ba", "Bà"), Is.Null, "Giup roi thi khong hoi lai");
+        Assert.That(NpcHelpOffers.ChoicesFor("khach_cho_test", "Khach"), Is.Null, "NPC khong co trong bang");
+    }
+
+    [Test]
+    public void MarketProtectionQuestGivesEventBonus()
+    {
+        // Quest su kien rieng cho test (khong dung id that de khong go quest that khoi QuestDatabase)
+        Assert.That(VillageTrustEvents.QuestBonus.ContainsKey("bao_ke_cho"), Is.True);
+        VillageTrustEvents.QuestBonus["test_event_quest"] = ("event:test", VillageTrustEvents.EventPoints, "Test su kien");
+        try
+        {
+            var quest = Quest("test_event_quest", 0, 0);
+            quests.StartQuest(quest);
+            quests.Report(ObjectiveType.Talk, "test_ba");
+            Assert.That(trust.Value, Is.EqualTo(50 + VillageTrustEvents.EventPoints));
+        }
+        finally
+        {
+            VillageTrustEvents.QuestBonus.Remove("test_event_quest");
+        }
+    }
+
+    [Test]
+    public void FinalBattleLossesMatchScript()
+    {
+        trust.Add(40);
+        Assert.That(VillageTrustEvents.MaiDestroyed(), Is.EqualTo(-20));
+        Assert.That(VillageTrustEvents.MaiDestroyed(), Is.Zero, "Cay mai chi tinh 1 lan");
+        Assert.That(VillageTrustEvents.PotDestroyed(), Is.EqualTo(-10));
+        Assert.That(VillageTrustEvents.HouseDestroyed("a"), Is.EqualTo(-10));
+        Assert.That(trust.Value, Is.EqualTo(50));
     }
 }
