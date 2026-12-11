@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4429e74fe3b84784ca66c43503ec7343, type: 3}
+  m_Name: Shop_DogFood
+  m_EditorClassIdentifier: Assembly-CSharp::ShopData
+  shopId: dog_food_shop
+  shopName: "Gian th\u1EE9c \u0103n cho ch\xF3"
+  vendorName: "C\xF4 b\xE1n th\u1EE9c \u0103n"
+  greeting: "Ch\xE1u mua \xEDt th\u1EE9c \u0103n mang theo nh\xE9! G\u1EB7p ch\xF3
+    hoang th\xEC cho ch\xFAng \u0103n \u0111\u1EC3 ch\xFAng b\xECnh t\u0129nh h\u01A1n."
+  items:
+  - item: {fileID: 11400000, guid: d3157a24a368f854785901e4cee4053a, type: 2}
+    buyPrice: 5
+    canSell: 0
+    sellPrice: 0

@@ -195,7 +195,7 @@ public class ShopUI : MonoBehaviour
 
     private void ShowSellTab()
     {
-        if (!isOpen || !isBuying)
+        if (!isOpen || !isBuying || !SupportsSelling())
             return;
 
         isBuying = false;
@@ -203,8 +203,27 @@ public class ShopUI : MonoBehaviour
         BuildItemList();
     }
 
+    private bool SupportsSelling()
+    {
+        if (currentShop == null || currentShop.items == null)
+            return false;
+
+        foreach (ShopItem entry in currentShop.items)
+        {
+            if (entry != null && entry.item != null &&
+                !string.IsNullOrEmpty(entry.item.id) && entry.canSell &&
+                entry.item.type != ItemType.Quest && entry.sellPrice > 0)
+                return true;
+        }
+
+        return false;
+    }
+
     private void RefreshTabs()
     {
+        // Re-evaluate ShopData on every open/tab refresh, regardless of inventory.
+        sellTabButton.gameObject.SetActive(SupportsSelling());
+
         buyTabButton.image.color =
             isBuying ? activeTabColor : inactiveTabColor;
 
