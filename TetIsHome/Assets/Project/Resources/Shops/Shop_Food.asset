@@ -30,10 +30,6 @@ MonoBehaviour:
     buyPrice: 10
     canSell: 0
     sellPrice: 0
-  - item: {fileID: 11400000, guid: 8720f19197c2ef048b55fa8ef43ca734, type: 2}
-    buyPrice: 15
-    canSell: 0
-    sellPrice: 0
   - item: {fileID: 11400000, guid: 4ba4499c8c31b904cb4ca753d26f0021, type: 2}
     buyPrice: 12
     canSell: 1
@@ -42,7 +38,3 @@ MonoBehaviour:
     buyPrice: 8
     canSell: 1
     sellPrice: 4
-  - item: {fileID: 11400000, guid: d3157a24a368f854785901e4cee4053a, type: 2}
-    buyPrice: 5
-    canSell: 0
-    sellPrice: 0

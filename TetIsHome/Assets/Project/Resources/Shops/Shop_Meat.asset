@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4429e74fe3b84784ca66c43503ec7343, type: 3}
+  m_Name: Shop_Meat
+  m_EditorClassIdentifier: Assembly-CSharp::ShopData
+  shopId: meat_shop
+  shopName: "Gian h\xE0ng th\u1ECBt"
+  vendorName: "B\xE1c b\xE1n th\u1ECBt"
+  greeting: "Th\u1ECBt ba ch\u1EC9 t\u01B0\u01A1i \u0111\xE2y ch\xE1u! Mua v\u1EC1
+    g\xF3i b\xE1nh ch\u01B0ng \u0111\xF3n T\u1EBFt nh\xE9!"
+  items:
+  - item: {fileID: 11400000, guid: 8720f19197c2ef048b55fa8ef43ca734, type: 2}
+    buyPrice: 15
+    canSell: 0
+    sellPrice: 0
