@@ -78,14 +78,52 @@ public class DayNightEditModeTests
     }
 
     [Test]
-    public void ClockStopsAtDuskUntilMilestoneDone()
+    public void DayEndsAtDuskEvenIfMilestoneNotDone()
     {
+        var unfinished = Quest("test_dn_28");
+        quests.StartQuest(unfinished);
+
+        RunUntil(() => clock.Day == 29 && clock.CurrentPhase == DayNightManager.Phase.Day);
+
+        // Viec ngay 28 chua xong van con dang lam, lam tiep duoc o ngay 29
+        Assert.That(quests.GetState(unfinished.id), Is.EqualTo(QuestState.Active));
+        Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("06:30"));
+    }
+
+    [Test]
+    public void ClockHoldsAtDuskWhenAutoAdvanceOff()
+    {
+        clock.AutoAdvanceDay = false;
         for (int i = 0; i < 2000; i++)
             clock.Tick(1f);
 
         Assert.That(clock.Day, Is.EqualTo(28));
         Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("17:30"));
         Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Day));
+    }
+
+    [Test]
+    public void NewYearsEveFailsUnfinishedQuests()
+    {
+        var done = Quest("test_dn_done");
+        var left = Quest("test_dn_left");
+        Finish(done);
+        quests.StartQuest(left);
+
+        clock.SetTime(30, 10f * 60f);
+        clock.StartNewYearsEveNow();
+
+        Assert.That(quests.GetState(left.id), Is.EqualTo(QuestState.Failed));
+        Assert.That(quests.GetState(done.id), Is.EqualTo(QuestState.Completed));
+    }
+
+    [Test]
+    public void SetTimePastDuskIsNotPulledBack()
+    {
+        clock.AutoAdvanceDay = false;
+        clock.SetTime(28, 21f * 60f);
+        clock.Tick(1f);
+        Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("21:00"));
     }
 
     [Test]

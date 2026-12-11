@@ -27,4 +27,14 @@ public class DayNightSceneSettings : MonoBehaviour
     [Tooltip("Doi do sang skybox (_Exposure) theo gio")]
     public bool driveSkybox = true;
     [Range(0f, 1f)] public float nightSkyExposure = 0.12f;
+
+    [Header("Den long (LanternNightGlow)")]
+    [Tooltip("Tu thap den long trong map khi troi toi (object co ten chua 'lantern' / 'den long')")]
+    public bool autoLanternGlow = true;
+    [Tooltip("Bat dau sang khi do toi vuot muc nay")]
+    [Range(0f, 1f)] public float lanternThreshold = 0.25f;
+    [Tooltip("Do phat sang cua vo den (chi vung do / cam / vang tren texture)")]
+    [Min(0f)] public float lanternEmission = 1.6f;
+    [Tooltip("Do sang den diem tu them")]
+    [Min(0f)] public float lanternLightIntensity = 2.2f;
 }

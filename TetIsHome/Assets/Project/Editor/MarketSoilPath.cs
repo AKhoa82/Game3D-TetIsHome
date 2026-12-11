@@ -349,6 +349,13 @@ public sealed class MarketSoilPath
         return InBounds(c) && walkable[c.x, c.y];
     }
 
+    /// <summary>Diem p nam tren duong son (ke ca cho dang bi vat chiem).</summary>
+    public bool IsRoad(Vector3 p)
+    {
+        var c = ToCell(p);
+        return InBounds(c) && road[c.x, c.y];
+    }
+
     /// <summary>O duong trong gan diem p nhat; khong co thi lay o duong (bi chiem) gan nhat.</summary>
     public bool NearestWalkable(Vector3 p, float maxDistance, out Vector3 result)
     {
