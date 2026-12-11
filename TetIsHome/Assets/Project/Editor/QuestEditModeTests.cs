@@ -253,7 +253,13 @@ public class QuestEditModeTests
         // Moi quest tu nhan chi dung muc tieu lam duoc voi noi dung hien co (nhat do, vao map, duoi chuot,
         // noi chuyen / chon chu voi NPC da dat trong MapCho)
         var marketTalk = new[] { "nguoi_ban_hoa", "ong_do" };
-        var marketEvents = new[] { "xin_chu" };
+        // Su kien Custom: xin chu o cho + cac buoc goi banh o nha ba (02_House: dat la dong, nhat / trai chieu, goi banh)
+        var marketEvents = new[]
+        {
+            "xin_chu",
+            BanhChungRecipe.LeafPlacedEvent, BanhChungRecipe.WrappedEvent,
+            WovenMatQuestState.PickedEvent, WovenMatQuestState.PlacedEvent
+        };
         foreach (var quest in Resources.LoadAll<QuestData>(QuestDatabase.ResourcesFolder))
         {
             if (!quest.autoStart)

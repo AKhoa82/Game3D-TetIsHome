@@ -32,5 +32,5 @@ MonoBehaviour:
   - itemId: mut_tet
     amount: 1
   trustReward: 5
-  trustPenalty: 0
+  trustPenalty: 5
   nextQuestId: 

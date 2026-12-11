@@ -10,7 +10,18 @@ public static class DayNightDebugMenu
     {
         var clock = DayNightManager.Instance;
         clock.SetTime(clock.Day, hour * 60f);
-        Debug.Log("[DayNight] " + DayNightManager.DayLabel(clock.Day) + " " + DayNightManager.ClockLabel(clock.Minutes));
+        // Dung dong ho de xem anh sang (khong thi qua 17:30 se tu het ngay)
+        clock.Frozen = true;
+        Debug.Log("[DayNight] " + DayNightManager.DayLabel(clock.Day) + " " + DayNightManager.ClockLabel(clock.Minutes) +
+                  " - dong ho dang DUNG. Chay lai: Tools > TetIsHome > Day Night > Dung / chay dong ho");
+    }
+
+    [MenuItem(Root + "Dung / chay dong ho")]
+    private static void ToggleFreeze()
+    {
+        var clock = DayNightManager.Instance;
+        clock.Frozen = !clock.Frozen;
+        Debug.Log("[DayNight] Dong ho " + (clock.Frozen ? "DUNG" : "CHAY") + " luc " + DayNightManager.ClockLabel(clock.Minutes));
     }
 
     [MenuItem(Root + "Gio: 06:30 Sang")] private static void Morning() => Set(6.5f);
@@ -37,6 +48,7 @@ public static class DayNightDebugMenu
         Debug.Log("[DayNight] Time.timeScale = " + Time.timeScale);
     }
 
+    [MenuItem(Root + "Dung / chay dong ho", true)]
     [MenuItem(Root + "Gio: 06:30 Sang", true)]
     [MenuItem(Root + "Gio: 12:00 Trua", true)]
     [MenuItem(Root + "Gio: 17:30 Hoang hon", true)]

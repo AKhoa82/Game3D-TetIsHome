@@ -52,5 +52,5 @@ MonoBehaviour:
   coinReward: 0
   itemRewards: []
   trustReward: 10
-  trustPenalty: 0
+  trustPenalty: 5
   nextQuestId: 

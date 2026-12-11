@@ -75,11 +75,12 @@ public class DayNightManager : MonoBehaviour
     public const float MinutesPerDay = 24f * 60f;
 
     [Header("Thoi gian")]
-    [Tooltip("So giay that cho 1 gio trong game (60 = 1 ngay 06:30 -> 17:30 mat ~11 phut)")]
-    [SerializeField, Min(1f)] private float secondsPerGameHour = 60f;
+    [Tooltip("So giay that cho 1 gio trong game (90 = 1 ngay 06:30 -> 17:30 mat ~16 phut)")]
+    [SerializeField, Min(1f)] private float secondsPerGameHour = 90f;
     [Tooltip("Gio bat dau moi ngay (phut tu 00:00). 390 = 06:30")]
     [SerializeField, Range(0f, 1439f)] private float dayStartMinutes = 6f * 60f + 30f;
-    [Tooltip("Dong ho dung o day cho toi khi xong viec trong ngay. 1050 = 17:30")]
+    [Tooltip("Toi gio nay thi het ngay (troi toi roi ngu), du chua xong viec. 1050 = 17:30. " +
+             "Viec chua xong van lam tiep duoc o ngay sau; toi dem giao thua moi tinh that bai.")]
     [SerializeField, Range(0f, 1439f)] private float duskHoldMinutes = 17f * 60f + 30f;
     [Tooltip("Gio troi toi han sau khi xong viec (truoc khi ngu). 1290 = 21:30")]
     [SerializeField, Range(0f, 1439f)] private float nightMinutes = 21f * 60f + 30f;
@@ -112,6 +113,10 @@ public class DayNightManager : MonoBehaviour
     private float nextSaveAt;
     private bool inGameplayScene;
     private QuestManager hookedQuests;
+    private bool eveQuestsResolved;
+
+    /// <summary>Dung dong ho (menu debug / cinematic). Khong luu vao file.</summary>
+    public bool Frozen { get; set; }
 
     /// <summary>Bat dau mot ngay moi (sau man hinh toi, hoac khi New Game / nap file).</summary>
     public event Action<int> OnDayStarted;
@@ -257,6 +262,8 @@ public class DayNightManager : MonoBehaviour
         minutes = dayStartMinutes;
         phase = Phase.Day;
         sleepTimer = 0f;
+        eveQuestsResolved = false;
+        Frozen = false;
     }
 
     public void HookQuests()
@@ -287,6 +294,7 @@ public class DayNightManager : MonoBehaviour
             var go = new GameObject("DayNightLighting");
             SceneManager.MoveGameObjectToScene(go, scene);
             go.AddComponent<DayNightLighting>();
+            go.AddComponent<LanternNightGlow>(); // thap den long ban dem (khong sua scene)
         }
 
         Save();
@@ -307,7 +315,7 @@ public class DayNightManager : MonoBehaviour
             return;
 
         // Dong ho chi chay trong map choi, khong chay khi mo menu / hoi thoai
-        bool running = inGameplayScene && !UIState.IsMenuOpen;
+        bool running = inGameplayScene && !UIState.IsMenuOpen && !Frozen;
         if (running || phase == Phase.Sleep)
             Tick(phase == Phase.Sleep ? Time.unscaledDeltaTime : Time.deltaTime);
 
@@ -326,12 +334,16 @@ public class DayNightManager : MonoBehaviour
         {
             case Phase.Day:
             {
-                float before = minutes;
-                minutes = Mathf.Min(duskHoldMinutes, minutes + dt * 60f / secondsPerGameHour);
-                if (minutes != before) MarkDirty();
+                // Gio da duoc dat qua 17:30 (SetTime) thi giu nguyen, khong keo nguoc
+                if (minutes < duskHoldMinutes)
+                {
+                    minutes = Mathf.Min(duskHoldMinutes, minutes + dt * 60f / secondsPerGameHour);
+                    MarkDirty();
+                }
 
-                // Moc da xong tu truoc: het ngay binh thuong roi moi chuyen
-                if (minutes >= duskHoldMinutes && autoAdvanceDay && IsMilestoneMet(day))
+                // Het gio la het ngay, xong viec hay chua (chua xong: lam tiep ngay sau, giao thua moi tinh that bai).
+                // Tat autoAdvanceDay: dong ho dung o 17:30 cho toi khi goi Sleep().
+                if (minutes >= duskHoldMinutes && autoAdvanceDay)
                     BeginDusk();
                 break;
             }
@@ -377,6 +389,9 @@ public class DayNightManager : MonoBehaviour
 
             case Phase.NewYearsEve:
             {
+                // Nap file luu dang o dem giao thua (vd thoat game giua chung) -> van chot viec chua xong
+                ResolveUnfinishedQuests();
+
                 const float end = MinutesPerDay - 1f;
                 bool wasBefore = minutes < end;
                 minutes = Mathf.Min(end, minutes + dt * 60f / secondsPerGameHour);
@@ -445,7 +460,30 @@ public class DayNightManager : MonoBehaviour
         minutes = Mathf.Max(minutes, newYearsEveStartMinutes);
         MarkDirty();
         Save();
+        ResolveUnfinishedQuests();
         OnNewYearsEve?.Invoke();
+    }
+
+    /// <summary>
+    /// Toi dem giao thua: viec nao con dang lam tinh la that bai (tru Niem Tin theo QuestData.trustPenalty),
+    /// nen ket thuc se kem tron ven hon. Chay mot lan moi dem giao thua (ke ca khi nap file luu).
+    /// </summary>
+    private void ResolveUnfinishedQuests()
+    {
+        if (eveQuestsResolved)
+            return;
+
+        eveQuestsResolved = true;
+        var quests = QuestManager.Instance;
+        int failed = 0;
+        foreach (var p in quests.GetQuests(QuestState.Active))
+        {
+            if (quests.FailQuest(p.Quest.id))
+                failed++;
+        }
+
+        if (failed > 0)
+            Debug.Log("[DayNight] Dem giao thua: " + failed + " viec chua xong -> that bai");
     }
 
     /// <summary>Nhay thang toi mot ngay / gio (debug, cinematic, cot truyen).</summary>
@@ -458,6 +496,7 @@ public class DayNightManager : MonoBehaviour
         minutes = Mathf.Clamp(newMinutes, 0f, MinutesPerDay - 1f);
         phase = Phase.Day;
         sleepTimer = 0f;
+        eveQuestsResolved = false;
         MarkDirty();
         Save();
         if (dayChanged)
@@ -537,6 +576,7 @@ public class DayNightManager : MonoBehaviour
             day = data.day;
             minutes = data.minutes;
             phase = data.newYearsEve && day == LastDay ? Phase.NewYearsEve : Phase.Day;
+            eveQuestsResolved = false;
             if (phase == Phase.Day)
                 minutes = Mathf.Min(minutes, duskHoldMinutes);
             sleepTimer = 0f;
