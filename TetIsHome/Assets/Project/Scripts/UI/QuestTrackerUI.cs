@@ -26,6 +26,12 @@ public class QuestTrackerUI : MonoBehaviour
     [SerializeField] private float bannerSeconds = 2.8f;
     [SerializeField] private float dropdownSeconds = 0.15f;
 
+    [Header("Danh sach nhiem vu")]
+    [Tooltip("Chieu cao toi da cua phan danh sach (don vi canvas 1920x1080). Dai hon thi cuon chuot de xem.")]
+    [SerializeField] private float maxListHeight = 460f;
+    [Tooltip("So pixel cuon moi nac lan chuot")]
+    [SerializeField] private float wheelStep = 70f;
+
     private static readonly Color Gold = new Color(1f, 0.85f, 0.42f, 1f);
     private static readonly Color Cream = new Color(1f, 0.95f, 0.84f, 1f);
     private static readonly Color LiXiRed = new Color(0.86f, 0.12f, 0.08f, 1f);
@@ -41,6 +47,13 @@ public class QuestTrackerUI : MonoBehaviour
 
     private const float IconSize = 84f;
     private const float ScreenMargin = 36f;
+    private const float DropdownWidth = 500f;
+    private const int DropdownPadX = 26;
+    private const float ScrollbarWidth = 6f;
+    private const float ScrollbarGap = 16f;
+    // Phan chiem cho phia tren danh sach (icon + tieu de) va chua lai phia duoi man hinh
+    private const float ReservedTop = 250f;
+    private const float ReservedBottom = 200f;
 
     // Icon
     private CanvasGroup iconGroup;
@@ -55,7 +68,16 @@ public class QuestTrackerUI : MonoBehaviour
     private RectTransform dropdownRect;
     private Text dropdownHeader;
     private Text dropdownBody;
+    private ScrollRect dropdownScroll;
+    private LayoutElement scrollLayout;
+    private RectTransform canvasRect;
+    private float bodyHeight;
+    private float viewportHeight;
+    private float activeQuestOffset = -1f;
     private bool dropdownOpen;
+    // Khung mo thi tha con tro de camera dung yen; dong thi khoa lai (chi khi chinh khung da tha)
+    private bool releasedCursor;
+    private bool cursorWasVisible;
     private float dropdownProgress;
 
     // Bang thong bao
@@ -140,6 +162,7 @@ public class QuestTrackerUI : MonoBehaviour
 
         // Chi hien icon o map choi (co Player), an o man hinh tieu de / intro
         inGameplayScene = GameProgress.SceneHasPlayer(scene);
+        releasedCursor = false; // scene moi tu quan ly con tro (man hinh tieu de can chuot tu do)
         SetDropdown(false, true);
 
         if (inGameplayScene)
@@ -170,6 +193,13 @@ public class QuestTrackerUI : MonoBehaviour
         if (!visible && dropdownOpen)
             SetDropdown(false);
 
+        // Bam chuot ra ngoai khung -> camera khoa chuot lai -> dong khung luon
+        if (dropdownOpen && releasedCursor && Cursor.lockState == CursorLockMode.Locked)
+        {
+            releasedCursor = false;
+            SetDropdown(false);
+        }
+
         Keyboard keyboard = Keyboard.current;
         if (visible && keyboard != null)
         {
@@ -178,6 +208,9 @@ public class QuestTrackerUI : MonoBehaviour
             else if (dropdownOpen && keyboard.escapeKey.wasPressedThisFrame)
                 SetDropdown(false);
         }
+
+        if (dropdownOpen)
+            HandleWheel();
 
         AnimateIcon();
         AnimateDropdown();
@@ -240,10 +273,21 @@ public class QuestTrackerUI : MonoBehaviour
 
     private void SetDropdown(bool open, bool instant = false)
     {
+        bool opening = open && inGameplayScene && !dropdownOpen;
+        bool closing = dropdownOpen && !(open && inGameplayScene);
         dropdownOpen = open && inGameplayScene;
+
+        if (opening)
+            ReleaseCursor();
+        else if (closing)
+            RestoreCursor();
 
         if (dropdownOpen)
             Refresh();
+
+        // Moi mo: cuon toi nhiem vu dang lam (neu danh sach dai)
+        if (opening)
+            ScrollTo(activeQuestOffset >= 0f ? activeQuestOffset - 8f : 0f);
 
         if (instant)
         {
@@ -251,6 +295,33 @@ public class QuestTrackerUI : MonoBehaviour
             if (dropdownGroup != null)
                 AnimateDropdown();
         }
+    }
+
+    private void ReleaseCursor()
+    {
+        // Con tro dang khoa = camera dang xoay theo chuot -> tha ra de lan/keo danh sach
+        if (Cursor.lockState != CursorLockMode.Locked)
+            return;
+
+        cursorWasVisible = Cursor.visible;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        releasedCursor = true;
+    }
+
+    private void RestoreCursor()
+    {
+        if (!releasedCursor)
+            return;
+
+        releasedCursor = false;
+
+        // Dong vi mo tui do / tam dung thi de menu do tu quan ly con tro
+        if (UIState.IsMenuOpen || Cursor.lockState == CursorLockMode.Locked)
+            return;
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = cursorWasVisible;
     }
 
     // ------------------------------------------------------------------ noi dung
@@ -281,6 +352,7 @@ public class QuestTrackerUI : MonoBehaviour
         dropdownHeader.text = "VIỆC CẦN LÀM  <color=#FFFFFFAA>(" + done + "/" + entries.Count + ")</color>";
 
         var lines = new List<string>();
+        int activeLine = -1;
         if (entries.Count == 0)
             lines.Add("<color=#FFFFFFAA>Chưa có việc nào cần làm.</color>");
 
@@ -313,6 +385,10 @@ public class QuestTrackerUI : MonoBehaviour
             }
 
             // Dang lam: ten vang + tung muc tieu
+            bool tracked = quests != null && quests.Tracked == p;
+            if (activeLine < 0 || tracked)
+                activeLine = lines.Count;
+
             lines.Add("<color=" + GuideHUD.KeyColor + "><b>" + number + quest.Title + "</b></color>" +
                       (string.IsNullOrEmpty(quest.giverName)
                           ? ""
@@ -326,7 +402,77 @@ public class QuestTrackerUI : MonoBehaviour
         }
 
         dropdownBody.text = string.Join("\n", lines);
+        LayoutBody(lines, activeLine);
+    }
+
+    /// <summary>
+    /// Khung danh sach cao vua noi dung, toi da maxListHeight; dai hon thi hien thanh cuon.
+    /// </summary>
+    private void LayoutBody(List<string> lines, int activeLine)
+    {
+        float fullWidth = DropdownWidth - DropdownPadX * 2;
+        float maxHeight = MaxListHeight();
+
+        float height = MeasureText(dropdownBody.text, fullWidth);
+        bool scrolls = height > maxHeight + 0.5f;
+        float width = scrolls ? fullWidth - ScrollbarGap : fullWidth;
+        if (scrolls)
+            height = MeasureText(dropdownBody.text, width);
+
+        bodyHeight = height;
+        viewportHeight = Mathf.Min(height, maxHeight);
+        activeQuestOffset = activeLine > 0
+            ? MeasureText(string.Join("\n", lines.GetRange(0, activeLine)), width)
+            : activeLine == 0 ? 0f : -1f;
+
+        var content = dropdownBody.rectTransform;
+        content.sizeDelta = new Vector2(scrolls ? -ScrollbarGap : 0f, height);
+        scrollLayout.preferredHeight = viewportHeight;
+        dropdownScroll.verticalScrollbar.gameObject.SetActive(scrolls);
+
         LayoutRebuilder.ForceRebuildLayoutImmediate(dropdownRect);
+        ScrollTo(content.anchoredPosition.y); // giu vi tri cuon, kep lai neu noi dung ngan di
+    }
+
+    private float MaxListHeight()
+    {
+        // Man hinh thap (vd 16:10, cua so nho) thi khung ngan lai cho vua
+        float canvasHeight = canvasRect != null && canvasRect.rect.height > 0f ? canvasRect.rect.height : 1080f;
+        return Mathf.Clamp(canvasHeight - ReservedTop - ReservedBottom, 160f, maxListHeight);
+    }
+
+    private float MeasureText(string text, float width)
+    {
+        var settings = dropdownBody.GetGenerationSettings(new Vector2(width, 0f));
+        float height = dropdownBody.cachedTextGeneratorForLayout.GetPreferredHeight(text, settings) /
+                       dropdownBody.pixelsPerUnit;
+        return Mathf.Ceil(height) + 4f; // chua cho dau tieng Viet / net duoi
+    }
+
+    private void ScrollTo(float y)
+    {
+        if (dropdownScroll == null)
+            return;
+
+        float maxScroll = Mathf.Max(0f, bodyHeight - viewportHeight);
+        dropdownScroll.StopMovement();
+        dropdownBody.rectTransform.anchoredPosition = new Vector2(0f, Mathf.Clamp(y, 0f, maxScroll));
+    }
+
+    private void HandleWheel()
+    {
+        // Doc truc tiep tu chuot: con tro thuong bi khoa giua man hinh nen ScrollRect khong nhan duoc lan chuot
+        Mouse mouse = Mouse.current;
+        if (mouse == null || bodyHeight <= viewportHeight)
+            return;
+
+        float y = mouse.scroll.ReadValue().y;
+        if (Mathf.Approximately(y, 0f))
+            return;
+
+        // Tuy cau hinh Input System: 1 nac = 1 hoac 120
+        float notches = Mathf.Abs(y) >= 20f ? y / 120f : y;
+        ScrollTo(dropdownBody.rectTransform.anchoredPosition.y - notches * wheelStep);
     }
 
     private static string FormatObjective(QuestProgress p, int index)
@@ -433,6 +579,7 @@ public class QuestTrackerUI : MonoBehaviour
         var canvas = canvasGO.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 52; // tren GuideHUD (50), duoi tui do (60)
+        canvasRect = (RectTransform)canvasGO.transform;
 
         var scaler = canvasGO.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -508,7 +655,7 @@ public class QuestTrackerUI : MonoBehaviour
         dropdownRect.anchorMin = dropdownRect.anchorMax = new Vector2(1f, 1f);
         dropdownRect.pivot = new Vector2(1f, 1f);
         dropdownRect.anchoredPosition = new Vector2(-ScreenMargin + 6f, -ScreenMargin - IconSize - 40f);
-        dropdownRect.sizeDelta = new Vector2(500f, 0f);
+        dropdownRect.sizeDelta = new Vector2(DropdownWidth, 0f);
 
         dropdownGroup = back.gameObject.AddComponent<CanvasGroup>();
         dropdownGroup.alpha = 0f;
@@ -528,7 +675,7 @@ public class QuestTrackerUI : MonoBehaviour
         notch.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
         var layout = back.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(26, 26, 18, 22);
+        layout.padding = new RectOffset(DropdownPadX, DropdownPadX, 18, 22);
         layout.spacing = 10f;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
@@ -546,8 +693,59 @@ public class QuestTrackerUI : MonoBehaviour
         var line = CreateImage("Separator", dropdownRect, null, new Color(Gold.r, Gold.g, Gold.b, 0.4f));
         line.gameObject.AddComponent<LayoutElement>().preferredHeight = 2f;
 
-        dropdownBody = CreateText("Body", dropdownRect, 23, Cream, TextAnchor.UpperLeft);
+        // Vung cuon: cao toi da MaxListHeight, cat phan thua (RectMask2D)
+        var viewport = CreateImage("BodyScroll", dropdownRect, null, new Color(0f, 0f, 0f, 0f));
+        viewport.raycastTarget = true; // de keo noi dung khi con tro dang tu do
+        viewport.gameObject.AddComponent<RectMask2D>();
+        scrollLayout = viewport.gameObject.AddComponent<LayoutElement>();
+        scrollLayout.preferredHeight = 0f;
+
+        dropdownBody = CreateText("Body", viewport.rectTransform, 23, Cream, TextAnchor.UpperLeft);
         dropdownBody.lineSpacing = 1.1f;
+        var content = dropdownBody.rectTransform;
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = Vector2.zero;
+
+        dropdownScroll = viewport.gameObject.AddComponent<ScrollRect>();
+        dropdownScroll.viewport = viewport.rectTransform;
+        dropdownScroll.content = content;
+        dropdownScroll.horizontal = false;
+        dropdownScroll.vertical = true;
+        dropdownScroll.movementType = ScrollRect.MovementType.Clamped;
+        dropdownScroll.scrollSensitivity = 0f; // lan chuot tu xu ly trong HandleWheel (tranh cuon 2 lan)
+        dropdownScroll.verticalScrollbar = BuildScrollbar(viewport.rectTransform);
+        dropdownScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+    }
+
+    private Scrollbar BuildScrollbar(RectTransform parent)
+    {
+        var track = CreateImage("Scrollbar", parent, null, new Color(Gold.r, Gold.g, Gold.b, 0.15f));
+        track.raycastTarget = true;
+        var rect = track.rectTransform;
+        rect.anchorMin = new Vector2(1f, 0f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(ScrollbarWidth, 0f);
+
+        var area = new GameObject("SlidingArea", typeof(RectTransform));
+        area.transform.SetParent(rect, false);
+        Stretch((RectTransform)area.transform);
+
+        var handle = CreateImage("Handle", area.transform, null, new Color(Gold.r, Gold.g, Gold.b, 0.85f));
+        handle.raycastTarget = true;
+        Stretch(handle.rectTransform);
+
+        var bar = track.gameObject.AddComponent<Scrollbar>();
+        bar.handleRect = handle.rectTransform;
+        bar.targetGraphic = handle;
+        bar.direction = Scrollbar.Direction.BottomToTop;
+        bar.navigation = new Navigation { mode = Navigation.Mode.None };
+        bar.gameObject.SetActive(false);
+        return bar;
     }
 
     private void BuildBanner(Transform root)
