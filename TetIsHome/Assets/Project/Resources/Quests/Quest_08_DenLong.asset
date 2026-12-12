@@ -13,17 +13,25 @@ MonoBehaviour:
   m_Name: Quest_08_DenLong
   m_EditorClassIdentifier: 
   id: den_long
-  title: "\u00C1nh \u0111\u00E8n cu\u1ED1i n\u0103m"
-  description: "T\u00ECm \u0111\u00E8n l\u1ED3ng \u0111\u1ECF \u0111\u1EC3 treo trang tr\u00ED \u0111\u00F3n giao th\u1EEBa."
-  giverName: ""
+  title: "\xC1nh \u0111\xE8n cu\u1ED1i n\u0103m"
+  description: "T\xECm \u0111\xE8n l\u1ED3ng \u0111\u1ECF \u0111\u1EC3 treo trang
+    tr\xED \u0111\xF3n giao th\u1EEBa."
+  giverName: 
   order: 6
   sequential: 0
   objectives:
   - type: 0
     targetId: lantern
     amount: 1
-    description: "T\u00ECm \u0111\u00E8n l\u1ED3ng \u0111\u1ECF"
+    description: "T\xECm \u0111\xE8n l\u1ED3ng \u0111\u1ECF"
+    consumeItems: 1
+  - type: 5
+    targetId: treo_den_long
+    amount: 1
+    description: "Treo \u0111\xE8n l\u1ED3ng trang tr\xED trong l\xE0ng"
     consumeItems: 0
+  requiresTurnIn: 1
+  turnInScene: 03_ResidentialArea
   autoStart: 1
   requiredQuestId: ve_nha_ba
   itemsOnStart: []
