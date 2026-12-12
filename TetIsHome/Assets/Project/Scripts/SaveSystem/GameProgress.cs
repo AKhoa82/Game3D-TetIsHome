@@ -165,6 +165,7 @@ public static class GameProgress
         QuestManager.Instance.DeleteSave();
         VillageTrustManager.Instance.ResetToStart();
         DayNightManager.Instance.ResetToStart();
+        EndingManager.ResetForNewGame();
 
         // Cap 100 xu khoi dau cho nguoi choi
         GameSession.Instance.AddCoins(100);

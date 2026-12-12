@@ -127,8 +127,8 @@ public class LanternNightGlow : MonoBehaviour
 
     private void Update()
     {
-        var clock = DayNightManager.Instance;
-        float target = Mathf.InverseLerp(threshold, Mathf.Min(1f, threshold + 0.25f), clock.NightFactor);
+        float night = DayNightManager.NightFactorAt(DayNightSceneSettings.MinutesFor(settings));
+        float target = Mathf.InverseLerp(threshold, Mathf.Min(1f, threshold + 0.25f), night);
         if (Mathf.Abs(target - shown) < 0.002f)
             return;
 
