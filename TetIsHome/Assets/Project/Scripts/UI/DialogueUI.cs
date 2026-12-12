@@ -26,6 +26,8 @@ public class DialogueChoice
     public string trustKey;
     [Tooltip("Ly do hien trong lich su Niem Tin (de trong = 'Hoi thoai: ...')")]
     public string trustReason;
+    // Runtime-only action for transactional choices; never serialized into NPC assets.
+    [NonSerialized] public Action onSelected;
 
     public DialogueChoice() { }
 
@@ -466,6 +468,8 @@ public class DialogueUI : MonoBehaviour
     {
         if (choice == null)
             return;
+
+        choice.onSelected?.Invoke();
 
         // Moi lua chon chi tinh Niem Tin 1 lan (noi lai / chon lai khong cong them)
         if (choice.trustDelta != 0)

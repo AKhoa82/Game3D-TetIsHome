@@ -270,7 +270,10 @@ public class QuestEditModeTests
                 Assert.That(objective.type == ObjectiveType.Collect || objective.type == ObjectiveType.Reach ||
                             (objective.type == ObjectiveType.Defeat && objective.targetId == QuestWorldEvents.RatTargetId) ||
                             (objective.type == ObjectiveType.Talk && System.Array.IndexOf(marketTalk, objective.targetId) >= 0) ||
-                            (objective.type == ObjectiveType.Custom && System.Array.IndexOf(marketEvents, objective.targetId) >= 0),
+                            (objective.type == ObjectiveType.Custom && System.Array.IndexOf(marketEvents, objective.targetId) >= 0) ||
+                            (quest.id == QuestManager.LuckyMoneyQuestId && objective.type == ObjectiveType.Custom &&
+                             objective.targetId != null && objective.targetId.StartsWith("li_xi:") &&
+                             QuestManager.IsLuckyMoneyRecipient(objective.targetId.Substring("li_xi:".Length))),
                     Is.True, quest.id + ": muc tieu '" + objective.targetId + "' chua lam duoc trong map hien tai");
             }
         }

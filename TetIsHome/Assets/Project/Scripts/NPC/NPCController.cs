@@ -655,6 +655,10 @@ public partial class NPCController : MonoBehaviour
         if (choices == null || choices.Count == 0)
             choices = NpcHelpOffers.ChoicesFor(npcId, displayName);
 
+        var luckyMoney = GetComponent<LuckyMoneyRecipient>();
+        if (luckyMoney != null)
+            choices = luckyMoney.AppendChoices(choices);
+
         // Bao Talk truoc de lua chon trong hoi thoai (su kien Custom) tinh dung thu tu muc tieu
         QuestManager.Instance.Report(ObjectiveType.Talk, npcId);
 

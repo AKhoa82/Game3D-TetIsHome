@@ -16,6 +16,7 @@ public class QuestSaveData
 public class SavedQuest
 {
     public string id;
+    public int objectiveSchemaVersion;
     public QuestState state;
     public int currentIndex;
     public int[] progress;
@@ -30,7 +31,7 @@ public class SavedQuest
 /// Muc tieu Collect tu dem theo tui do, khong can bao.
 /// Tu nap tien do da luu khi game chay, tu luu moi khi co thay doi va khi thoat game.
 /// </summary>
-public class QuestManager : MonoBehaviour
+public partial class QuestManager : MonoBehaviour
 {
     private static QuestManager instance;
 
@@ -238,6 +239,9 @@ public class QuestManager : MonoBehaviour
 
         foreach (var p in GetQuests(QuestState.Active))
         {
+            // Recipient objectives can only advance through the inventory/save transaction.
+            if (p.Quest.id == LuckyMoneyQuestId && type == ObjectiveType.Custom)
+                continue;
             // Recheck ingredients before accepting the final NPC interaction.
             if (p.Quest.requiresTurnIn)
                 Evaluate(p);
@@ -444,6 +448,12 @@ public class QuestManager : MonoBehaviour
                 inventory.Add(reward.itemId, reward.amount);
         }
 
+        FinishCompletion(p);
+        return true;
+    }
+
+    private void FinishCompletion(QuestProgress p)
+    {
         if (Tracked == p)
             Tracked = FirstActive();
 
@@ -454,7 +464,6 @@ public class QuestManager : MonoBehaviour
             StartQuest(p.Quest.nextQuestId);
 
         StartAvailableQuests();
-        return true;
     }
 
     private bool CommitTurnIn(QuestProgress p)
@@ -581,6 +590,7 @@ public class QuestManager : MonoBehaviour
             data.quests.Add(new SavedQuest
             {
                 id = p.Quest.id,
+                objectiveSchemaVersion = p.Quest.id == LuckyMoneyQuestId ? 1 : 0,
                 state = p.State,
                 currentIndex = p.CurrentIndex,
                 progress = (int[])p.progress.Clone()
@@ -612,6 +622,13 @@ public class QuestManager : MonoBehaviour
                 for (int i = 0; i < count; i++)
                     p.progress[i] = Mathf.Clamp(saved.progress[i], 0, quest.objectives[i].amount);
                 p.CurrentIndex = Mathf.Clamp(saved.currentIndex, 0, p.ObjectiveCount);
+                // Old li_xi progress meant collecting an envelope, not giving one.
+                // Preserve finished quests/rewards; never reinterpret old active progress as a gift.
+                if (quest.id == LuckyMoneyQuestId && saved.objectiveSchemaVersion == 0)
+                {
+                    Array.Clear(p.progress, 0, p.progress.Length);
+                    p.CurrentIndex = 0;
+                }
                 quests[quest.id] = p;
             }
 

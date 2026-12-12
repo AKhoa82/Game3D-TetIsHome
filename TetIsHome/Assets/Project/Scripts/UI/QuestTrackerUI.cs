@@ -389,7 +389,15 @@ public class QuestTrackerUI : MonoBehaviour
             if (activeLine < 0 || tracked)
                 activeLine = lines.Count;
 
-            lines.Add("<color=" + GuideHUD.KeyColor + "><b>" + number + quest.Title + "</b></color>" +
+            string progressLabel = "";
+            if (quest.id == QuestManager.LuckyMoneyQuestId)
+            {
+                int received = 0;
+                for (int i = 0; i < p.ObjectiveCount; i++)
+                    if (p.IsObjectiveDone(i)) received++;
+                progressLabel = " (" + received + "/" + p.ObjectiveCount + ")";
+            }
+            lines.Add("<color=" + GuideHUD.KeyColor + "><b>" + number + quest.Title + progressLabel + "</b></color>" +
                       (string.IsNullOrEmpty(quest.giverName)
                           ? ""
                           : "  <size=18><color=#FFFFFF99>· " + quest.giverName + "</color></size>"));

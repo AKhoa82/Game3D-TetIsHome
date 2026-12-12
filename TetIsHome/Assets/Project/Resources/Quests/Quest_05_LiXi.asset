@@ -13,17 +13,30 @@ MonoBehaviour:
   m_Name: Quest_05_LiXi
   m_EditorClassIdentifier: 
   id: li_xi
-  title: "Nh\u1EEFng bao l\u00EC x\u00EC"
-  description: "Chu\u1EA9n b\u1ECB bao l\u00EC x\u00EC \u0111\u1EC3 m\u1EEBng tu\u1ED5i c\u00E1c em nh\u1ECF trong x\u00F3m."
-  giverName: "B\u00E0"
+  title: "Nh\u1EEFng bao l\xEC x\xEC"
+  description: "T\xECm \u0111\u1EE7 ba bao l\xEC x\xEC r\u1ED3i m\u1EEBng tu\u1ED5i
+    B\xE9 Na, B\xE9 Bi v\xE0 B\xE9 T\xED \u1EDF s\xE2n \u0111\xECnh."
+  giverName: "B\xE0"
   order: 4
   sequential: 0
   objectives:
-  - type: 0
-    targetId: lucky_money
+  - type: 5
+    targetId: li_xi:be_na
     amount: 1
-    description: "T\u00ECm bao l\u00EC x\u00EC \u0111\u1ECF"
+    description: "T\u1EB7ng l\xEC x\xEC cho B\xE9 Na"
     consumeItems: 0
+  - type: 5
+    targetId: li_xi:be_bi
+    amount: 1
+    description: "T\u1EB7ng l\xEC x\xEC cho B\xE9 Bi"
+    consumeItems: 0
+  - type: 5
+    targetId: li_xi:be_ti
+    amount: 1
+    description: "T\u1EB7ng l\xEC x\xEC cho B\xE9 T\xED"
+    consumeItems: 0
+  requiresTurnIn: 0
+  turnInScene: 
   autoStart: 1
   requiredQuestId: ve_nha_ba
   itemsOnStart: []
