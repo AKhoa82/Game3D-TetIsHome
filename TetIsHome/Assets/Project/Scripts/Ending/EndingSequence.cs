@@ -41,6 +41,7 @@ public class EndingSequence : MonoBehaviour
     private bool hasStage;
     private float previousTimeScale = 1f;
     private bool menuOpened;
+    private EndingMusic music;
 
     private bool advance;
     private bool skipAll;
@@ -147,6 +148,7 @@ public class EndingSequence : MonoBehaviour
         EnsureEventSystem();
 
         BuildUI();
+        music = EndingMusic.Create(transform, data.ending);
         StartCoroutine(Run());
         OnSequenceStarted?.Invoke(data.ending);
     }
@@ -281,6 +283,8 @@ public class EndingSequence : MonoBehaviour
         // Credits chay len
         yield return RollCredits();
 
+        if (music != null)
+            music.Duck();
         ShowButtons();
     }
 
@@ -396,7 +400,7 @@ public class EndingSequence : MonoBehaviour
             fireworkTimer -= dt;
             if (fireworkTimer <= 0f)
             {
-                fireworkTimer = UnityEngine.Random.Range(0.35f, 0.8f);
+                fireworkTimer = UnityEngine.Random.Range(0.45f, 1.0f);
                 StartCoroutine(Firework());
             }
         }
@@ -457,47 +461,119 @@ public class EndingSequence : MonoBehaviour
         graphic.color = c;
     }
 
+    // Phao hoa (ket thuc A): qua phao bay len -> no hai mau, moi tia co vet duoi, quang chop sang;
+    // moi lan no bao EndingAtmosphere loe sang san dinh + bau troi theo mau phao.
+    private const int FireworkSparks = 44;
+    private const int SparkTrail = 3;           // so cham cua moi tia (dau + 2 cham duoi)
+    private const float FireworkBurstSeconds = 2.6f;
+    private const float FireworkLaunchSeconds = 0.55f;
+
     private IEnumerator Firework()
     {
-        const int sparks = 22;
-        var center = new Vector2(UnityEngine.Random.Range(-760f, 760f), UnityEngine.Random.Range(120f, 420f));
-        Color color = Color.HSVToRGB(UnityEngine.Random.Range(0f, 1f) < 0.5f ? UnityEngine.Random.Range(0.0f, 0.14f)
-            : UnityEngine.Random.Range(0.5f, 0.95f), 0.55f, 1f);
-        float radius = UnityEngine.Random.Range(110f, 190f);
+        // Nua tren man hinh, lech hai ben (giua la cho chu)
+        float side = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+        var center = new Vector2(side * UnityEngine.Random.Range(160f, 640f), UnityEngine.Random.Range(200f, 400f));
+        Color color = RandomFireworkColor();
+        Color second = UnityEngine.Random.value < 0.5f ? Color.Lerp(color, Color.white, 0.55f) : RandomFireworkColor();
+        float radius = UnityEngine.Random.Range(330f, 520f);
 
-        var dots = new Image[sparks];
-        var dirs = new Vector2[sparks];
-        for (int i = 0; i < sparks; i++)
-        {
-            dots[i] = CreateImage("Spark", fireworksLayer, TetUIIcons.Dot, color);
-            var rect = dots[i].rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(9f, 9f);
-            rect.anchoredPosition = center;
-            float angle = (i + UnityEngine.Random.Range(-0.3f, 0.3f)) / sparks * Mathf.PI * 2f;
-            dirs[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * UnityEngine.Random.Range(0.75f, 1.05f);
-        }
-
-        const float duration = 1.6f;
+        // Qua phao bay len tu duoi man hinh, de lai vet sang mo
+        var rocket = CreateImage("Rocket", fireworksLayer, TetUIIcons.Dot, Color.Lerp(color, Color.white, 0.6f));
+        var rocketRect = rocket.rectTransform;
+        rocketRect.anchorMin = rocketRect.anchorMax = new Vector2(0.5f, 0.5f);
+        rocketRect.sizeDelta = new Vector2(12f, 12f);
+        var launchFrom = new Vector2(center.x + UnityEngine.Random.Range(-60f, 60f), -560f);
         float t = 0f;
-        while (t < duration)
+        while (t < FireworkLaunchSeconds)
         {
             t += Time.unscaledDeltaTime;
-            float k = t / duration;
-            float spread = 1f - (1f - k) * (1f - k) * (1f - k);
-            for (int i = 0; i < sparks; i++)
+            float k = t / FireworkLaunchSeconds;
+            rocketRect.anchoredPosition = Vector2.Lerp(launchFrom, center, 1f - (1f - k) * (1f - k));
+            SetAlpha(rocket, Mathf.Lerp(0.5f, 1f, k));
+            yield return null;
+        }
+        Destroy(rocket.gameObject);
+
+        EndingAtmosphere.FireworkBurst(color);
+
+        // Quang chop sang luc no
+        var flash = CreateImage("Flash", fireworksLayer, TetUISprites.Glow, color);
+        var flashRect = flash.rectTransform;
+        flashRect.anchorMin = flashRect.anchorMax = new Vector2(0.5f, 0.5f);
+        flashRect.anchoredPosition = center;
+
+        var dots = new Image[FireworkSparks, SparkTrail];
+        var halos = new Image[FireworkSparks];
+        var dirs = new Vector2[FireworkSparks];
+        for (int i = 0; i < FireworkSparks; i++)
+        {
+            Color c = i % 2 == 0 ? color : second;
+            // Quang sang mem quanh dau tia: nhin nhu tu phat sang tren nen troi dem
+            halos[i] = CreateImage("SparkGlow", fireworksLayer, TetUISprites.Glow, c);
+            halos[i].rectTransform.anchorMin = halos[i].rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            halos[i].rectTransform.anchoredPosition = center;
+            for (int j = 0; j < SparkTrail; j++)
             {
-                if (dots[i] == null) continue;
-                dots[i].rectTransform.anchoredPosition = center + dirs[i] * (radius * spread) + Vector2.down * (60f * k * k);
-                SetAlpha(dots[i], 1f - k * k);
-                float size = Mathf.Lerp(10f, 4f, k);
-                dots[i].rectTransform.sizeDelta = new Vector2(size, size);
+                // Dau tia sang gan trang, duoi mang mau phao
+                dots[i, j] = CreateImage("Spark", fireworksLayer, TetUIIcons.Dot, j == 0 ? Color.Lerp(c, Color.white, 0.45f) : c);
+                var rect = dots[i, j].rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = center;
+            }
+            float angle = (i + UnityEngine.Random.Range(-0.3f, 0.3f)) / FireworkSparks * Mathf.PI * 2f;
+            dirs[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * UnityEngine.Random.Range(0.7f, 1.05f);
+        }
+
+        t = 0f;
+        while (t < FireworkBurstSeconds)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(t / FireworkBurstSeconds);
+
+            float flashK = Mathf.Clamp01(t / 0.45f);
+            float flashSize = radius * Mathf.Lerp(1.2f, 2.6f, flashK);
+            flashRect.sizeDelta = new Vector2(flashSize, flashSize);
+            SetAlpha(flash, 0.9f * (1f - flashK));
+
+            for (int i = 0; i < FireworkSparks; i++)
+            {
+                if (halos[i] != null)
+                {
+                    float spreadHead = 1f - (1f - k) * (1f - k) * (1f - k);
+                    halos[i].rectTransform.anchoredPosition = center + dirs[i] * (radius * spreadHead) + Vector2.down * (90f * k * k);
+                    float glowSize = Mathf.Lerp(70f, 26f, k);
+                    halos[i].rectTransform.sizeDelta = new Vector2(glowSize, glowSize);
+                    SetAlpha(halos[i], 0.55f * (1f - k));
+                }
+                for (int j = 0; j < SparkTrail; j++)
+                {
+                    var dot = dots[i, j];
+                    if (dot == null) continue;
+                    // Cham duoi tre hon dau tia mot chut -> thanh vet sang
+                    float kj = Mathf.Clamp01(k - j * 0.035f);
+                    float spread = 1f - (1f - kj) * (1f - kj) * (1f - kj);
+                    dot.rectTransform.anchoredPosition = center + dirs[i] * (radius * spread) + Vector2.down * (90f * kj * kj);
+                    float fade = 1f - k * k;
+                    SetAlpha(dot, fade * (j == 0 ? 1f : 0.55f / j));
+                    float size = Mathf.Lerp(24f, 8f, k) * (j == 0 ? 1f : 0.7f);
+                    dot.rectTransform.sizeDelta = new Vector2(size, size);
+                }
             }
             yield return null;
         }
 
+        Destroy(flash.gameObject);
+        foreach (var halo in halos)
+            if (halo != null) Destroy(halo.gameObject);
         foreach (var dot in dots)
             if (dot != null) Destroy(dot.gameObject);
+    }
+
+    private static Color RandomFireworkColor()
+    {
+        // Do / vang / cam (Tet) nhieu hon xanh / tim
+        float hue = UnityEngine.Random.value < 0.6f ? UnityEngine.Random.Range(0.0f, 0.14f) : UnityEngine.Random.Range(0.5f, 0.92f);
+        return Color.HSVToRGB(hue, 0.6f, 1f);
     }
 
     // ------------------------------------------------------------------ dung UI
