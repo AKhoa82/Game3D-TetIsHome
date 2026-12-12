@@ -135,8 +135,8 @@ public class DayNightManager : MonoBehaviour
             new DayMilestone { day = 28, requiredQuestIds = new List<string> { "don_mai_nha", "duoi_chuot" } },
             // 29 Tet: ra cho hoa, xin chu ong do, goi banh chung
             new DayMilestone { day = 29, requiredQuestIds = new List<string> { "cho_hoa", "net_chu", "noi_banh" } },
-            // 30 Tet: li xi, treo den long -> dem giao thua
-            new DayMilestone { day = 30, requiredQuestIds = new List<string> { "li_xi", "den_long" } },
+            // 30 Tet: li xi, treo den long, hai loc -> dem giao thua
+            new DayMilestone { day = 30, requiredQuestIds = new List<string> { "li_xi", "den_long", "hai_loc" } },
         };
     }
 
