@@ -28,7 +28,9 @@ public class DayNightSaveData
 /// - Trong ngay: dong ho chay tu DayStart, dung lai o luc hoang hon (DuskHold) cho toi khi xong viec.
 /// - Xong cac quest moc cua ngay (DayMilestone): troi toi nhanh -> man hinh toi -> sang ngay moi.
 ///   Neu moc da xong tu truoc thi ngay van troi binh thuong toi hoang hon roi moi chuyen.
-/// - 30 Tet: xong moc -> troi toi, bat dau "dem giao thua", dong ho chay toi 23:59 roi dung.
+/// - 30 Tet: het ngay -> dem giao thua (19:00).
+///   Con viec chua xong: dong ho chay tiep toi giao thua (23:59) de nguoi choi lam not; toi 23:59 viec con do moi tinh that bai.
+///   Xong het viec (luc vao dem hoac trong dem): tua nhanh thang toi 23:59 -> ket thuc.
 ///
 /// He thong khac doc: Day, Minutes, Hour, NightFactor, IsNewYearsEve; nghe OnDayStarted / OnNewYearsEve.
 /// Anh sang trong map do DayNightLighting lo (tu tao o map co Player).
@@ -114,6 +116,7 @@ public class DayNightManager : MonoBehaviour
     private bool inGameplayScene;
     private QuestManager hookedQuests;
     private bool eveQuestsResolved;
+    private bool eveFastForward;
 
     /// <summary>Dung dong ho (menu debug / cinematic). Khong luu vao file.</summary>
     public bool Frozen { get; set; }
@@ -180,6 +183,9 @@ public class DayNightManager : MonoBehaviour
     }
 
     public float NightFactor => NightFactorAt(Minutes);
+
+    /// <summary>Dem giao thua da toi 23:59 (dong ho dung han).</summary>
+    public bool ReachedMidnight => IsNewYearsEve && Minutes >= MinutesPerDay - 1f;
     public bool IsNight => NightFactor > 0.5f;
 
     public static string DayLabel(int day) => day + " Tết";
@@ -263,6 +269,7 @@ public class DayNightManager : MonoBehaviour
         phase = Phase.Day;
         sleepTimer = 0f;
         eveQuestsResolved = false;
+        eveFastForward = false;
         Frozen = false;
     }
 
@@ -305,6 +312,35 @@ public class DayNightManager : MonoBehaviour
         // Xong moc ngay luc dang ban ngay -> troi toi ngay
         if (phase == Phase.Day && autoAdvanceDay && IsMilestoneMet(day))
             BeginDusk();
+
+        // Dem giao thua: vua xong viec cuoi cung -> tua nhanh toi 23:59
+        if (phase == Phase.NewYearsEve && !eveFastForward && IsAllWorkDone())
+            eveFastForward = true;
+    }
+
+    /// <summary>
+    /// Da xong het viec cua Tet chua: moi quest moc cua 3 ngay (28, 29, 30) da hoan thanh va khong con quest nao dang lam.
+    /// Dung de quyet dinh dem giao thua co tua thang toi 23:59 khong.
+    /// </summary>
+    public bool IsAllWorkDone()
+    {
+        var quests = QuestManager.Instance;
+        if (quests.GetQuests(QuestState.Active).Count > 0)
+            return false;
+
+        if (milestones == null)
+            return true;
+        foreach (var m in milestones)
+        {
+            if (m?.requiredQuestIds == null)
+                continue;
+            foreach (var id in m.requiredQuestIds)
+            {
+                if (!string.IsNullOrEmpty(id) && !quests.IsCompleted(id))
+                    return false;
+            }
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------ dong ho
@@ -389,18 +425,19 @@ public class DayNightManager : MonoBehaviour
 
             case Phase.NewYearsEve:
             {
-                // Nap file luu dang o dem giao thua (vd thoat game giua chung) -> van chot viec chua xong
-                ResolveUnfinishedQuests();
-
+                // Con viec: dong ho chay thuong de nguoi choi lam not. Xong het: tua nhanh toi 23:59.
                 const float end = MinutesPerDay - 1f;
                 bool wasBefore = minutes < end;
-                minutes = Mathf.Min(end, minutes + dt * 60f / secondsPerGameHour);
+                // (ke ca khi vua nap file luu dang o dem giao thua ma viec da xong het)
+                if (!eveFastForward && IsAllWorkDone())
+                    eveFastForward = true;
+                float speed = eveFastForward
+                    ? Mathf.Max(fastForwardMinutesPerSecond, (end - newYearsEveStartMinutes) / 6f)
+                    : 60f / secondsPerGameHour;
+                minutes = Mathf.Min(end, minutes + dt * speed);
                 MarkDirty();
                 if (wasBefore && minutes >= end)
-                {
-                    Save();
-                    OnMidnight?.Invoke();
-                }
+                    ReachMidnight();
                 break;
             }
         }
@@ -441,7 +478,9 @@ public class DayNightManager : MonoBehaviour
             return;
 
         phase = Phase.Dusk;
-        duskTarget = Mathf.Max(minutes, day >= LastDay ? newYearsEveStartMinutes : nightMinutes);
+        // 30 Tet da xong het viec: tua thang toi giao thua (23:59) thay vi dung o 19:00
+        float target = day >= LastDay ? (IsAllWorkDone() ? MinutesPerDay - 1f : newYearsEveStartMinutes) : nightMinutes;
+        duskTarget = Mathf.Max(minutes, target);
         // Tua nhanh nhung khong qua ~6 giay du dang o buoi sang
         duskSpeed = Mathf.Max(fastForwardMinutesPerSecond, (duskTarget - minutes) / 6f);
         MarkDirty();
@@ -458,17 +497,32 @@ public class DayNightManager : MonoBehaviour
     {
         phase = Phase.NewYearsEve;
         minutes = Mathf.Max(minutes, newYearsEveStartMinutes);
+        eveFastForward = IsAllWorkDone();
+        MarkDirty();
+        Save();
+        OnNewYearsEve?.Invoke();
+
+        // Da tua toi 23:59 trong luc troi toi (xong het viec) -> giao thua luon
+        if (minutes >= MinutesPerDay - 1f)
+            ReachMidnight();
+    }
+
+    /// <summary>Dong ho cham 23:59 dem giao thua: viec con dang lam tinh that bai, roi bao giao thua.</summary>
+    private void ReachMidnight()
+    {
+        minutes = MinutesPerDay - 1f;
         MarkDirty();
         Save();
         ResolveUnfinishedQuests();
-        OnNewYearsEve?.Invoke();
+        OnMidnight?.Invoke();
     }
 
     /// <summary>
-    /// Toi dem giao thua: viec nao con dang lam tinh la that bai (tru Niem Tin theo QuestData.trustPenalty),
-    /// nen ket thuc se kem tron ven hon. Chay mot lan moi dem giao thua (ke ca khi nap file luu).
+    /// Giao thua (23:59): viec nao con dang lam tinh la that bai (tru Niem Tin theo QuestData.trustPenalty),
+    /// nen ket thuc se kem tron ven hon. Chay mot lan (EndingManager goi lai khi nap file luu da qua 23:59).
+    /// EndingManager goi lai truoc khi chon ket thuc (khong lam gi neu da chay).
     /// </summary>
-    private void ResolveUnfinishedQuests()
+    public void ResolveUnfinishedQuests()
     {
         if (eveQuestsResolved)
             return;
@@ -497,6 +551,7 @@ public class DayNightManager : MonoBehaviour
         phase = Phase.Day;
         sleepTimer = 0f;
         eveQuestsResolved = false;
+        eveFastForward = false;
         MarkDirty();
         Save();
         if (dayChanged)
@@ -577,6 +632,7 @@ public class DayNightManager : MonoBehaviour
             minutes = data.minutes;
             phase = data.newYearsEve && day == LastDay ? Phase.NewYearsEve : Phase.Day;
             eveQuestsResolved = false;
+            eveFastForward = false; // Tick tu bat lai neu viec da xong het
             if (phase == Phase.Day)
                 minutes = Mathf.Min(minutes, duskHoldMinutes);
             sleepTimer = 0f;

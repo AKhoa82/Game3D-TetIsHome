@@ -29,6 +29,19 @@ public class DayNightEditModeTests
         Assert.That(quests.IsCompleted(quest.id), Is.True);
     }
 
+    /// <summary>
+    /// Xong 1 quest la game tu nhan cac quest that "tu bat dau" (vd ve_nha_ba) -> chung dang lam va chan viec tua toi giao thua.
+    /// Test "xong het viec" bo cac quest that do di (tinh that bai) de chi xet quest gia cua test.
+    /// </summary>
+    private void DropRealQuests()
+    {
+        foreach (var p in quests.GetQuests(QuestState.Active))
+        {
+            if (!p.Quest.id.StartsWith("test_dn"))
+                quests.FailQuest(p.Quest.id);
+        }
+    }
+
     /// <summary>Cho thoi gian troi tung buoc nho toi khi dieu kien dung (toi da maxSeconds giay that).</summary>
     private void RunUntil(System.Func<bool> done, float maxSeconds = 2000f)
     {
@@ -103,7 +116,7 @@ public class DayNightEditModeTests
     }
 
     [Test]
-    public void NewYearsEveFailsUnfinishedQuests()
+    public void UnfinishedQuestsCanBeDoneUntilMidnightThenFail()
     {
         var done = Quest("test_dn_done");
         var left = Quest("test_dn_left");
@@ -113,8 +126,55 @@ public class DayNightEditModeTests
         clock.SetTime(30, 10f * 60f);
         clock.StartNewYearsEveNow();
 
+        // Vao dem giao thua: viec con dang lam van lam tiep duoc, dong ho chay thuong
+        Assert.That(quests.GetState(left.id), Is.EqualTo(QuestState.Active));
+        Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("19:00"));
+        clock.Tick(90f);
+        Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("20:00"), "Con viec: 1 gio game = 90 giay that");
+
+        // Toi giao thua (23:59) ma chua xong -> that bai
+        RunUntil(() => clock.ReachedMidnight);
         Assert.That(quests.GetState(left.id), Is.EqualTo(QuestState.Failed));
         Assert.That(quests.GetState(done.id), Is.EqualTo(QuestState.Completed));
+    }
+
+    [Test]
+    public void AllWorkDoneSkipsStraightToMidnight()
+    {
+        bool midnight = false;
+        clock.OnMidnight += () => midnight = true;
+
+        Finish(Quest("test_dn_28"));
+        Finish(Quest("test_dn_29"));
+        DropRealQuests();
+        clock.SetTime(30, 10f * 60f);
+        Finish(Quest("test_dn_30"));   // xong viec cuoi cung cua Tet
+
+        // Troi toi roi tua thang toi 23:59 (khong dung o 19:00), chi mat vai giay that
+        RunUntil(() => midnight, 15f);
+        Assert.That(clock.IsNewYearsEve, Is.True);
+        Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("23:59"));
+    }
+
+    [Test]
+    public void FinishingLastQuestDuringEveFastForwardsToMidnight()
+    {
+        Finish(Quest("test_dn_28"));
+        Finish(Quest("test_dn_29"));
+        var last = Quest("test_dn_30");
+        quests.StartQuest(last);
+        DropRealQuests();
+
+        clock.SetTime(30, 10f * 60f);
+        clock.StartNewYearsEveNow();
+        clock.Tick(10f);
+        Assert.That(clock.ReachedMidnight, Is.False, "Con viec -> chua toi giao thua");
+
+        quests.Report(ObjectiveType.Custom, last.id + "_done");
+        Assert.That(quests.IsCompleted(last.id), Is.True);
+
+        RunUntil(() => clock.ReachedMidnight, 15f);
+        Assert.That(quests.GetState(last.id), Is.EqualTo(QuestState.Completed));
     }
 
     [Test]

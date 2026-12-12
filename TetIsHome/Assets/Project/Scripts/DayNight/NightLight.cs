@@ -50,11 +50,22 @@ public class NightLight : MonoBehaviour
         block = new MaterialPropertyBlock();
     }
 
+    private DayNightSceneSettings sceneSettings;
+    private bool settingsChecked;
+
     private void Update()
     {
         var clock = DayNightManager.Instance;
+        if (!settingsChecked)
+        {
+            settingsChecked = true;
+            sceneSettings = FindFirstObjectByType<DayNightSceneSettings>();
+        }
+
         float target;
-        if (onlyOnNewYearsEve && !clock.IsNewYearsEve)
+        if (sceneSettings != null && sceneSettings.alwaysMidnight)
+            target = 1f; // scene ket thuc: luon la dem giao thua
+        else if (onlyOnNewYearsEve && !clock.IsNewYearsEve)
             target = dayLevel;
         else
             target = Mathf.Lerp(dayLevel, 1f, Mathf.InverseLerp(threshold, Mathf.Min(1f, threshold + 0.25f), clock.NightFactor));

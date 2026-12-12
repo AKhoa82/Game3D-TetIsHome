@@ -15,6 +15,15 @@ public class DayNightSceneSettings : MonoBehaviour
     [Tooltip("Map khong co den Directional thi tu tao mot cai")]
     public bool createSunIfMissing = true;
 
+    [Tooltip("Luon la nua dem giao thua (23:59), khong theo dong ho. Dung cho scene ket thuc 07_Ending.")]
+    public bool alwaysMidnight;
+
+    /// <summary>Gio dung de chieu sang map nay.</summary>
+    public static float MinutesFor(DayNightSceneSettings settings)
+    {
+        return settings != null && settings.alwaysMidnight ? DayNightManager.MinutesPerDay - 1f : DayNightManager.Instance.Minutes;
+    }
+
     [Header("Do sang")]
     [Tooltip("Nhan do sang mat troi buoi trua (1 = giu nhu luc dung map)")]
     [Min(0f)] public float dayIntensityMultiplier = 1f;

@@ -20,6 +20,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Project/Scenes/05_Suburban/05_Suburban.unity
     guid: 2f31eecb705f9494c9bbd5897490a3aa
+  - enabled: 1
+    path: Assets/Project/Scenes/07_Ending/07_Ending.unity
+    guid: 5177cb81567e2764aa40fca912d5be90
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

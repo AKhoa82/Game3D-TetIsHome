@@ -120,8 +120,7 @@ public class DayNightLighting : MonoBehaviour
 
     private void Apply(bool force)
     {
-        var clock = DayNightManager.Instance;
-        float minutes = clock.Minutes;
+        float minutes = DayNightSceneSettings.MinutesFor(settings);
         float height = DayNightManager.SunHeightAt(minutes);   // -1..1
         float night = DayNightManager.NightFactorAt(minutes);  // 0..1
         float day = 1f - night;
