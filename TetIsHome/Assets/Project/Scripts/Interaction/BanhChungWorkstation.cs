@@ -51,6 +51,7 @@ public class BanhChungWorkstation : Interactable
 
     public int CurrentStep => state.step;
     public int FinishedCakes => CountIntact(state);
+    public bool HasSpoiledCakes => state.cakes.Exists(cake => cake != null && cake.damage >= 3);
     public static bool AnyCakeAtRisk => current != null && current.isActiveAndEnabled &&
         (current.state.step > 0 || current.FinishedCakes > 0) &&
         QuestManager.Instance.IsActive(WovenMatQuestState.QuestId);
@@ -187,9 +188,9 @@ public class BanhChungWorkstation : Interactable
                 continue;
             if (objective.targetId == BanhChungRecipe.LeafPlacedEvent)
             {
-                if ((state.cakes.Count > 0 || state.step > 0) && quest.GetProgress(i) == 0)
-                    QuestManager.Instance.Report(ObjectiveType.Custom,
-                        BanhChungRecipe.LeafPlacedEvent);
+                QuestManager.Instance.SetCustomObjectiveProgress(WovenMatQuestState.QuestId,
+                    BanhChungRecipe.LeafPlacedEvent,
+                    state.cakes.Count > 0 || state.step > 0 ? 1 : 0);
                 continue;
             }
             if (objective.targetId != BanhChungRecipe.WrappedEvent)
@@ -325,6 +326,63 @@ public class BanhChungWorkstation : Interactable
         foreach (var cake in state.cakes)
             copy.cakes.Add(new CakeSaveData { damage = cake.damage });
         return copy;
+    }
+
+    public SaveFileWrite CreateRolledWrite()
+    {
+        var next = CopyState();
+        next.step = 0;
+        next.partialDamage = 0;
+        next.cakes.RemoveAll(cake => cake == null || cake.damage >= 3);
+        next.finished = CountIntact(next);
+        return SaveFileWrite.Create(SaveKey, next);
+    }
+
+    public void CompleteRoll()
+    {
+        StopRatAttack();
+        state.step = 0;
+        state.partialDamage = 0;
+        state.cakes.RemoveAll(cake => cake == null || cake.damage >= 3);
+        state.finished = CountIntact(state);
+        SyncQuestProgress();
+    }
+
+    // Finished cakes remain in the courtyard after the mat is carried away.
+    public static GameObject CreateStoredCakeDisplay(GameObject matPrefab, Transform parent,
+        Vector3 origin, Quaternion rotation)
+    {
+        var template = matPrefab != null ? matPrefab.GetComponentInChildren<BanhChungWorkstation>(true) : null;
+        if (template == null || template.finishedCakePrefab == null ||
+            !SaveSystem.TryLoad(SaveKey, out WorkSaveData saved)) return null;
+        int count = saved.version == 1 ? Mathf.Clamp(saved.finished, 0, BanhChungRecipe.CakesForQuest) :
+            saved.cakes != null ? Mathf.Min(saved.cakes.Count, BanhChungRecipe.CakesForQuest) : 0;
+        if (count == 0) return null;
+        var root = new GameObject("BanhChungFinishedWhileMatStored");
+        root.transform.SetParent(parent, false);
+        root.transform.SetPositionAndRotation(origin, rotation);
+        for (int i = 0; i < count; i++)
+        {
+            int damage = saved.version == 1 ? 0 : Mathf.Clamp(saved.cakes[i]?.damage ?? 0, 0, 3);
+            if (damage >= 3) continue;
+            var cake = Instantiate(template.finishedCakePrefab, root.transform, false);
+            cake.name = "BanhChung_Finished_" + (i + 1);
+            cake.transform.localPosition = CakePosition(i);
+            cake.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            foreach (var collider in cake.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            if (damage == 0) continue;
+            var tint = damage == 1 ? new Color(0.69f, 0.62f, 0.36f) :
+                new Color(0.51f, 0.40f, 0.23f);
+            var block = new MaterialPropertyBlock();
+            foreach (var renderer in cake.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.GetPropertyBlock(block);
+                block.SetColor("_BaseColor", tint);
+                block.SetColor("_Color", tint);
+                renderer.SetPropertyBlock(block);
+            }
+        }
+        return root;
     }
 
     private static int CountIntact(WorkSaveData value)

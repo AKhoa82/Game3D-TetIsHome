@@ -10,6 +10,8 @@ public class MatPlacementSpot : Interactable
     private LineRenderer outline;
     private Material outlineMaterial;
     private GameObject placedMat;
+    private GameObject storedCakes;
+    private GameObject rollHandle;
     private WovenMatQuestState.Stage stage;
 
     public GameObject PlacedMat => placedMat;
@@ -28,6 +30,8 @@ public class MatPlacementSpot : Interactable
         WovenMatQuestState.OnChanged += HandleStageChanged;
         if (stage == WovenMatQuestState.Stage.LaidOut)
             ShowOpenMat();
+        else
+            ShowStoredCakes();
         CreateOutline();
     }
 
@@ -64,14 +68,89 @@ public class MatPlacementSpot : Interactable
 
     private void ShowOpenMat()
     {
-        if (placedMat == null && openMatPrefab != null)
-            placedMat = Instantiate(openMatPrefab, transform.position + matOffset,
-                transform.rotation, transform);
+        if (placedMat != null || openMatPrefab == null) return;
+        if (storedCakes != null) Destroy(storedCakes);
+        storedCakes = null;
+        placedMat = Instantiate(openMatPrefab, transform.position + matOffset,
+            transform.rotation, transform);
+        var handle = placedMat.GetComponentInChildren<MatRollHandle>(true);
+        if (handle == null)
+        {
+            Debug.LogError("WovenMat_Open prefab thiếu MatRollHandle.", placedMat);
+            return;
+        }
+        handle.gameObject.SetActive(true);
+        handle.Initialize(this);
+        rollHandle = handle.gameObject;
     }
 
     private void HandleStageChanged(WovenMatQuestState.Stage newStage)
     {
         stage = newStage;
+        if (newStage == WovenMatQuestState.Stage.LaidOut)
+            ShowOpenMat();
+        else if (placedMat != null)
+        {
+            if (rollHandle != null) Destroy(rollHandle);
+            Destroy(placedMat);
+            placedMat = null;
+            rollHandle = null;
+            ShowStoredCakes();
+        }
+    }
+
+    public bool HasIngredientsToLose()
+    {
+        if (placedMat == null) return false;
+        var work = placedMat.GetComponentInChildren<BanhChungWorkstation>(true);
+        return (IngredientSetPickup.IsPlaced && IngredientPreparationState.PreparedTotal() > 0) ||
+            BanhIngredientCarry.ItemId != null ||
+            (work != null && (work.CurrentStep > 0 || work.HasSpoiledCakes));
+    }
+
+    public bool TryRoll(GameObject player)
+    {
+        if (player == null || placedMat == null || stage != WovenMatQuestState.Stage.LaidOut)
+            return false;
+        if (player.GetComponent<PlayerSeating>()?.IsSitting == true)
+        {
+            InventoryUI.Instance?.ShowToast(null, "Hãy đứng dậy trước khi cuộn chiếu");
+            return false;
+        }
+        if (IngredientSetPickup.IsCarried)
+        {
+            InventoryUI.Instance?.ShowToast(null, "Hãy bày bộ nguyên liệu ra chiếu trước khi dọn");
+            return false;
+        }
+        var work = placedMat.GetComponentInChildren<BanhChungWorkstation>(true);
+        var storage = FindFirstObjectByType<RolledMatPickup>();
+        if (work == null || storage == null || storage.RolledModel == null) return false;
+        bool discardPrepared = IngredientSetPickup.IsPlaced;
+        if (!IngredientPreparationState.SaveRolledMatBatch(discardPrepared,
+                WovenMatQuestState.CreateRolledWrite(),
+                IngredientSetPickup.CreateRolledWrite(), work.CreateRolledWrite()))
+        {
+            InventoryUI.Instance?.ShowToast(null, "Chưa lưu được việc dọn chiếu, hãy thử lại");
+            return false;
+        }
+        work.CompleteRoll();
+        IngredientSetPickup.ReturnToKitchenAfterRoll();
+        BanhIngredientCarry.DiscardHeldForMatRoll();
+        WovenMatQuestState.CompleteRoll(storage.RolledModel);
+        return true;
+    }
+
+    private void ShowStoredCakes()
+    {
+        if (storedCakes != null || openMatPrefab == null) return;
+        float surface = transform.position.y + matOffset.y + 0.04f;
+        var box = openMatPrefab.GetComponent<BoxCollider>();
+        if (box != null)
+            surface = transform.position.y + matOffset.y +
+                (box.center.y + box.size.y * 0.5f) * openMatPrefab.transform.localScale.y;
+        storedCakes = BanhChungWorkstation.CreateStoredCakeDisplay(openMatPrefab, transform,
+            new Vector3(transform.position.x + matOffset.x, surface,
+                transform.position.z + matOffset.z), transform.rotation);
     }
 
     private void CreateOutline()

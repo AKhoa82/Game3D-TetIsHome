@@ -143,4 +143,26 @@ public static class IngredientPreparationState
     }
 
     public static SaveFileWrite CreateStockWrite() => SaveFileWrite.Create(SaveKey, Current);
+
+    public static int PreparedTotal()
+    {
+        int total = 0;
+        foreach (int count in Current.prepared) total += Mathf.Max(0, count);
+        return total;
+    }
+
+    // Prepared portions travel with the ingredient set. Pending sink work and raw inventory stay.
+    public static bool SaveRolledMatBatch(bool discardPrepared, params SaveFileWrite[] related)
+    {
+        if (!discardPrepared) return SaveSystem.SaveBatch(related);
+        var next = Copy();
+        Array.Clear(next.prepared, 0, next.prepared.Length);
+        var writes = new SaveFileWrite[related.Length + 1];
+        Array.Copy(related, writes, related.Length);
+        writes[related.Length] = SaveFileWrite.Create(SaveKey, next);
+        if (!SaveSystem.SaveBatch(writes)) return false;
+        data = next;
+        OnChanged?.Invoke();
+        return true;
+    }
 }

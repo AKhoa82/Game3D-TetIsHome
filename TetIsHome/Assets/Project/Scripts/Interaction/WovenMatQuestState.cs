@@ -14,6 +14,7 @@ public static class WovenMatQuestState
     public enum Stage { InKitchen, InInventory, LaidOut }
 
     public static bool IsCarried { get; private set; }
+    public static bool IsReturning { get; private set; }
 
     [Serializable]
     private class SaveData { public Stage stage; }
@@ -33,6 +34,7 @@ public static class WovenMatQuestState
     private static void ResetCarry()
     {
         IsCarried = false;
+        IsReturning = false;
         OnChanged = null;
     }
 
@@ -53,6 +55,7 @@ public static class WovenMatQuestState
             return false;
         InventoryUI.Instance?.ClearHeldIngredient();
         IsCarried = true;
+        IsReturning = false;
         RolledMatHandVisual.ShowOnPlayer(rolledModel);
         return true;
     }
@@ -62,8 +65,31 @@ public static class WovenMatQuestState
         if (!IsCarried || !SaveSystem.Save(SaveKey, new SaveData { stage = Stage.LaidOut }))
             return false;
         IsCarried = false;
+        IsReturning = false;
         RolledMatHandVisual.ClearOnPlayer();
         OnChanged?.Invoke(Stage.LaidOut);
+        return true;
+    }
+
+    public static SaveFileWrite CreateRolledWrite() =>
+        SaveFileWrite.Create(SaveKey, new SaveData { stage = Stage.InKitchen });
+
+    // The rolled mat is held only in memory. A reload returns it to the kitchen.
+    public static void CompleteRoll(GameObject rolledModel)
+    {
+        IsCarried = true;
+        IsReturning = true;
+        RolledMatHandVisual.ShowOnPlayer(rolledModel);
+        OnChanged?.Invoke(Stage.InKitchen);
+    }
+
+    public static bool TryStore()
+    {
+        if (!IsCarried || !IsReturning || Current != Stage.InKitchen) return false;
+        IsCarried = false;
+        IsReturning = false;
+        RolledMatHandVisual.ClearOnPlayer();
+        OnChanged?.Invoke(Stage.InKitchen);
         return true;
     }
 
@@ -72,6 +98,7 @@ public static class WovenMatQuestState
         if (!IsCarried)
             return;
         IsCarried = false;
+        IsReturning = false;
         RolledMatHandVisual.ClearOnPlayer();
     }
 }

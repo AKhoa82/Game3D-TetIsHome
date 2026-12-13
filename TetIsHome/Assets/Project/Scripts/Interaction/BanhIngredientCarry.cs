@@ -52,6 +52,14 @@ public static class BanhIngredientCarry
         BanhIngredientHandVisual.ShowOnPlayer(null);
     }
 
+    // Used after a durable roll-up save. Do not return the portion to its source.
+    public static void DiscardHeldForMatRoll()
+    {
+        if (ItemId == null) return;
+        Clear();
+        BanhIngredientHandVisual.ShowOnPlayer(null);
+    }
+
     private static void Clear()
     {
         itemId = null;

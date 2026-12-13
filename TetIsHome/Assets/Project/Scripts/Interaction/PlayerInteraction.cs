@@ -18,6 +18,7 @@ public class PlayerInteraction : MonoBehaviour
     [SerializeField] private TMP_Text interactionText;
 
     private Interactable currentInteractable;
+    private Interactable secondaryInteractable;
     private PlayerMovement movement;
     private PlayerSeating seating;
 
@@ -41,6 +42,7 @@ public class PlayerInteraction : MonoBehaviour
             (Cursor.lockState != CursorLockMode.Locked && (seating == null || !seating.IsSitting)))
         {
             currentInteractable = null;
+            secondaryInteractable = null;
             HidePrompt();
             return;
         }
@@ -53,11 +55,18 @@ public class PlayerInteraction : MonoBehaviour
             // Refresh immediately after a pickup or door toggle.
             DetectInteractable();
         }
+        else if (secondaryInteractable != null &&
+                 IsInteractPressed(secondaryInteractable.InteractionKey))
+        {
+            secondaryInteractable.Interact(gameObject);
+            DetectInteractable();
+        }
     }
 
     private void DetectInteractable()
     {
         currentInteractable = null;
+        secondaryInteractable = null;
         HidePrompt();
 
         if (playerCamera == null || !playerCamera.isActiveAndEnabled)
@@ -79,13 +88,16 @@ public class PlayerInteraction : MonoBehaviour
         );
 
         RaycastHit[] hits = Physics.RaycastAll(
-            ray, raycastDistance, raycastMask, QueryTriggerInteraction.Ignore);
+            ray, raycastDistance, raycastMask, QueryTriggerInteraction.Collide);
         Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
 
         foreach (RaycastHit hit in hits)
         {
             // In third person the camera ray crosses the player's body.
             if (hit.collider.transform.IsChildOf(transform))
+                continue;
+            // Only the mat's roll area uses a trigger for look interaction.
+            if (hit.collider.isTrigger && hit.collider.GetComponent<MatRollHandle>() == null)
                 continue;
 
             Vector3 playerPosition =
@@ -105,8 +117,24 @@ public class PlayerInteraction : MonoBehaviour
                 !HasObstacleBetweenPlayerAndTarget(playerPosition, hit.point, interactable))
             {
                 currentInteractable = interactable;
+                if (interactable is MatRollHandle rollHandle)
+                {
+                    secondaryInteractable = rollHandle.GetComponentInParent<WovenMatSeat>();
+                }
+                else if (interactable is WovenMatSeat matSeat)
+                {
+                    var matRollHandle = matSeat.GetComponentInChildren<MatRollHandle>(true);
+                    var rollCollider = matRollHandle != null
+                        ? matRollHandle.GetComponent<Collider>() : null;
+                    if (matRollHandle != null && matRollHandle.isActiveAndEnabled &&
+                        rollCollider != null && rollCollider.enabled)
+                    {
+                        currentInteractable = matRollHandle;
+                        secondaryInteractable = matSeat;
+                    }
+                }
 
-                ShowPrompt(interactable);
+                ShowPrompt(currentInteractable, secondaryInteractable);
             }
 
             // A solid object in front must occlude everything behind it.
@@ -164,11 +192,13 @@ public class PlayerInteraction : MonoBehaviour
 #endif
     }
 
-    private void ShowPrompt(Interactable interactable)
+    private void ShowPrompt(Interactable interactable, Interactable secondary = null)
     {
         if (interactionText != null)
         {
             interactionText.text = "[" + interactable.InteractionKey + "] " + interactable.GetPrompt();
+            if (secondary != null)
+                interactionText.text += "\n[" + secondary.InteractionKey + "] " + secondary.GetPrompt();
             interactionText.enabled = true;
         }
     }
@@ -184,6 +214,7 @@ public class PlayerInteraction : MonoBehaviour
     private void OnDisable()
     {
         currentInteractable = null;
+        secondaryInteractable = null;
         HidePrompt();
     }
 }

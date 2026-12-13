@@ -39,6 +39,7 @@ public class RolledMatHandVisual : MonoBehaviour
 
         heldRoot = new GameObject("ChieuCuonTrenTay");
         var model = Instantiate(rolledModel, heldRoot.transform);
+        model.SetActive(true);
         model.name = "ChieuCuonDangCam";
         model.transform.localPosition = Vector3.zero;
 
