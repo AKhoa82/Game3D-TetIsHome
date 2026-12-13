@@ -42,6 +42,7 @@ public class EndingSequence : MonoBehaviour
     private float previousTimeScale = 1f;
     private bool menuOpened;
     private EndingMusic music;
+    private EndingFireworksAudio fireworksAudio;
 
     private bool advance;
     private bool skipAll;
@@ -251,8 +252,12 @@ public class EndingSequence : MonoBehaviour
         // Cac canh
         for (int i = 0; i < def.beats.Length; i++)
         {
-            if (def.fireworks && i == def.beats.Length - 1)
+            if (def.fireworks && i == def.beats.Length - 1 && !fireworksOn)
+            {
                 fireworksOn = true;
+                if (!skipAll)
+                    fireworksAudio = EndingFireworksAudio.Create(transform);
+            }
             captionText.text = def.beats[i];
             yield return FadeGroup(captionGroup, 1f, FadeIn);
             yield return Hold(BeatHold);
@@ -395,6 +400,13 @@ public class EndingSequence : MonoBehaviour
             mai.localScale = new Vector3(s, s, 1f);
         }
 
+        if (fireworksAudio != null && skipAll)
+        {
+            // Het phao hoa (xong Credits / bo qua) -> tieng no nho dan
+            fireworksAudio.StopAll();
+            fireworksAudio = null;
+        }
+
         if (fireworksOn && !skipAll)
         {
             fireworkTimer -= dt;
@@ -495,6 +507,8 @@ public class EndingSequence : MonoBehaviour
         Destroy(rocket.gameObject);
 
         EndingAtmosphere.FireworkBurst(color);
+        if (fireworksAudio != null)
+            fireworksAudio.Burst();
 
         // Quang chop sang luc no
         var flash = CreateImage("Flash", fireworksLayer, TetUISprites.Glow, color);

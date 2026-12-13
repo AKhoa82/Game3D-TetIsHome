@@ -258,7 +258,9 @@ public class QuestEditModeTests
         {
             "xin_chu",
             BanhChungRecipe.LeafPlacedEvent, BanhChungRecipe.WrappedEvent,
-            WovenMatQuestState.PickedEvent, WovenMatQuestState.PlacedEvent
+            WovenMatQuestState.PickedEvent, WovenMatQuestState.PlacedEvent,
+            // 03_ResidentialArea: LanternHangPoint (LanternHangInteraction.eventId)
+            "treo_den_long"
         };
         foreach (var quest in Resources.LoadAll<QuestData>(QuestDatabase.ResourcesFolder))
         {

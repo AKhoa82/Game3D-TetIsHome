@@ -153,6 +153,9 @@ public class IntroCutscenePlayer : MonoBehaviour
         musicSource.playOnAwake = false;
         musicSource.loop = true;
         musicSource.spatialBlend = 0f;
+        // Chua keo nhac vao Inspector -> dung Resources/Audio/Menu/MenuMusic
+        if (titleMusic == null)
+            titleMusic = Resources.Load<AudioClip>("Audio/Menu/MenuMusic");
         musicSource.clip = titleMusic;
 
         // Am luong video intro va nhac menu do script nay tu chinh theo thanh "Nhac nen" trong Cai dat
