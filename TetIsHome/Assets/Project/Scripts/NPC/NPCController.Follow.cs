@@ -177,7 +177,7 @@ public partial class NPCController
 
         foreach (var other in All)
         {
-            if (other != this && other != followLeader)
+            if (other != this && other != followLeader && !other.goneHome)
                 Avoid(other.transform.position, ref steer, ref blocked, desired, right);
         }
         if (player != null)

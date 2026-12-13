@@ -315,6 +315,7 @@ public static partial class NpcSetupTools
         npc.Configure("ba", name, NpcState.Idle, Color.white);
         npc.SetInteraction(3f);
         npc.SetTalkable(true);
+        npc.StayAtNight = true; // Ba o ngay nha minh: toi van o lai, khong "ve nha"
         npc.ClearDialogues();
 
         npc.AddDialogue(new NpcDialogue
