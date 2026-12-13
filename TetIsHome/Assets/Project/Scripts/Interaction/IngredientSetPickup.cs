@@ -17,12 +17,18 @@ public class IngredientSetPickup : Interactable
     private static IngredientSetPickup current;
     private BoxCollider pickupCollider;
     private Stage stage;
+    private Transform kitchenParent;
+    private Vector3 kitchenPosition;
+    private Quaternion kitchenRotation;
+    private Vector3[] kitchenChildPositions;
+    private Quaternion[] kitchenChildRotations;
 
     public static bool CanPlaceOnMat => current != null && current.stage == Stage.Carried &&
         WovenMatQuestState.Current == WovenMatQuestState.Stage.LaidOut &&
         InventoryManager.Instance.Has(ItemId);
 
     public static bool IsPlaced => current != null && current.stage == Stage.Placed;
+    public static bool IsCarried => current != null && current.stage == Stage.Carried;
 
     public static bool IsKitchenSet(IngredientSetPickup set) =>
         set != null && set.stage == Stage.InKitchen && set.isActiveAndEnabled;
@@ -36,6 +42,16 @@ public class IngredientSetPickup : Interactable
     private void Awake()
     {
         current = this;
+        kitchenParent = transform.parent;
+        kitchenPosition = transform.position;
+        kitchenRotation = transform.rotation;
+        kitchenChildPositions = new Vector3[transform.childCount];
+        kitchenChildRotations = new Quaternion[transform.childCount];
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            kitchenChildPositions[i] = transform.GetChild(i).localPosition;
+            kitchenChildRotations[i] = transform.GetChild(i).localRotation;
+        }
         pickupCollider = GetComponent<BoxCollider>();
         pickupCollider.isTrigger = false;
         FitPickupCollider();
@@ -103,6 +119,24 @@ public class IngredientSetPickup : Interactable
         SaveSystem.Save(SaveKey, new SaveData { stage = Stage.Placed });
         current.ArrangeAt(mat);
         return true;
+    }
+
+    public static SaveFileWrite CreateRolledWrite() =>
+        SaveFileWrite.Create(SaveKey, new SaveData { stage = Stage.InKitchen });
+
+    public static void ReturnToKitchenAfterRoll()
+    {
+        if (current == null) return;
+        current.stage = Stage.InKitchen;
+        current.transform.SetParent(current.kitchenParent, true);
+        current.transform.SetPositionAndRotation(current.kitchenPosition, current.kitchenRotation);
+        for (int i = 0; i < current.transform.childCount && i < current.kitchenChildPositions.Length; i++)
+        {
+            current.transform.GetChild(i).localPosition = current.kitchenChildPositions[i];
+            current.transform.GetChild(i).localRotation = current.kitchenChildRotations[i];
+        }
+        current.ShowChildren(true);
+        current.RefreshPickupCollider();
     }
 
     private void TryRestorePlacement()
