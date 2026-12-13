@@ -158,6 +158,9 @@ public static class GameProgress
 
         GameSession.ResetForNewGame();
         SaveSystem.DeleteAll();
+        foreach (var bush in UnityEngine.Object.FindObjectsByType<RegrowingDongLeafBush>(
+                     FindObjectsInactive.Include, FindObjectsSortMode.None))
+            bush.ResetForNewGame();
         MarketProtectionEvent.ResetForNewGame();
         IngredientPreparationState.ResetForNewGame();
         WorldState.ResetForNewGame();

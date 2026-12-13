@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bbc090d08a84239bc4301ca4a5ed94f, type: 3}
+  m_Name: BeeLeafWorldAssets
+  m_EditorClassIdentifier: Assembly-CSharp::BeeLeafWorldAssets
+  beeVisualPrefab: {fileID: 1046869630431942, guid: c717f817a496cf247a92b830b355a407, type: 3}
+  dongLeafVisualPrefab: {fileID: 7672681054823459138, guid: 270ba7fcedc783e43a94ff7223929175, type: 3}
+  dongLeafStemMaterial: {fileID: 2100000, guid: 30f2517746c1089459bef3b8acf0ba7e, type: 2}
