@@ -214,6 +214,23 @@ public static class GameSettings
         return (audioPreview ?? Current).GetVolume(channel);
     }
 
+    /// <summary>
+    /// Script khac nhan quyen chinh am luong cua nguon nay: bo khoi danh sach GameSettings quan ly
+    /// va tra ve am luong goc (truoc khi nhan thanh Cai dat). Nho gan AudioChannelTag.ignoreSettings.
+    /// </summary>
+    public static float ReleaseSource(AudioSource source)
+    {
+        if (source == null)
+            return 0f;
+        if (baseVolumes.TryGetValue(source, out float baseVolume))
+        {
+            baseVolumes.Remove(source);
+            return baseVolume;
+        }
+
+        return source.volume;
+    }
+
     private static void ApplyAudio()
     {
         var data = audioPreview ?? Current;

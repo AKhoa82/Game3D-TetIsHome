@@ -238,6 +238,7 @@ public class InventoryUI : MonoBehaviour
 
         IsOpen = true;
         UIState.OpenMenu();
+        GameSfx.Play(GameSfx.Sound.InventoryOpen);
 
         previousTimeScale = Time.timeScale;
         Time.timeScale = 0f;

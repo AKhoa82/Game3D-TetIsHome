@@ -2131,6 +2131,9 @@ MonoBehaviour:
   followLeader: {fileID: 191322363}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -2612,6 +2615,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.3
   stallWait: {x: 3, y: 7}
@@ -3771,6 +3777,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -4927,6 +4936,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -6195,6 +6207,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.4
   stallWait: {x: 3, y: 7}
@@ -8726,6 +8741,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -11025,6 +11043,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -11915,6 +11936,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -12099,6 +12123,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.4
   stallWait: {x: 3, y: 7}
@@ -12216,6 +12243,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -13574,6 +13604,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -15094,6 +15127,8 @@ MonoBehaviour:
         text: "Ch\u1EEF Ph\xFAc \u2013 mong c\u1EA3 nh\xE0 m\u1ED9t n\u0103m an vui,
           \u0111\u1EE7 \u0111\u1EA7y."
         duration: 3.5
+      trustKey: 
+      trustReason: 
     - text: "Ch\u1EEF L\u1ED9c"
       trustDelta: 0
       eventId: xin_chu
@@ -15103,6 +15138,8 @@ MonoBehaviour:
         text: "Ch\u1EEF L\u1ED9c \u2013 l\xE0m \u0103n thu\u1EADn l\u1EE3i, l\u1ED9c
           \u0111\u1EBFn \u0111\u1EA7y nh\xE0."
         duration: 3.5
+      trustKey: 
+      trustReason: 
     - text: "Ch\u1EEF An"
       trustDelta: 0
       eventId: xin_chu
@@ -15111,6 +15148,8 @@ MonoBehaviour:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF An \u2013 b\xECnh an, kh\u1ECFe m\u1EA1nh su\u1ED1t n\u0103m."
         duration: 3.5
+      trustKey: 
+      trustReason: 
     - text: "Ch\u1EEF B\xECnh"
       trustDelta: 0
       eventId: xin_chu
@@ -15120,6 +15159,8 @@ MonoBehaviour:
         text: "Ch\u1EEF B\xECnh \u2013 trong \u1EA5m ngo\xE0i \xEAm, nh\xE0 c\u1EEDa
           y\xEAn \u1ED5n, thu\u1EADn h\xF2a."
         duration: 3.5
+      trustKey: 
+      trustReason: 
     - text: "Ch\u1EEF Hi\u1EBFu"
       trustDelta: 0
       eventId: xin_chu
@@ -15129,6 +15170,8 @@ MonoBehaviour:
         text: "Ch\u1EEF Hi\u1EBFu \u2013 nh\u1EDB \u01A1n \xF4ng b\xE0 cha m\u1EB9.
           B\xE0 {ten} vui l\u1EAFm \u0111\u1EA5y!"
         duration: 3.5
+      trustKey: 
+      trustReason: 
     giveItems: []
   - questId: net_chu
     condition: 3
@@ -15155,6 +15198,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -27699,6 +27745,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.5
   stallWait: {x: 3, y: 7}
@@ -31115,6 +31164,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -31905,6 +31957,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -40499,11 +40554,15 @@ MonoBehaviour:
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     - text: "Ch\xE1u ch\u1EC9 xem th\xF4i \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     giveItems: []
   defaultLines:
   - speaker: "B\xE1c b\xE1n th\u1ECBt"
@@ -40537,6 +40596,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -45392,6 +45454,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -48496,11 +48561,15 @@ MonoBehaviour:
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     - text: "Ch\xE1u ch\u1EC9 xem th\xF4i \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     giveItems: []
   defaultLines:
   - speaker: "B\xE1c b\xE1n nguy\xEAn li\u1EC7u"
@@ -48534,6 +48603,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -49436,11 +49508,15 @@ MonoBehaviour:
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     - text: "Ch\xE1u ch\u1EC9 xem th\xF4i \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     giveItems: []
   defaultLines:
   - speaker: "B\xE1c b\xE1n th\u1EE9c \u0103n"
@@ -49474,6 +49550,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -49867,6 +49946,9 @@ MonoBehaviour:
   followLeader: {fileID: 327404894}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -56098,6 +56180,8 @@ MonoBehaviour:
         text: "Ch\u1EEF Ph\xFAc \u2013 mong c\u1EA3 nh\xE0 m\u1ED9t n\u0103m an vui,
           \u0111\u1EE7 \u0111\u1EA7y."
         duration: 3.5
+      trustKey: 
+      trustReason: 
     - text: "Ch\u1EEF L\u1ED9c"
       trustDelta: 0
       eventId: xin_chu
@@ -56107,6 +56191,8 @@ MonoBehaviour:
         text: "Ch\u1EEF L\u1ED9c \u2013 l\xE0m \u0103n thu\u1EADn l\u1EE3i, l\u1ED9c
           \u0111\u1EBFn \u0111\u1EA7y nh\xE0."
         duration: 3.5
+      trustKey: 
+      trustReason: 
     - text: "Ch\u1EEF An"
       trustDelta: 0
       eventId: xin_chu
@@ -56115,6 +56201,8 @@ MonoBehaviour:
       - speaker: "\xD4ng \u0111\u1ED3"
         text: "Ch\u1EEF An \u2013 b\xECnh an, kh\u1ECFe m\u1EA1nh su\u1ED1t n\u0103m."
         duration: 3.5
+      trustKey: 
+      trustReason: 
     - text: "Ch\u1EEF B\xECnh"
       trustDelta: 0
       eventId: xin_chu
@@ -56124,6 +56212,8 @@ MonoBehaviour:
         text: "Ch\u1EEF B\xECnh \u2013 trong \u1EA5m ngo\xE0i \xEAm, nh\xE0 c\u1EEDa
           y\xEAn \u1ED5n, thu\u1EADn h\xF2a."
         duration: 3.5
+      trustKey: 
+      trustReason: 
     - text: "Ch\u1EEF Hi\u1EBFu"
       trustDelta: 0
       eventId: xin_chu
@@ -56133,6 +56223,8 @@ MonoBehaviour:
         text: "Ch\u1EEF Hi\u1EBFu \u2013 nh\u1EDB \u01A1n \xF4ng b\xE0 cha m\u1EB9.
           B\xE0 {ten} vui l\u1EAFm \u0111\u1EA5y!"
         duration: 3.5
+      trustKey: 
+      trustReason: 
     giveItems: []
   - questId: net_chu
     condition: 3
@@ -56159,6 +56251,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -62150,6 +62245,150 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1934287584}
   m_CullTransparentMesh: 1
+--- !u!1 &1934580196
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1934580199}
+  - component: {fileID: 1934580198}
+  - component: {fileID: 1934580197}
+  m_Layer: 0
+  m_Name: 09_Market_Ambience
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1934580197
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1934580196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d873ac8c22630ce4ea81d8bb31d7ad26, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioChannelTag
+  channel: 1
+  ignoreSettings: 0
+--- !u!82 &1934580198
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1934580196}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: be29db3014e51394188a030880cffc30, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 0.5
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &1934580199
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1934580196}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1936110546
 GameObject:
   m_ObjectHideFlags: 0
@@ -66835,6 +67074,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.5
   stallWait: {x: 3, y: 7}
@@ -67462,6 +67704,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 1459028166}
   stallChance: 0.45
   stallWait: {x: 3, y: 7}
@@ -68527,11 +68772,15 @@ MonoBehaviour:
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     - text: "Ch\xE1u ch\u1EC9 xem th\xF4i \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     giveItems: []
   - questId: 
     condition: 0
@@ -68546,11 +68795,15 @@ MonoBehaviour:
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     - text: "Ch\xE1u ch\u1EC9 xem th\xF4i \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
       reply: []
+      trustKey: 
+      trustReason: 
     giveItems: []
   defaultLines:
   - speaker: "C\xF4 b\xE1n hoa"
@@ -68580,6 +68833,9 @@ MonoBehaviour:
   followLeader: {fileID: 0}
   followOffset: {x: -0.7, y: 0, z: -0.35}
   followCatchUp: 1.6
+  stayAtNight: 0
+  maxLeaveDelay: 8
+  leaveUnseenDistance: 35
   walkMap: {fileID: 0}
   stallChance: 0.35
   stallWait: {x: 3, y: 7}
@@ -68680,3 +68936,4 @@ SceneRoots:
   - {fileID: 974646134}
   - {fileID: 2038020110}
   - {fileID: 1992216220}
+  - {fileID: 1934580199}

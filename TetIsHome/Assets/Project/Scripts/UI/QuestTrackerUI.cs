@@ -278,7 +278,11 @@ public class QuestTrackerUI : MonoBehaviour
         dropdownOpen = open && inGameplayScene;
 
         if (opening)
+        {
             ReleaseCursor();
+            if (!instant)
+                GameSfx.Play(GameSfx.Sound.QuestOpen);
+        }
         else if (closing)
             RestoreCursor();
 
