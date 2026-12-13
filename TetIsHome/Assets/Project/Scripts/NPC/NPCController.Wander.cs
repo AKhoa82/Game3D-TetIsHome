@@ -179,7 +179,7 @@ public partial class NPCController
 
         foreach (var other in All)
         {
-            if (other != this && other.followLeader != this) // khong ne be dang di theo minh
+            if (other != this && other.followLeader != this && !other.goneHome) // khong ne be dang di theo minh / nguoi da ve nha
                 Avoid(other.transform.position, ref steer, ref blocked, desired, right);
         }
         if (player != null)

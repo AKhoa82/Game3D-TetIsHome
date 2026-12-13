@@ -74,6 +74,7 @@ MonoBehaviour:
   actionVerb: "N\xF3i chuy\u1EC7n v\u1EDBi"
   interactDistance: 3
   talkable: 1
+  stayAtNight: 1
   defaultState: 0
   patrolPoints: []
   walkSpeed: 1.3

@@ -259,6 +259,9 @@ public partial class NPCController : MonoBehaviour
 
     private void Update()
     {
+        if (UpdateNightSchedule())
+            return; // ban dem: dang o nha (NPCController.Night.cs)
+
         switch (state)
         {
             case NpcState.Idle:
@@ -742,8 +745,8 @@ public partial class NPCController : MonoBehaviour
 
         foreach (var npc in All)
         {
-            if (!npc.talkable)
-                continue; // nguoi di ngang khong chan [E] cua nguoi ban hang dung gan
+            if (!npc.talkable || npc.goneHome)
+                continue; // nguoi di ngang / nguoi da ve nha khong chan [E] cua nguoi ban hang dung gan
             Vector3 delta = npc.transform.position - position;
             delta.y = 0f;
             float distance = delta.magnitude;
