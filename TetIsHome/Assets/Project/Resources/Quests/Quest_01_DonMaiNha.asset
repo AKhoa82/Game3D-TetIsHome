@@ -13,27 +13,40 @@ MonoBehaviour:
   m_Name: Quest_01_DonMaiNha
   m_EditorClassIdentifier: 
   id: don_mai_nha
-  title: "D\u1ECDn l\u1EA1i m\u00E1i nh\u00E0"
-  description: "B\u00E0 nh\u1EDD d\u1ECDn d\u1EB9p nh\u00E0 c\u1EEDa s\u1EA1ch s\u1EBD \u0111\u1EC3 chu\u1EA9n b\u1ECB \u0111\u00F3n T\u1EBFt."
-  giverName: "B\u00E0"
+  title: "D\u1ECDn l\u1EA1i m\xE1i nh\xE0"
+  description: "B\xE0 nh\u1EDD d\u1ECDn d\u1EB9p nh\xE0 c\u1EEDa s\u1EA1ch s\u1EBD
+    \u0111\u1EC3 chu\u1EA9n b\u1ECB \u0111\xF3n T\u1EBFt."
+  giverName: "B\xE0"
   order: 2
   sequential: 0
   objectives:
   - type: 0
     targetId: broom
     amount: 1
-    description: "T\u00ECm c\u00E2y ch\u1ED5i"
+    description: "T\xECm c\xE2y ch\u1ED5i"
     consumeItems: 0
   - type: 0
     targetId: cleaning_cloth
     amount: 1
-    description: "T\u00ECm kh\u0103n lau"
+    description: "T\xECm kh\u0103n lau"
     consumeItems: 0
   - type: 0
     targetId: storage_box
     amount: 1
-    description: "Mang th\u00F9ng \u0111\u1ED3 c\u0169 ra"
+    description: "Mang th\xF9ng \u0111\u1ED3 c\u0169 ra"
     consumeItems: 0
+  - type: 5
+    targetId: house_sweep
+    amount: 3
+    description: "Qu\xE9t s\u1EA1ch ba ch\u1ED7 b\u1EE5i v\xE0 l\xE1 kh\xF4"
+    consumeItems: 0
+  - type: 5
+    targetId: house_wipe
+    amount: 2
+    description: "Lau s\u1EA1ch b\xE0n \u0103n v\xE0 b\xE0n b\u1EBFp"
+    consumeItems: 0
+  requiresTurnIn: 0
+  turnInScene: 
   autoStart: 1
   requiredQuestId: ve_nha_ba
   itemsOnStart: []

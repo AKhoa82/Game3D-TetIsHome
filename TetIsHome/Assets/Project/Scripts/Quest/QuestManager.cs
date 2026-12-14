@@ -20,6 +20,7 @@ public class SavedQuest
     public QuestState state;
     public int currentIndex;
     public int[] progress;
+    public List<string> completedTargets;
 }
 
 /// <summary>
@@ -240,7 +241,7 @@ public partial class QuestManager : MonoBehaviour
         foreach (var p in GetQuests(QuestState.Active))
         {
             // Recipient objectives can only advance through the inventory/save transaction.
-            if ((p.Quest.id == LuckyMoneyQuestId || p.Quest.id == FlowerQuestId) && type == ObjectiveType.Custom)
+            if ((p.Quest.id == LuckyMoneyQuestId || p.Quest.id == FlowerQuestId || p.Quest.id == HouseCleaningQuestId) && type == ObjectiveType.Custom)
                 continue;
             // Recheck ingredients before accepting the final NPC interaction.
             if (p.Quest.requiresTurnIn)
@@ -277,7 +278,7 @@ public partial class QuestManager : MonoBehaviour
     /// <summary>Synchronize a reversible custom objective with a world count.</summary>
     public bool SetCustomObjectiveProgress(string questId, string targetId, int amount)
     {
-        if (questId == FlowerQuestId) return false; // Only a committed purchase can finish this quest.
+        if (questId == FlowerQuestId || questId == HouseCleaningQuestId) return false;
         var quest = Get(questId);
         if (quest == null || quest.State != QuestState.Active || string.IsNullOrEmpty(targetId))
             return false;
@@ -304,7 +305,7 @@ public partial class QuestManager : MonoBehaviour
     public void ForceCompleteCurrentObjective(string id)
     {
         var p = Get(id);
-        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn || id == FlowerQuestId)
+        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn || id == FlowerQuestId || id == HouseCleaningQuestId)
             return;
 
         for (int i = 0; i < p.ObjectiveCount; i++)
@@ -416,7 +417,7 @@ public partial class QuestManager : MonoBehaviour
     public bool CompleteQuest(string id)
     {
         var p = Get(id);
-        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn || id == FlowerQuestId)
+        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn || id == FlowerQuestId || id == HouseCleaningQuestId)
             return false;
 
         return Complete(p);
@@ -425,7 +426,11 @@ public partial class QuestManager : MonoBehaviour
     private bool Complete(QuestProgress p)
     {
         if (p.State != QuestState.Active) return false;
-        if (p.Quest.requiresTurnIn)
+        if (p.Quest.id == HouseCleaningQuestId)
+        {
+            if (!AllHouseSpotsDone(p) || !CommitTurnIn(p)) return false;
+        }
+        else if (p.Quest.requiresTurnIn)
         {
             if (!CommitTurnIn(p)) return false;
         }
@@ -467,8 +472,9 @@ public partial class QuestManager : MonoBehaviour
         StartAvailableQuests();
     }
 
-    private bool CommitTurnIn(QuestProgress p)
+    private bool CommitTurnIn(QuestProgress p, Func<SaveFileWrite[], bool> persist = null)
     {
+        persist ??= SaveSystem.SaveBatch;
         if (!p.AllObjectivesDone || (!string.IsNullOrEmpty(p.Quest.turnInScene) &&
             SceneManager.GetActiveScene().name != p.Quest.turnInScene)) return false;
 
@@ -502,7 +508,7 @@ public partial class QuestManager : MonoBehaviour
                     coins = (int)Math.Min(int.MaxValue, (long)session.Coins + p.Quest.coinReward)
                 }));
             // Reuse the existing World State journal: all rewards and completion commit together.
-            return SaveSystem.SaveBatch(writes.ToArray());
+            return persist(writes.ToArray());
         }, () =>
         {
             p.State = QuestState.Completed;
@@ -594,7 +600,8 @@ public partial class QuestManager : MonoBehaviour
                 objectiveSchemaVersion = p.Quest.id == LuckyMoneyQuestId || p.Quest.id == FlowerQuestId ? 1 : 0,
                 state = p.State,
                 currentIndex = p.CurrentIndex,
-                progress = (int[])p.progress.Clone()
+                progress = (int[])p.progress.Clone(),
+                completedTargets = p.completedTargets.Count == 0 ? null : new List<string>(p.completedTargets)
             });
         }
 
@@ -623,6 +630,7 @@ public partial class QuestManager : MonoBehaviour
                 for (int i = 0; i < count; i++)
                     p.progress[i] = Mathf.Clamp(saved.progress[i], 0, quest.objectives[i].amount);
                 p.CurrentIndex = Mathf.Clamp(saved.currentIndex, 0, p.ObjectiveCount);
+                if (quest.id == HouseCleaningQuestId) RestoreHouseCleaningTargets(p, saved.completedTargets);
                 // Old li_xi progress meant collecting an envelope, not giving one.
                 // Preserve finished quests/rewards; never reinterpret old active progress as a gift.
                 if (quest.id == LuckyMoneyQuestId && saved.objectiveSchemaVersion == 0)
