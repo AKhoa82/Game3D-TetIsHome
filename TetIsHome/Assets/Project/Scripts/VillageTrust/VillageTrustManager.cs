@@ -282,10 +282,10 @@ public class VillageTrustManager : MonoBehaviour
     }
 
     /// <summary>Prepare a reward snapshot without publishing or saving a partial turn-in.</summary>
-    internal VillageTrustSaveData CreateQuestRewardSaveData(QuestData quest)
+    internal VillageTrustSaveData CreateQuestRewardSaveData(QuestData quest, int? rewardOverride = null)
     {
         var data = CreateSaveData();
-        int next = Mathf.Clamp(data.value + quest.trustReward, MinValue, MaxValue);
+        int next = Mathf.Clamp(data.value + (rewardOverride ?? quest.trustReward), MinValue, MaxValue);
         if (next != data.value)
         {
             data.history.Add(new TrustChange { delta = next - data.value, reason = "Hoàn thành: " + quest.Title });

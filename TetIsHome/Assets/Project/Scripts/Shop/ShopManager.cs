@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.Collections.Generic;
 
 public static class ShopManager
@@ -34,6 +35,13 @@ public static class ShopManager
         int quantity,
         bool isBuying,
         out string message)
+    {
+        return TryTradeWithPersistence(shop, itemIndex, quantity, isBuying, SaveSystem.SaveBatch, out message);
+    }
+
+    // Isolated EditMode tests can exercise failed commits without touching the player's saves.
+    internal static bool TryTradeWithPersistence(ShopData shop, int itemIndex, int quantity, bool isBuying,
+        Func<SaveFileWrite[], bool> persist, out string message)
     {
         if (isTrading)
         {
@@ -99,7 +107,9 @@ public static class ShopManager
         {
             if (session.Coins < total)
             {
-                message = "Bạn không có đủ xu.";
+                message = QuestManager.IsFlowerProduct(shop, item)
+                    ? "Chưa đủ xu, hãy bán nguyên liệu để kiếm thêm."
+                    : "Bạn không có đủ xu.";
                 return false;
             }
 
@@ -144,6 +154,8 @@ public static class ShopManager
 
         try
         {
+            var flowerCompletion = isBuying && QuestManager.IsFlowerProduct(shop, item)
+                ? QuestManager.Instance.PrepareFlowerPurchase(shop, item) : null;
             bool success = inventory.ExchangeAndPersist(
                 costs,
                 rewards,
@@ -158,7 +170,8 @@ public static class ShopManager
                         coins = session.Coins + coinChange
                     };
 
-                    return SaveSystem.SaveBatch(
+                    var writes = new List<SaveFileWrite>
+                    {
                         SaveFileWrite.Create(
                             InventoryManager.SaveKey,
                             inventoryData),
@@ -169,10 +182,16 @@ public static class ShopManager
                         SaveFileWrite.Create(
                             MarketProtectionEvent.SaveKey,
                             MarketProtectionEvent.DataAfterTrade(shop, isBuying))
-                    );
+                    };
+                    if (flowerCompletion != null) writes.AddRange(flowerCompletion.Writes);
+                    return persist(writes.ToArray());
                 },
 
-                () => session.AddCoins(coinChange)
+                () =>
+                {
+                    flowerCompletion?.ApplyCommitted();
+                    session.AddCoins(coinChange);
+                }
             );
 
             if (!success)
@@ -184,9 +203,13 @@ public static class ShopManager
             if (isBuying)
                 MarketProtectionEvent.ApplySuccessfulPurchase(shop);
 
+            flowerCompletion?.Publish();
+
             message = isBuying
                 ? $"Đã mua {quantity} {item.DisplayName} (-{total} xu)"
                 : $"Đã bán {quantity} {item.DisplayName} (+{total} xu)";
+            if (flowerCompletion != null)
+                message = $"Đã mua {quantity} {item.DisplayName}. Niềm Tin +{flowerCompletion.TrustReward}.";
 
             return true;
         }

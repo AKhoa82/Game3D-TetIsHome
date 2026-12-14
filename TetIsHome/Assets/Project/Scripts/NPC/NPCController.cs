@@ -657,6 +657,17 @@ public partial class NPCController : MonoBehaviour
         // Khong co lua chon nao khac: moi nguoi choi giup NPC (+5 Niem Tin, moi NPC 1 lan)
         if (choices == null || choices.Count == 0)
             choices = NpcHelpOffers.ChoicesFor(npcId, displayName);
+        // Preserve the flower vendor's existing help offer alongside the new purchase choices.
+        else if (npcId == "nguoi_ban_hoa" && activeDialogue.questId == QuestManager.FlowerQuestId &&
+                 activeDialogue.condition == NpcQuestCondition.Active)
+        {
+            var help = NpcHelpOffers.ChoicesFor(npcId, displayName);
+            if (help != null)
+            {
+                choices = new List<DialogueChoice>(choices);
+                choices.AddRange(help);
+            }
+        }
 
         var luckyMoney = GetComponent<LuckyMoneyRecipient>();
         if (luckyMoney != null)
