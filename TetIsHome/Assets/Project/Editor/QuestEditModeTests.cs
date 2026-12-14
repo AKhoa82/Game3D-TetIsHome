@@ -521,6 +521,8 @@ public class QuestEditModeTests
     {
         foreach (var id in new[] { SideQuests.DuaHauItem, SideQuests.NhangItem, SideQuests.TraiCayItem, SideQuests.TraiCayReward })
             Assert.That(FindItemAsset(id), Is.Not.EqualTo("__missing__"), "Thieu ItemData " + id);
+        foreach (var id in new[] { SideQuests.DuaHauItem, SideQuests.NhangItem, SideQuests.TraiCayItem, SideQuests.TraiCayReward })
+            Assert.That(ItemDatabase.Get(id).icon, Is.Not.Null, "Thieu icon cho " + id);
     }
 
     private static string FindItemAsset(string id)

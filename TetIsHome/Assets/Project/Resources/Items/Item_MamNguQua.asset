@@ -15,7 +15,7 @@ MonoBehaviour:
   id: mam_ngu_qua
   displayName: "Mâm ngũ quả"
   description: "Chị bán trái cây tặng. Ăn vài quả hồi 30 máu."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 8d4bcafe99b5489b83d6e7c621aff324, type: 3}
   iconColor: {r: 0.95, g: 0.75, b: 0.2, a: 1}
   type: 2
   maxStack: 5
