@@ -254,7 +254,9 @@ public class QuestEditModeTests
         // noi chuyen / chon chu voi NPC da dat trong MapCho)
         var marketTalk = new[] { "nguoi_ban_hoa", "ong_do",
             // Nhiem vu phu (SideQuests): tra do cho ba / bac Sau (02_House), chi ban trai cay (MapCho)
-            "ba", "bac_hang_xom", "nguoi_ban_trai_cay" };
+            "ba", "bac_hang_xom", "nguoi_ban_trai_cay",
+            // Cot truyen: gap Tung (nguoi ban cu) o san dinh 03
+            StoryDialogues.FriendId };
         // Su kien Custom: xin chu o cho + cac buoc goi banh o nha ba (02_House: dat la dong, nhat / trai chieu, goi banh)
         var marketEvents = new[]
         {
@@ -289,7 +291,7 @@ public class QuestEditModeTests
     public void RealQuestsFollowPlayOrder()
     {
         var expected = new[] { "ve_nha_ba", "don_mai_nha", "noi_banh", "li_xi", "hai_loc", "den_long", "duoi_chuot",
-            "dua_hau_bac_sau", "cho_hoa", "net_chu", "nhang_cho_ba", "nhat_trai_cay" };
+            "dua_hau_bac_sau", "cho_hoa", "net_chu", "nhang_cho_ba", "nhat_trai_cay", "ban_cu" };
         var actual = new List<string>();
         foreach (var quest in QuestDatabase.AllInOrder())
         {

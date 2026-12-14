@@ -721,6 +721,11 @@ public partial class NPCController : MonoBehaviour
         if (sideNow != null)
             return sideNow;
 
+        // Doan cot truyen chua xem (gap ba, chuyen cay da, nguoi ban cu, tre em...)
+        var story = StoryDialogues.Pick(npcId);
+        if (story != null)
+            return story;
+
         // Nhieu viec cung dang lam: noi viec cua HOM NAY truoc (quest mo muon nhat),
         // vd sang 29 Tet ma viec 28 chua xong thi ba van dan goi banh, khong chi noi mai chuyen chuot.
         NpcDialogue match = null;
