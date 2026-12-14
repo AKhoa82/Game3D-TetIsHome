@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3390b52fdf88435691b30624dcca21ee, type: 3}
+  m_Name: Quest_12_NhatTraiCay
+  m_EditorClassIdentifier: 
+  id: nhat_trai_cay
+  title: "Giỏ quýt bị đổ"
+  description: "Chị bán trái cây ở chợ làm đổ cả giỏ quýt, quả lăn khắp quanh sạp. Nhặt giúp chị."
+  giverName: "Chị bán trái cây"
+  order: 23
+  sequential: 1
+  objectives:
+  - type: 0
+    targetId: qua_quyt
+    amount: 5
+    description: "Nhặt 5 quả quýt rơi quanh sạp trái cây"
+    consumeItems: 1
+  - type: 1
+    targetId: nguoi_ban_trai_cay
+    amount: 1
+    description: "Trả quýt cho chị bán trái cây"
+    consumeItems: 0
+  requiresTurnIn: 0
+  turnInScene: 
+  autoStart: 1
+  requiredQuestId: ve_nha_ba
+  availableFromDay: 29
+  optional: 1
+  itemsOnStart: []
+  coinReward: 40
+  itemRewards: 
+  - itemId: mam_ngu_qua
+    amount: 1
+  trustReward: 0
+  trustPenalty: 0
+  nextQuestId: 

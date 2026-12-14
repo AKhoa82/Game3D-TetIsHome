@@ -27,7 +27,8 @@ public class DayNightSaveData
 ///
 /// - Trong ngay: dong ho chay tu DayStart, dung lai o luc hoang hon (DuskHold) cho toi khi xong viec.
 /// - Xong cac quest moc cua ngay (DayMilestone): troi toi nhanh -> man hinh toi -> sang ngay moi.
-///   Neu moc da xong tu truoc thi ngay van troi binh thuong toi hoang hon roi moi chuyen.
+///   Neu moc da xong tu truoc (lam truoc tu hom qua): dau ngay bao "toi som", cho nguoi choi doneDayGraceSeconds
+///   (giay choi that, khong tinh luc mo menu / hoi thoai) roi troi toi luon, khong bat cho toi 17:30.
 /// - 30 Tet: het ngay -> dem giao thua (19:00).
 ///   Con viec chua xong: dong ho chay tiep toi giao thua (23:59) de nguoi choi lam not; toi 23:59 viec con do moi tinh that bai.
 ///   Xong het viec (luc vao dem hoac trong dem): tua nhanh thang toi 23:59 -> ket thuc.
@@ -96,6 +97,8 @@ public class DayNightManager : MonoBehaviour
     [SerializeField] private bool autoAdvanceDay = true;
     [SerializeField, Min(0f)] private float sleepFadeSeconds = 1.2f;
     [SerializeField, Min(0f)] private float sleepBlackSeconds = 0.8f;
+    [Tooltip("Viec cua ngay da xong tu truoc: cho bay nhieu giay choi that roi troi toi (khong phai doi toi 17:30)")]
+    [SerializeField, Min(0f)] private float doneDayGraceSeconds = 30f;
 
     [Header("Moc tung ngay")]
     [SerializeField] private List<DayMilestone> milestones = DefaultMilestones();
@@ -117,6 +120,7 @@ public class DayNightManager : MonoBehaviour
     private QuestManager hookedQuests;
     private bool eveQuestsResolved;
     private bool eveFastForward;
+    private float doneDayTimer;
 
     /// <summary>Dung dong ho (menu debug / cinematic). Khong luu vao file.</summary>
     public bool Frozen { get; set; }
@@ -152,6 +156,7 @@ public class DayNightManager : MonoBehaviour
     public bool IsNewYearsEve => CurrentPhase == Phase.NewYearsEve;
     public bool AutoAdvanceDay { get => autoAdvanceDay; set => autoAdvanceDay = value; }
     public IReadOnlyList<DayMilestone> Milestones => milestones;
+    public float DoneDayGraceSeconds { get => doneDayGraceSeconds; set => doneDayGraceSeconds = Mathf.Max(0f, value); }
 
     /// <summary>Do toi cua man hinh khi chuyen ngay (0 = binh thuong, 1 = den hoan toan).</summary>
     public float SleepFade
@@ -270,6 +275,7 @@ public class DayNightManager : MonoBehaviour
         sleepTimer = 0f;
         eveQuestsResolved = false;
         eveFastForward = false;
+        doneDayTimer = 0f;
         Frozen = false;
     }
 
@@ -325,8 +331,12 @@ public class DayNightManager : MonoBehaviour
     public bool IsAllWorkDone()
     {
         var quests = QuestManager.Instance;
-        if (quests.GetQuests(QuestState.Active).Count > 0)
-            return false;
+        // Nhiem vu phu dang lam do khong tinh: bo qua cung khong sao
+        foreach (var active in quests.GetQuests(QuestState.Active))
+        {
+            if (active.Quest != null && !active.Quest.optional)
+                return false;
+        }
 
         if (milestones == null)
             return true;
@@ -370,6 +380,21 @@ public class DayNightManager : MonoBehaviour
         {
             case Phase.Day:
             {
+                // Viec hom nay da xong tu truoc: khong bat nguoi choi dung cho toi 17:30
+                if (autoAdvanceDay && IsMilestoneMet(day))
+                {
+                    doneDayTimer += dt;
+                    if (doneDayTimer >= doneDayGraceSeconds)
+                    {
+                        BeginDusk();
+                        break;
+                    }
+                }
+                else
+                {
+                    doneDayTimer = 0f;
+                }
+
                 // Gio da duoc dat qua 17:30 (SetTime) thi giu nguyen, khong keo nguoc
                 if (minutes < duskHoldMinutes)
                 {
@@ -412,6 +437,7 @@ public class DayNightManager : MonoBehaviour
                     minutes = dayStartMinutes;
                     MarkDirty();
                     Save();
+                    OpenQuestsOfToday();
                     OnDayStarted?.Invoke(day);
                 }
 
@@ -478,6 +504,7 @@ public class DayNightManager : MonoBehaviour
             return;
 
         phase = Phase.Dusk;
+        doneDayTimer = 0f;
         // 30 Tet da xong het viec: tua thang toi giao thua (23:59) thay vi dung o 19:00
         float target = day >= LastDay ? (IsAllWorkDone() ? MinutesPerDay - 1f : newYearsEveStartMinutes) : nightMinutes;
         duskTarget = Mathf.Max(minutes, target);
@@ -532,6 +559,9 @@ public class DayNightManager : MonoBehaviour
         int failed = 0;
         foreach (var p in quests.GetQuests(QuestState.Active))
         {
+            // Nhiem vu phu chua xong: khong tinh that bai, khong tru Niem Tin
+            if (p.Quest != null && p.Quest.optional)
+                continue;
             if (quests.FailQuest(p.Quest.id))
                 failed++;
         }
@@ -552,10 +582,20 @@ public class DayNightManager : MonoBehaviour
         sleepTimer = 0f;
         eveQuestsResolved = false;
         eveFastForward = false;
+        doneDayTimer = 0f;
         MarkDirty();
         Save();
         if (dayChanged)
+        {
+            OpenQuestsOfToday();
             OnDayStarted?.Invoke(day);
+        }
+    }
+
+    /// <summary>Sang ngay moi: nhan cac quest co QuestData.availableFromDay = hom nay.</summary>
+    private void OpenQuestsOfToday()
+    {
+        QuestManager.Instance.StartAvailableQuests();
     }
 
     /// <summary>Bat dau dem giao thua ngay (debug / cot truyen).</summary>
@@ -636,6 +676,7 @@ public class DayNightManager : MonoBehaviour
             if (phase == Phase.Day)
                 minutes = Mathf.Min(minutes, duskHoldMinutes);
             sleepTimer = 0f;
+            doneDayTimer = 0f;
         }
 
         dirty = false;

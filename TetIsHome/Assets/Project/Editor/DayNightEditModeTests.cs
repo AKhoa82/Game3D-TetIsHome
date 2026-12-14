@@ -58,6 +58,7 @@ public class DayNightEditModeTests
         clock = DayNightManager.Instance;
         clock.HookQuests();
         clock.AutoAdvanceDay = true;
+        clock.DoneDayGraceSeconds = 30f;
         clock.SetMilestones(new List<DayMilestone>
         {
             new DayMilestone { day = 28, requiredQuestIds = new List<string> { "test_dn_28" } },
@@ -157,6 +158,20 @@ public class DayNightEditModeTests
     }
 
     [Test]
+    public void OptionalQuestDoesNotBlockEveFastForward()
+    {
+        Finish(Quest("test_dn_28"));
+        Finish(Quest("test_dn_29"));
+        Finish(Quest("test_dn_30"));
+        DropRealQuests();
+        var side = Quest("test_dn_side");
+        side.optional = true;
+        quests.StartQuest(side);
+
+        Assert.That(clock.IsAllWorkDone(), Is.True, "Nhiem vu phu dang lam khong tinh la con viec");
+    }
+
+    [Test]
     public void FinishingLastQuestDuringEveFastForwardsToMidnight()
     {
         Finish(Quest("test_dn_28"));
@@ -205,17 +220,41 @@ public class DayNightEditModeTests
     }
 
     [Test]
-    public void MilestoneDoneEarlyWaitsForDuskOfThatDay()
+    public void MilestoneDoneEarlyEndsDayAfterGraceNotAtDusk()
     {
-        // Xong viec ngay 29 tu ngay 28: sang ngay 29 khong bi nhay toi ngay
+        // Xong viec ngay 29 tu ngay 28: sang ngay 29 con choi them mot chut (khong toi ngay luc vua thuc day)...
         Finish(Quest("test_dn_29"));
         Finish(Quest("test_dn_28"));
         RunUntil(() => clock.Day == 29 && clock.CurrentPhase == DayNightManager.Phase.Day, 60f);
 
-        clock.Tick(1f);
-        Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Day));
+        clock.Tick(clock.DoneDayGraceSeconds - 1f);
+        Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Day), "Con trong thoi gian cho");
 
-        RunUntil(() => clock.Day == 30 && clock.CurrentPhase == DayNightManager.Phase.Day);
+        // ...roi troi toi luon, khong bat nguoi choi dung cho ~16 phut toi 17:30
+        clock.Tick(1.5f);
+        Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Dusk));
+        RunUntil(() => clock.Day == 30 && clock.CurrentPhase == DayNightManager.Phase.Day, 30f);
+    }
+
+    [Test]
+    public void LoadingDayWhoseWorkIsDoneAlsoEndsAfterGrace()
+    {
+        Finish(Quest("test_dn_29"));
+        clock.LoadSaveData(new DayNightSaveData { day = 29, minutes = 8f * 60f });
+
+        RunUntil(() => clock.CurrentPhase == DayNightManager.Phase.Dusk, clock.DoneDayGraceSeconds + 1f);
+        Assert.That(clock.Day, Is.EqualTo(29));
+    }
+
+    [Test]
+    public void UnfinishedDayStillRunsToDusk()
+    {
+        // Viec hom nay chua xong: khong bi tat ngay som
+        quests.StartQuest(Quest("test_dn_28"));
+        for (int i = 0; i < 100; i++)
+            clock.Tick(1f);
+        Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Day));
+        Assert.That(clock.Day, Is.EqualTo(28));
     }
 
     [Test]

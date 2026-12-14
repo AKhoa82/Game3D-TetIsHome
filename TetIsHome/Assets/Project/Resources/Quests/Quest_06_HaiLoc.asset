@@ -26,11 +26,13 @@ MonoBehaviour:
     consumeItems: 0
   autoStart: 1
   requiredQuestId: ve_nha_ba
+  availableFromDay: 30
+  optional: 0
   itemsOnStart: []
-  coinReward: 0
+  coinReward: 30
   itemRewards:
   - itemId: mut_tet
     amount: 1
   trustReward: 5
-  trustPenalty: 5
+  trustPenalty: 10
   nextQuestId: 

@@ -654,9 +654,10 @@ public partial class NPCController : MonoBehaviour
         activeDialogue = PickDialogue();
         var lines = activeDialogue != null && activeDialogue.lines.Count > 0 ? activeDialogue.lines : defaultLines;
         var choices = activeDialogue?.choices;
-        // Khong co lua chon nao khac: moi nguoi choi giup NPC (+5 Niem Tin, moi NPC 1 lan)
+        // Khong co lua chon nao khac: moi nguoi choi giup NPC (+2 Niem Tin, moi NPC 1 lan),
+        // cau giup hop voi viec NPC dang noi (NpcHelpOffers.TaskOffers) hoac cau chung khi noi chuyen phiem
         if (choices == null || choices.Count == 0)
-            choices = NpcHelpOffers.ChoicesFor(npcId, displayName);
+            choices = NpcHelpOffers.ChoicesFor(npcId, displayName, activeDialogue);
 
         var luckyMoney = GetComponent<LuckyMoneyRecipient>();
         if (luckyMoney != null)
@@ -704,13 +705,87 @@ public partial class NPCController : MonoBehaviour
 
     private NpcDialogue PickDialogue()
     {
+        // Nhiem vu phu dang can dua / nhan do voi NPC nay: noi truoc (SideQuests, viet trong code)
+        var sideNow = SideQuests.Pick(npcId, true);
+        if (sideNow != null)
+            return sideNow;
+
+        // Nhieu viec cung dang lam: noi viec cua HOM NAY truoc (quest mo muon nhat),
+        // vd sang 29 Tet ma viec 28 chua xong thi ba van dan goi banh, khong chi noi mai chuyen chuot.
+        NpcDialogue match = null;
+        NpcDialogue firstAny = null;
+        int matchDay = -1;
+        var olderTasks = new List<QuestData>();
         foreach (var dialogue in dialogues)
         {
-            if (dialogue != null && dialogue.Matches())
-                return dialogue;
+            if (dialogue == null || !dialogue.Matches())
+                continue;
+            firstAny ??= dialogue;
+            if (!IsActiveTask(dialogue))
+                continue;
+
+            var quest = QuestDatabase.Get(dialogue.questId);
+            int day = quest != null ? quest.availableFromDay : 0;
+            if (match == null || day > matchDay)
+            {
+                if (match != null) olderTasks.Add(QuestDatabase.Get(match.questId));
+                match = dialogue;
+                matchDay = day;
+            }
+            else if (quest != null && !olderTasks.Contains(quest))
+            {
+                olderTasks.Add(quest);
+            }
+        }
+        match ??= firstAny;
+        // Chi nhac viec mo tu ngay truoc (viec cung ngay thi de lan noi sau)
+        olderTasks.RemoveAll(q => q == null || q.availableFromDay >= matchDay);
+
+        // Viec chinh co loi dan theo tung buoc (vd: ba dan mua / so che nguyen lieu goi banh)
+        var stepLine = SideQuests.Override(npcId, match);
+        if (stepLine != null || (match != null && IsActiveTask(match)))
+            return WithLeftoverReminder(stepLine ?? match, olderTasks);
+
+        // Khong co viec chinh nao dang nho: nhac nhiem vu phu (neu co)
+        bool mainQuestLine = match != null && !string.IsNullOrEmpty(match.questId) &&
+                             match.condition == NpcQuestCondition.Active;
+        if (!mainQuestLine)
+        {
+            var sideReminder = SideQuests.Pick(npcId, false);
+            if (sideReminder != null)
+                return sideReminder;
         }
 
-        return null;
+        return match;
+    }
+
+    private static bool IsActiveTask(NpcDialogue dialogue) =>
+        dialogue != null && !string.IsNullOrEmpty(dialogue.questId) && dialogue.condition == NpcQuestCondition.Active;
+
+    /// <summary>
+    /// Viec hom truoc chua xong ma chinh NPC nay giao (giverName = ten NPC): nhac them mot cau cuoi.
+    /// Tra ve ban sao, khong sua bo thoai goc trong Scene.
+    /// </summary>
+    private NpcDialogue WithLeftoverReminder(NpcDialogue dialogue, List<QuestData> olderTasks)
+    {
+        var mine = olderTasks.FindAll(q => q != null && q.giverName == displayName);
+        if (mine.Count == 0)
+            return dialogue;
+
+        var names = new List<string>();
+        foreach (var quest in mine)
+            names.Add("\"" + quest.Title + "\"");
+        var copy = new NpcDialogue
+        {
+            questId = dialogue.questId,
+            condition = dialogue.condition,
+            lines = new List<GuideLine>(dialogue.lines),
+            choices = dialogue.choices,
+            giveItems = dialogue.giveItems
+        };
+        copy.lines.Add(new GuideLine(displayName,
+            "À, còn việc " + string.Join(" với ", names) + " hôm trước nữa, con nhớ làm nốt nhé.", 4f));
+        return copy;
     }
 
     /// <summary>Tang phan con thieu (noi lai khong nhan them).</summary>

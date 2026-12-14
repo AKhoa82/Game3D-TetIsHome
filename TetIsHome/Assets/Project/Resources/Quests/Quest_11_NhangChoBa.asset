@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3390b52fdf88435691b30624dcca21ee, type: 3}
+  m_Name: Quest_11_NhangChoBa
+  m_EditorClassIdentifier: 
+  id: nhang_cho_ba
+  title: "Nén nhang cuối năm"
+  description: "Bà dặn cô bán nhang ở chợ gói sẵn một bó nhang trầm để thắp hương mời ông bà về ăn Tết."
+  giverName: "Bà"
+  order: 22
+  sequential: 1
+  objectives:
+  - type: 0
+    targetId: bo_nhang
+    amount: 1
+    description: "Lấy bó nhang ở sạp cô bán nhang (chợ Tết)"
+    consumeItems: 1
+  - type: 1
+    targetId: ba
+    amount: 1
+    description: "Mang nhang về cho bà"
+    consumeItems: 0
+  requiresTurnIn: 0
+  turnInScene: 
+  autoStart: 1
+  requiredQuestId: ve_nha_ba
+  availableFromDay: 29
+  optional: 1
+  itemsOnStart: []
+  coinReward: 40
+  itemRewards: []
+  trustReward: 0
+  trustPenalty: 0
+  nextQuestId: 

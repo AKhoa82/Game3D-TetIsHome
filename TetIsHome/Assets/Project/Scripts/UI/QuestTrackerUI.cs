@@ -222,6 +222,10 @@ public class QuestTrackerUI : MonoBehaviour
 #endif
     }
 
+    /// <summary>Nhan "Phu" sau ten nhiem vu phu (khong lam cung khong bi phat).</summary>
+    private static string OptionalTag(QuestData quest) =>
+        quest != null && quest.optional ? "  <size=16><color=#9FD7FF>[Phụ]</color></size>" : "";
+
     private void LateUpdate()
     {
         // Gop cac nhiem vu nhan cung luc thanh mot bang thong bao
@@ -372,7 +376,12 @@ public class QuestTrackerUI : MonoBehaviour
             if (p == null)
             {
                 // Chua toi luot: chu mo
-                lines.Add("<color=#FFFFFF66>" + number + quest.Title + "  <size=18>(chưa mở)</size></color>");
+                // Viec cua ngay sau: noi ro ngay nao mo
+                string locked = quest.availableFromDay > DayNightManager.Instance.Day
+                    ? "(từ " + DayNightManager.DayLabel(quest.availableFromDay) + ")"
+                    : "(chưa mở)";
+                lines.Add("<color=#FFFFFF66>" + number + quest.Title + OptionalTag(quest) +
+                          "  <size=18>" + locked + "</size></color>");
                 continue;
             }
 
@@ -402,6 +411,7 @@ public class QuestTrackerUI : MonoBehaviour
                 progressLabel = " (" + received + "/" + p.ObjectiveCount + ")";
             }
             lines.Add("<color=" + GuideHUD.KeyColor + "><b>" + number + quest.Title + progressLabel + "</b></color>" +
+                      OptionalTag(quest) +
                       (string.IsNullOrEmpty(quest.giverName)
                           ? ""
                           : "  <size=18><color=#FFFFFF99>· " + quest.giverName + "</color></size>"));

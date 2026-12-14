@@ -194,6 +194,10 @@ public partial class QuestManager : MonoBehaviour
             if (!string.IsNullOrEmpty(quest.requiredQuestId) && !IsCompleted(quest.requiredQuestId))
                 continue;
 
+            // Viec cua ngay sau chi mo khi sang ngay do (DayNightManager goi lai luc sang ngay moi)
+            if (quest.availableFromDay > 0 && DayNightManager.Instance.Day < quest.availableFromDay)
+                continue;
+
             if (StartQuest(quest))
             {
                 started++;
@@ -581,6 +585,21 @@ public partial class QuestManager : MonoBehaviour
         dirty = false; // khong ghi lai file rong vua xoa
     }
 
+    /// <summary>
+    /// Phien ban danh sach muc tieu cua quest (tang khi doi / them muc tieu de nap file luu cu cho dung).
+    /// li_xi 1: muc tieu doi tu nhat bao sang tang bao. noi_banh 1: them "mua" + "so che" (14/12).
+    /// </summary>
+    private static int ObjectiveSchemaVersion(string questId) =>
+        questId == LuckyMoneyQuestId || questId == BanhChungPrepTracker.QuestId ? 1 : 0;
+
+    /// <summary>Thu tu targetId cua ban cu (null = khong can ghep lai).</summary>
+    private static string[] OldObjectiveOrder(string questId, int savedVersion)
+    {
+        if (questId == BanhChungPrepTracker.QuestId && savedVersion == 0)
+            return new[] { "la_dong_da_dat", "lat_tre", "chieu_da_nhat", "chieu_da_trai", "banh_da_goi" };
+        return null;
+    }
+
     public QuestSaveData CreateSaveData()
     {
         var data = new QuestSaveData { trackedId = Tracked?.Quest.id };
@@ -590,7 +609,7 @@ public partial class QuestManager : MonoBehaviour
             data.quests.Add(new SavedQuest
             {
                 id = p.Quest.id,
-                objectiveSchemaVersion = p.Quest.id == LuckyMoneyQuestId ? 1 : 0,
+                objectiveSchemaVersion = ObjectiveSchemaVersion(p.Quest.id),
                 state = p.State,
                 currentIndex = p.CurrentIndex,
                 progress = (int[])p.progress.Clone()
@@ -618,9 +637,23 @@ public partial class QuestManager : MonoBehaviour
                     continue;
 
                 var p = new QuestProgress(quest) { State = saved.state };
-                int count = Mathf.Min(p.ObjectiveCount, saved.progress != null ? saved.progress.Length : 0);
-                for (int i = 0; i < count; i++)
-                    p.progress[i] = Mathf.Clamp(saved.progress[i], 0, quest.objectives[i].amount);
+                var oldOrder = OldObjectiveOrder(quest.id, saved.objectiveSchemaVersion);
+                if (oldOrder != null && saved.progress != null)
+                {
+                    // Muc tieu da doi thu tu / them moi: ghep tien do cu theo targetId, khong theo vi tri
+                    for (int i = 0; i < p.ObjectiveCount; i++)
+                    {
+                        int old = Array.IndexOf(oldOrder, quest.objectives[i].targetId);
+                        if (old >= 0 && old < saved.progress.Length)
+                            p.progress[i] = Mathf.Clamp(saved.progress[old], 0, quest.objectives[i].amount);
+                    }
+                }
+                else
+                {
+                    int count = Mathf.Min(p.ObjectiveCount, saved.progress != null ? saved.progress.Length : 0);
+                    for (int i = 0; i < count; i++)
+                        p.progress[i] = Mathf.Clamp(saved.progress[i], 0, quest.objectives[i].amount);
+                }
                 p.CurrentIndex = Mathf.Clamp(saved.currentIndex, 0, p.ObjectiveCount);
                 // Old li_xi progress meant collecting an envelope, not giving one.
                 // Preserve finished quests/rewards; never reinterpret old active progress as a gift.

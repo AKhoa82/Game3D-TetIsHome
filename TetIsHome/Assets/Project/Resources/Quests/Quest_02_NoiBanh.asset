@@ -14,30 +14,40 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: noi_banh
   title: "N\u1ED3i b\u00E1nh c\u1EE7a b\u00E0"
-  description: "T\u00ECm nguy\u00EAn li\u1EC7u \u0111\u1EC3 c\u00F9ng b\u00E0 g\u00F3i b\u00E1nh ch\u01B0ng."
+  description: "Ra chợ mua nguyên liệu, về bếp sơ chế rồi cùng bà gói năm cái bánh chưng."
   giverName: "B\u00E0"
   order: 3
   sequential: 0
   objectives:
-  - type: 5
-    targetId: la_dong_da_dat
-    amount: 1
-    description: "\u0110\u1EB7t l\u00E1 dong l\u00EAn chi\u1EBFu"
-    consumeItems: 0
   - type: 0
     targetId: lat_tre
     amount: 1
-    description: "T\u00ECm l\u1EA1t tre \u0111\u1EC3 bu\u1ED9c b\u00E1nh"
+    description: "Tìm lạt tre để buộc bánh"
+    consumeItems: 0
+  - type: 5
+    targetId: mua_nguyen_lieu
+    amount: 30
+    description: "Mua gạo nếp, đậu xanh, thịt ba chỉ ở chợ Tết (mỗi loại 10)"
+    consumeItems: 0
+  - type: 5
+    targetId: so_che_nguyen_lieu
+    amount: 40
+    description: "Sơ chế ở bồn rửa trong bếp: ngâm gạo, đậu; rửa lá dong, thịt"
     consumeItems: 0
   - type: 5
     targetId: chieu_da_nhat
     amount: 1
-    description: "Nh\u1EB7t chi\u1EBFu cu\u1ED9n trong b\u1EBFp"
+    description: "Nhặt chiếu cuộn trong bếp"
     consumeItems: 0
   - type: 5
     targetId: chieu_da_trai
     amount: 1
-    description: "Tr\u1EA3i chi\u1EBFu ngo\u00E0i s\u00E2n"
+    description: "Trải chiếu ngoài sân"
+    consumeItems: 0
+  - type: 5
+    targetId: la_dong_da_dat
+    amount: 1
+    description: "Đặt lá dong lên chiếu"
     consumeItems: 0
   - type: 5
     targetId: banh_da_goi
@@ -48,9 +58,11 @@ MonoBehaviour:
   turnInScene:
   autoStart: 1
   requiredQuestId: ve_nha_ba
+  availableFromDay: 29
+  optional: 0
   itemsOnStart: []
-  coinReward: 0
+  coinReward: 50
   itemRewards: []
   trustReward: 10
-  trustPenalty: 5
+  trustPenalty: 10
   nextQuestId: 
