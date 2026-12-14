@@ -34,7 +34,7 @@ MonoBehaviour:
   availableFromDay: 0
   optional: 0
   itemsOnStart: []
-  coinReward: 60
+  coinReward: 90
   itemRewards:
   - itemId: tra_gung
     amount: 1

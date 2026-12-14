@@ -658,6 +658,17 @@ public partial class NPCController : MonoBehaviour
         // cau giup hop voi viec NPC dang noi (NpcHelpOffers.TaskOffers) hoac cau chung khi noi chuyen phiem
         if (choices == null || choices.Count == 0)
             choices = NpcHelpOffers.ChoicesFor(npcId, displayName, activeDialogue);
+        // Preserve the flower vendor's existing help offer alongside the new purchase choices.
+        else if (npcId == "nguoi_ban_hoa" && activeDialogue.questId == QuestManager.FlowerQuestId &&
+                 activeDialogue.condition == NpcQuestCondition.Active)
+        {
+            var help = NpcHelpOffers.ChoicesFor(npcId, displayName, activeDialogue); // cau giup theo viec: tuoi dao
+            if (help != null)
+            {
+                choices = new List<DialogueChoice>(choices);
+                choices.AddRange(help);
+            }
+        }
 
         var luckyMoney = GetComponent<LuckyMoneyRecipient>();
         if (luckyMoney != null)

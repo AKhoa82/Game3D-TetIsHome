@@ -262,7 +262,7 @@ public class QuestEditModeTests
             BanhChungRecipe.LeafPlacedEvent, BanhChungRecipe.WrappedEvent,
             WovenMatQuestState.PickedEvent, WovenMatQuestState.PlacedEvent,
             // 03_ResidentialArea: LanternHangPoint (LanternHangInteraction.eventId)
-            "treo_den_long",
+            "treo_den_long", QuestManager.FlowerPurchaseTarget,
             // Noi banh: tu dem theo tui do / bon rua (BanhChungPrepTracker)
             BanhChungPrepTracker.BuyTarget, BanhChungPrepTracker.PrepTarget
         };
@@ -383,7 +383,8 @@ public class QuestEditModeTests
     {
         // Ngay 29 ra cho: da co 100 xu khoi dau + xu cua viec ngay 28 va viec o cho (chi tinh viec chinh, khong can viec phu)
         int coins = 100;
-        foreach (var id in new[] { "don_mai_nha", "duoi_chuot", "cho_hoa", "net_chu" })
+        // cho_hoa khong tinh: mua dao (QuestManager.FlowerMarket) hoan thanh quest ma khong tra coinReward
+        foreach (var id in new[] { "don_mai_nha", "duoi_chuot", "net_chu" })
             coins += QuestDatabase.Get(id).coinReward;
 
         // 5 banh: gao, dau, thit phai mua (la dong hai mien phi o 05 / nhat o cho)
@@ -391,8 +392,10 @@ public class QuestEditModeTests
             BanhChungRecipe.RicePerCake * CheapestPrice("gao_nep") +
             BanhChungRecipe.BeansPerCake * CheapestPrice("dau_xanh") +
             BanhChungRecipe.PorkPerCake * CheapestPrice("thit_ba_chi"));
+        // Canh dao dep (dat nhat) cung mua trong chuyen ra cho ngay 29
+        cost += CheapestPrice(QuestManager.PremiumPeachItemId);
 
-        Assert.That(coins, Is.GreaterThanOrEqualTo(cost), "Du xu mua nguyen lieu goi " + BanhChungRecipe.CakesForQuest + " banh");
+        Assert.That(coins, Is.GreaterThanOrEqualTo(cost), "Du xu mua canh dao + nguyen lieu goi " + BanhChungRecipe.CakesForQuest + " banh");
     }
 
     private static int ProgressOf(QuestProgress p, string target)

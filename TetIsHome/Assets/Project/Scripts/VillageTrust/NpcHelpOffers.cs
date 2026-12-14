@@ -119,7 +119,7 @@ public static class NpcHelpOffers
         { "nguoi_ban_hoa|cho_hoa", new Offer {
             help = "Cô để cháu tưới mấy cành đào kẻo héo nhé.",
             thanks = "Cháu tinh ý quá! Đào có nước thì nụ nở đúng mùng Một.",
-            bye = "Cháu cảm ơn cô, cháu mang đào về cho bà ạ." } },
+            bye = "Cháu xem thêm mấy cành nữa đã ạ." } },
         { "nguoi_ban_nhang|" + SideQuests.NhangQuest + ":tra", new Offer {
             help = "Để cháu xếp lại mấy hộp nhang bị gió thổi đổ giúp cô.",
             thanks = "Cháu chu đáo quá, cô cảm ơn nhé. Năm mới bình an nha cháu.",

@@ -244,7 +244,7 @@ public partial class QuestManager : MonoBehaviour
         foreach (var p in GetQuests(QuestState.Active))
         {
             // Recipient objectives can only advance through the inventory/save transaction.
-            if (p.Quest.id == LuckyMoneyQuestId && type == ObjectiveType.Custom)
+            if ((p.Quest.id == LuckyMoneyQuestId || p.Quest.id == FlowerQuestId) && type == ObjectiveType.Custom)
                 continue;
             // Recheck ingredients before accepting the final NPC interaction.
             if (p.Quest.requiresTurnIn)
@@ -281,6 +281,7 @@ public partial class QuestManager : MonoBehaviour
     /// <summary>Synchronize a reversible custom objective with a world count.</summary>
     public bool SetCustomObjectiveProgress(string questId, string targetId, int amount)
     {
+        if (questId == FlowerQuestId) return false; // Only a committed purchase can finish this quest.
         var quest = Get(questId);
         if (quest == null || quest.State != QuestState.Active || string.IsNullOrEmpty(targetId))
             return false;
@@ -307,7 +308,7 @@ public partial class QuestManager : MonoBehaviour
     public void ForceCompleteCurrentObjective(string id)
     {
         var p = Get(id);
-        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn)
+        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn || id == FlowerQuestId)
             return;
 
         for (int i = 0; i < p.ObjectiveCount; i++)
@@ -419,7 +420,7 @@ public partial class QuestManager : MonoBehaviour
     public bool CompleteQuest(string id)
     {
         var p = Get(id);
-        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn)
+        if (p == null || p.State != QuestState.Active || p.Quest.requiresTurnIn || id == FlowerQuestId)
             return false;
 
         return Complete(p);
@@ -587,10 +588,10 @@ public partial class QuestManager : MonoBehaviour
 
     /// <summary>
     /// Phien ban danh sach muc tieu cua quest (tang khi doi / them muc tieu de nap file luu cu cho dung).
-    /// li_xi 1: muc tieu doi tu nhat bao sang tang bao. noi_banh 1: them "mua" + "so che" (14/12).
+    /// li_xi 1: muc tieu doi tu nhat bao sang tang bao. cho_hoa 1: mua canh dao (Khoa). noi_banh 1: them "mua" + "so che" (14/12).
     /// </summary>
     private static int ObjectiveSchemaVersion(string questId) =>
-        questId == LuckyMoneyQuestId || questId == BanhChungPrepTracker.QuestId ? 1 : 0;
+        questId == LuckyMoneyQuestId || questId == FlowerQuestId || questId == BanhChungPrepTracker.QuestId ? 1 : 0;
 
     /// <summary>Thu tu targetId cua ban cu (null = khong can ghep lai).</summary>
     private static string[] OldObjectiveOrder(string questId, int savedVersion)
@@ -661,6 +662,13 @@ public partial class QuestManager : MonoBehaviour
                 {
                     Array.Clear(p.progress, 0, p.progress.Length);
                     p.CurrentIndex = 0;
+                }
+                if (quest.id == FlowerQuestId && saved.objectiveSchemaVersion == 0 && p.ObjectiveCount > 0)
+                {
+                    // The old last objective counted ownership; it is not proof of a new purchase.
+                    int purchaseIndex = p.ObjectiveCount - 1;
+                    p.progress[purchaseIndex] = 0;
+                    p.CurrentIndex = Mathf.Min(p.CurrentIndex, purchaseIndex);
                 }
                 quests[quest.id] = p;
             }

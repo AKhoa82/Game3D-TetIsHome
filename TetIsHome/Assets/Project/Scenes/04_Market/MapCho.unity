@@ -68747,34 +68747,52 @@ MonoBehaviour:
     lines:
     - speaker: "C\xF4 b\xE1n hoa"
       text: "\u0110\xE0o Nh\u1EADt T\xE2n m\u1EDBi v\u1EC1 \u0111\xE2y ch\xE1u \u01A1i!
-        C\xE0nh n\xE0o c\u0169ng n\u1EE5 c\u0103ng, n\u1EDF \u0111\xFAng m\xF9ng
-        M\u1ED9t."
+        Ch\xE1u mu\u1ED1n ch\u1ECDn c\xE0nh n\xE0o mang v\u1EC1 ch\u01B0ng c\xF9ng
+        b\xE0?"
       duration: 4
     - speaker: "C\xF4 b\xE1n hoa"
-      text: "B\xE0 {ten} d\u1EB7n c\xF4 \u0111\u1EC3 d\xE0nh c\xE0nh \u0111\u1EB9p
-        nh\u1EA5t r\u1ED3i. C\u1EA7m v\u1EC1 ch\u01B0ng cho \u0111\u1EB9p nh\xE0
-        nh\xE9!"
-      duration: 4
-    choices: []
-    giveItems:
-    - itemId: canh_dao
-      amount: 1
-  - questId: cho_hoa
-    condition: 3
-    lines:
-    - speaker: "C\xF4 b\xE1n hoa"
-      text: "C\xE0nh \u0111\xE0o nh\xE0 {ten} n\u1EDF ch\u01B0a? N\u0103m m\u1EDBi
-        nhi\u1EC1u may m\u1EAFn nh\xE9!"
+      text: "C\xE0nh th\u01B0\u1EDDng 15 xu, \xEDt hoa n\u1EE5 m\xE0 v\u1EEBa t\xFAi
+        ti\u1EC1n. C\xE0nh \u0111\u1EB9p 25 xu, nhi\u1EC1u hoa v\xE0 n\u1EE5, d\xE1ng
+        \u0111\u1EA7y \u0111\u1EB7n, mang l\u1ED9c \u0111\u1EA7u n\u0103m."
       duration: 4
     choices:
-    - text: "Ch\xE1u mu\u1ED1n mua b\xE1n \u1EA1."
+    - text: "Cho ch\xE1u xem hai lo\u1EA1i c\xE0nh \u0111\xE0o \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
       reply: []
       trustKey: 
       trustReason: 
-    - text: "Ch\xE1u ch\u1EC9 xem th\xF4i \u1EA1."
+    - text: "Ch\xE1u xem m\u1ED9t ch\xFAt r\u1ED3i quay l\u1EA1i \u1EA1."
+      trustDelta: 0
+      eventId: 
+      itemId: 
+      reply: []
+      trustKey: 
+      trustReason: 
+    giveItems: []
+  - questId: cho_hoa
+    condition: 3
+    lines:
+    - speaker: "C\xF4 b\xE1n hoa"
+      text: "C\xE0nh \u0111\xE0o ch\xE1u ch\u1ECDn \u0111\xE3 n\u1EDF ch\u01B0a?
+        C\xF4 v\u1EABn c\xF3 c\u1EA3 hai lo\u1EA1i \u0111\u1EC3 ch\xE1u mua th\xEAm
+        ch\u01B0ng T\u1EBFt nh\xE9!"
+      duration: 4
+    - speaker: "C\xF4 b\xE1n hoa"
+      text: "C\xE0nh th\u01B0\u1EDDng 15 xu, \xEDt hoa n\u1EE5 m\xE0 v\u1EEBa t\xFAi
+        ti\u1EC1n. C\xE0nh \u0111\u1EB9p 25 xu, nhi\u1EC1u hoa v\xE0 n\u1EE5, d\xE1ng
+        \u0111\u1EA7y \u0111\u1EB7n, mang l\u1ED9c \u0111\u1EA7u n\u0103m."
+      duration: 4
+    choices:
+    - text: "Cho ch\xE1u xem hai lo\u1EA1i c\xE0nh \u0111\xE0o \u1EA1."
+      trustDelta: 0
+      eventId: 
+      itemId: 
+      reply: []
+      trustKey: 
+      trustReason: 
+    - text: "Ch\xE1u xem m\u1ED9t ch\xFAt r\u1ED3i quay l\u1EA1i \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
@@ -68786,18 +68804,24 @@ MonoBehaviour:
     condition: 0
     lines:
     - speaker: "C\xF4 b\xE1n hoa"
-      text: "Ch\xE0o ch\xE1u! C\xF4 c\xF3 hoa v\xE0 \u0111\u1ED3 trang tr\xED T\u1EBFt
-        \u0111\u1EB9p l\u1EAFm. Ch\xE1u mu\u1ED1n mua b\xE1n g\xEC kh\xF4ng?"
-      duration: 0.5
+      text: "\u0110\xE0o Nh\u1EADt T\xE2n m\u1EDBi v\u1EC1 \u0111\xE2y ch\xE1u \u01A1i!
+        Ch\xE1u mu\u1ED1n ch\u1ECDn c\xE0nh n\xE0o mang v\u1EC1 ch\u01B0ng c\xF9ng
+        b\xE0?"
+      duration: 4
+    - speaker: "C\xF4 b\xE1n hoa"
+      text: "C\xE0nh th\u01B0\u1EDDng 15 xu, \xEDt hoa n\u1EE5 m\xE0 v\u1EEBa t\xFAi
+        ti\u1EC1n. C\xE0nh \u0111\u1EB9p 25 xu, nhi\u1EC1u hoa v\xE0 n\u1EE5, d\xE1ng
+        \u0111\u1EA7y \u0111\u1EB7n, mang l\u1ED9c \u0111\u1EA7u n\u0103m."
+      duration: 4
     choices:
-    - text: "Ch\xE1u mu\u1ED1n mua b\xE1n \u1EA1."
+    - text: "Cho ch\xE1u xem hai lo\u1EA1i c\xE0nh \u0111\xE0o \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
       reply: []
       trustKey: 
       trustReason: 
-    - text: "Ch\xE1u ch\u1EC9 xem th\xF4i \u1EA1."
+    - text: "Ch\xE1u xem m\u1ED9t ch\xFAt r\u1ED3i quay l\u1EA1i \u1EA1."
       trustDelta: 0
       eventId: 
       itemId: 
@@ -68807,9 +68831,9 @@ MonoBehaviour:
     giveItems: []
   defaultLines:
   - speaker: "C\xF4 b\xE1n hoa"
-    text: "Hoa \u0111\xE0o, hoa mai, c\xFAc v\u1EA1n th\u1ECD \u0111\u1EE7 c\u1EA3.
-      Ch\xE1u c\u1EE9 xem tho\u1EA3i m\xE1i nh\xE9!"
-    duration: 3.5
+    text: "C\xF4 c\xF3 c\xE0nh \u0111\xE0o th\u01B0\u1EDDng 15 xu v\xE0 c\xE0nh \u0111\xE0o
+      \u0111\u1EB9p 25 xu. Ch\xE1u c\u1EE9 ch\u1ECDn c\xE0nh h\u1EE3p \xFD nh\xE9!"
+    duration: 4
   sizeScale: 1.08
   tint: {r: 1, g: 1, b: 1, a: 1}
   onTalkStarted:

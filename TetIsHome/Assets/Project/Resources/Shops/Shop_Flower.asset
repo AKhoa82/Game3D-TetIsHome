@@ -15,10 +15,15 @@ MonoBehaviour:
   shopId: flower_shop
   shopName: "Gian h\xE0ng hoa T\u1EBFt"
   vendorName: "C\xF4 b\xE1n hoa"
-  greeting: "Ch\xE0o ch\xE1u! Ch\u1ECDn m\u1ED9t c\xE0nh \u0111\xE0o \u0111\u1EB9p
-    v\u1EC1 ch\u01B0ng T\u1EBFt c\xF9ng b\xE0 nh\xE9!"
+  greeting: "C\xE0nh \u0111\xE0o th\u01B0\u1EDDng 15 xu (+5 Ni\u1EC1m Tin); c\xE0nh
+    \u0111\xE0o \u0111\u1EB9p 25 xu (+10 Ni\u1EC1m Tin). Ch\xE1u ch\u1ECDn hoa ch\u01B0ng
+    T\u1EBFt nh\xE9!"
   items:
   - item: {fileID: 11400000, guid: 686f34313ad3a50419dd8d71adc70343, type: 2}
     buyPrice: 15
+    canSell: 0
+    sellPrice: 0
+  - item: {fileID: 11400000, guid: 9d85c288dc55c244eb7019e188fe5b2a, type: 2}
+    buyPrice: 25
     canSell: 0
     sellPrice: 0

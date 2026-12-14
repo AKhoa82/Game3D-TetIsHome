@@ -39,7 +39,7 @@ MonoBehaviour:
   availableFromDay: 0
   optional: 0
   itemsOnStart: []
-  coinReward: 80
+  coinReward: 100
   itemRewards: []
   trustReward: 5
   trustPenalty: 10
