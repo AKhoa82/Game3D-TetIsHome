@@ -84,6 +84,11 @@ public class DayNightHUD : MonoBehaviour
         string subtitle = day == DayNightManager.FirstDay ? "Những ngày cuối năm"
             : day == DayNightManager.LastDay ? "Ngày cuối cùng của năm cũ"
             : "Một ngày mới ở quê";
+        // Viec hom nay da lam xong tu truoc -> bao truoc la troi se toi som (DayNightManager doneDayGraceSeconds)
+        if (clock != null && clock.AutoAdvanceDay && clock.IsMilestoneMet(day))
+            subtitle = day == DayNightManager.LastDay
+                ? "Việc hôm nay đã xong, giao thừa sẽ đến sớm"
+                : "Việc hôm nay đã xong, trời sẽ tối sớm";
         ShowBanner(DayNightManager.DayLabel(day).ToUpperInvariant(), subtitle);
     }
 

@@ -26,9 +26,11 @@ MonoBehaviour:
     consumeItems: 0
   autoStart: 1
   requiredQuestId: 
+  availableFromDay: 0
+  optional: 0
   itemsOnStart: []
   coinReward: 0
   itemRewards: []
-  trustReward: 5
+  trustReward: 0
   trustPenalty: 0
   nextQuestId: 

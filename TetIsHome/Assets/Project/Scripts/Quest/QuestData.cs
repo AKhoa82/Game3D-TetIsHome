@@ -69,6 +69,12 @@ public class QuestData : ScriptableObject
     public bool autoStart;
     [Tooltip("Chi tu nhan sau khi quest nay hoan thanh (de trong = khong can)")]
     public string requiredQuestId;
+    [Tooltip("Chi tu nhan tu ngay nay tro di (28, 29, 30). 0 = ngay nao cung duoc. " +
+             "Viec cua ngay sau khong hien ra som, moi ngay co viec moi.")]
+    public int availableFromDay;
+    [Tooltip("Nhiem vu phu: khong nam trong moc ngay, giao thua chua xong khong bi that bai / tru Niem Tin, " +
+             "khong chan viec tua nhanh toi 23:59.")]
+    public bool optional;
 
     [Header("Khi nhan nhiem vu")]
     [Tooltip("Vat pham duoc dua khi nhan nhiem vu, vd: ba dua bao li xi")]

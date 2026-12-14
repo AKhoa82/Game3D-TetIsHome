@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3390b52fdf88435691b30624dcca21ee, type: 3}
+  m_Name: Quest_10_DuaHauBacSau
+  m_EditorClassIdentifier: 
+  id: dua_hau_bac_sau
+  title: "Quả dưa cho bác Sáu"
+  description: "Bác Sáu hàng xóm đặt một quả dưa hấu ở chợ Tết nhưng đi lại khó khăn. Lấy giúp bác rồi mang về."
+  giverName: "Bác Sáu"
+  order: 8
+  sequential: 1
+  objectives:
+  - type: 0
+    targetId: dua_hau
+    amount: 1
+    description: "Lấy quả dưa ở sạp anh bán dưa hấu (chợ Tết)"
+    consumeItems: 1
+  - type: 1
+    targetId: bac_hang_xom
+    amount: 1
+    description: "Mang dưa về cho bác Sáu ở cổng nhà bà"
+    consumeItems: 0
+  requiresTurnIn: 0
+  turnInScene: 
+  autoStart: 1
+  requiredQuestId: ve_nha_ba
+  availableFromDay: 28
+  optional: 1
+  itemsOnStart: []
+  coinReward: 40
+  itemRewards: []
+  trustReward: 0
+  trustPenalty: 0
+  nextQuestId: 

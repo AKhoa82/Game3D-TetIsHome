@@ -4,14 +4,16 @@ using System.Collections.Generic;
 /// Cac nguon Niem Tin theo tab "Kich ban" (2. He thong niem tin cua lang). Moi nguon chi tinh 1 lan.
 /// He thong khac (su kien chay khu 12, Final Defense khu 13...) chi can goi ham o day, khong tu cong diem.
 ///
-///   QUEST:  xong +5 / +10 (QuestData.trustReward), bo / that bai -5 (QuestData.trustPenalty)
-///   NPC:    giup NPC +5 (NpcHelpOffers), bo mac 0
+///   QUEST:  xong +5 / +10 (QuestData.trustReward), viec chinh chua xong luc giao thua -10 (QuestData.trustPenalty)
+///           (kich ban ghi -5; tang len -10 ngay 14/12 de Ending phan anh dung so viec da lam).
+///           Duong ve nha (tu xong) va nhiem vu phu: 0 Niem Tin, nhiem vu phu chi thuong xu.
+///   NPC:    giup NPC +2 (NpcHelpOffers, kich ban ghi +5; giam vi co 10 NPC giup duoc), bo mac 0
 ///   EVENT:  bao ve cho +10, cuu nha dan +10, dap lua +10
 ///   FINAL:  cay mai bi pha -20, noi banh bi pha -10, nha dan bi pha -10
 /// </summary>
 public static class VillageTrustEvents
 {
-    public const int HelpNpcPoints = 5;
+    public const int HelpNpcPoints = 2;
     public const int EventPoints = 10;
 
     public const int MaiDestroyedPenalty = 20;
@@ -34,7 +36,7 @@ public static class VillageTrustEvents
 
     public static string HelpKey(string npcId) => "help:" + npcId;
 
-    /// <summary>Giup mot NPC (+5, moi NPC 1 lan).</summary>
+    /// <summary>Giup mot NPC (+HelpNpcPoints, moi NPC 1 lan).</summary>
     public static int HelpNpc(string npcId, string npcName)
     {
         return Trust.AddOnce(HelpKey(npcId), HelpNpcPoints, "Giúp " + (string.IsNullOrEmpty(npcName) ? npcId : npcName));

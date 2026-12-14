@@ -132,6 +132,80 @@ public class VillageTrustEditModeTests
         Assert.That(trust.TierOf(total), Is.EqualTo(VillageTrustTier.High), "Tong diem toi da: " + total);
     }
 
+    /// <summary>
+    /// Niem Tin sau giao thua khi bo do 'missed' viec chinh (bo viec it diem truoc), co / khong lam het phan phu.
+    /// Cong tung buoc co tran 100 (giong game), tru phat luc 23:59.
+    /// </summary>
+    private static int FinalTrust(int missed, bool allExtras)
+    {
+        var main = new List<QuestData>();
+        foreach (var quest in Resources.LoadAll<QuestData>(QuestDatabase.ResourcesFolder))
+            if (quest.autoStart && !quest.optional && quest.trustPenalty > 0)
+                main.Add(quest);
+        main.Sort((a, b) => a.trustReward.CompareTo(b.trustReward));
+
+        int value = 50;
+        int extras = allExtras ? NpcHelpOffersCount * VillageTrustEvents.HelpNpcPoints + VillageTrustEvents.EventPoints : 0;
+        for (int i = missed; i < main.Count; i++)
+            value = Mathf.Min(100, value + main[i].trustReward);
+        value = Mathf.Min(100, value + extras);
+        for (int i = 0; i < missed && i < main.Count; i++)
+            value = Mathf.Max(0, value - main[i].trustPenalty);
+        return value;
+    }
+
+    private const int NpcHelpOffersCount = 10;
+
+    [Test]
+    public void EndingReflectsHowManyMainTasksWereDone()
+    {
+        // Lam het phan phu (giup 10 NPC + bao ve cho): A can >= 6/8 viec chinh
+        Assert.That(FinalTrust(2, true), Is.GreaterThanOrEqualTo(80), "Bo 2 viec van A");
+        Assert.That(FinalTrust(3, true), Is.LessThan(80), "Bo 3 viec thi khong con A");
+        // Khong giup ai: A can 7/8
+        Assert.That(FinalTrust(1, false), Is.GreaterThanOrEqualTo(80));
+        Assert.That(FinalTrust(2, false), Is.LessThan(80));
+        // Bo gan het thi ra C du co giup NPC
+        Assert.That(FinalTrust(6, true), Is.LessThan(50));
+        Assert.That(FinalTrust(8, true), Is.LessThan(50), "Khong lam gi ma van giup het NPC");
+    }
+
+    [Test]
+    public void HelpOfferMatchesWhatNpcIsTalkingAbout()
+    {
+        string casual = NpcHelpOffers.ChoicesFor("ba", "Bà")[0].text; // "bop vai"
+
+        // Ba dang nho duoi chuot: cau giup ve chuot, khong phai "bop vai"
+        var rats = new NpcDialogue { questId = "duoi_chuot", condition = NpcQuestCondition.Active };
+        var ratHelp = NpcHelpOffers.ChoicesFor("ba", "Bà", rats);
+        Assert.That(ratHelp, Is.Not.Null);
+        StringAssert.Contains("chuột", ratHelp[0].text);
+        Assert.That(ratHelp[0].text, Is.Not.EqualTo(casual));
+
+        // Noi chuyen phiem / da xong viec: cau giup chung
+        Assert.That(NpcHelpOffers.ChoicesFor("ba", "Bà", null)[0].text, Is.EqualTo(casual));
+        var done = new NpcDialogue { questId = "duoi_chuot", condition = NpcQuestCondition.Completed };
+        Assert.That(NpcHelpOffers.ChoicesFor("ba", "Bà", done)[0].text, Is.EqualTo(casual));
+
+        // Viec chua co cau rieng: khong hoi gi (khong chen cau lac de)
+        var other = new NpcDialogue { questId = "hai_loc", condition = NpcQuestCondition.Active };
+        Assert.That(NpcHelpOffers.ChoicesFor("ba", "Bà", other), Is.Null);
+
+        // Nhiem vu phu: luc nhac va luc nhan do co cau khac nhau
+        quests.StartQuest(SideQuests.NhangQuest);
+        var remind = NpcHelpOffers.ChoicesFor("ba", "Bà", SideQuests.Pick("ba", false));
+        Assert.That(remind, Is.Not.Null);
+        InventoryManager.Instance.Add(SideQuests.NhangItem, 1);
+        var receive = NpcHelpOffers.ChoicesFor("ba", "Bà", SideQuests.Pick("ba", true));
+        Assert.That(receive, Is.Not.Null);
+        Assert.That(receive[0].text, Is.Not.EqualTo(remind[0].text));
+        InventoryManager.Instance.Remove(SideQuests.NhangItem, 1);
+
+        // Van chi giup 1 lan moi NPC
+        trust.AddOnce(VillageTrustEvents.HelpKey("ba"), 5, "giup");
+        Assert.That(NpcHelpOffers.ChoicesFor("ba", "Bà", rats), Is.Null);
+    }
+
     [Test]
     public void AddOnceCountsOnlyOncePerKeyAndSurvivesSave()
     {
@@ -166,7 +240,7 @@ public class VillageTrustEditModeTests
         Assert.That(choices[1].trustDelta, Is.Zero, "Lua chon chao khong cong diem");
 
         DialogueUI.ApplyChoice(choices[0]);
-        Assert.That(trust.Value, Is.EqualTo(55));
+        Assert.That(trust.Value, Is.EqualTo(50 + VillageTrustEvents.HelpNpcPoints));
         Assert.That(NpcHelpOffers.ChoicesFor("ba", "Bà"), Is.Null, "Giup roi thi khong hoi lai");
         Assert.That(NpcHelpOffers.ChoicesFor("khach_cho_test", "Khach"), Is.Null, "NPC khong co trong bang");
     }

@@ -68,7 +68,7 @@ public static class EndingContent
             {
                 "23:59 – đêm giao thừa.",
                 "Người dân tập trung đông đủ ở sân đình.",
-                "Cây mai vẫn còn, nở vàng cả một góc trời.",
+                "Cây đa cổ thụ vẫn còn, tán lá che rợp sân đình.",
                 "Bánh chưng xanh bày ngay ngắn trên bàn.",
                 "Ông đồ treo câu đối đỏ trước cửa đình.",
                 "Trẻ em ríu rít nhận lì xì.",
@@ -101,7 +101,7 @@ public static class EndingContent
                 "Làng vẫn tổ chức Tết.",
                 "Một số nơi bị hư hại, chưa kịp sửa sang.",
                 "Nhưng người dân vẫn sum họp bên nhau.",
-                "Cây mai vẫn còn đứng giữa sân đình.",
+                "Cây đa vẫn đứng giữa sân đình, dự án tạm hoãn.",
                 "Không khí Tết năm nay đơn giản hơn."
             },
             dialogue = new EndingLine[0],
@@ -125,10 +125,10 @@ public static class EndingContent
             {
                 "Làng vắng người.",
                 "Một số gian hàng đóng cửa sớm.",
-                "Cây mai bị hư hại, cành gãy rơi đầy sân.",
+                "Quanh gốc cây đa đã cắm cọc mốc dự án.",
                 "Đèn không được thắp đầy đủ.",
                 "Người dân đón Tết trong im lặng.",
-                "Bạn đứng một mình trước cây mai."
+                "Bạn đứng một mình trước gốc cây đa."
             },
             dialogue = new EndingLine[0],
             message = "Có lẽ mình đã trở về quá muộn.",
