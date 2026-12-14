@@ -260,7 +260,7 @@ public class QuestEditModeTests
             BanhChungRecipe.LeafPlacedEvent, BanhChungRecipe.WrappedEvent,
             WovenMatQuestState.PickedEvent, WovenMatQuestState.PlacedEvent,
             // 03_ResidentialArea: LanternHangPoint (LanternHangInteraction.eventId)
-            "treo_den_long", QuestManager.FlowerPurchaseTarget
+            "treo_den_long", QuestManager.FlowerPurchaseTarget, QuestManager.SweepTarget, QuestManager.WipeTarget
         };
         foreach (var quest in Resources.LoadAll<QuestData>(QuestDatabase.ResourcesFolder))
         {

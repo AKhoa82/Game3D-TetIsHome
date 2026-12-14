@@ -115,6 +115,61 @@ public class PlayerInteractionEditModeTests
         Assert.That(Detect(), Is.SameAs(item));
     }
 
+    private HouseCleaningSpot CleaningTarget()
+    {
+        var go = Create("Cleaning interaction target", origin + new Vector3(0, 1, 2));
+        var collider = go.AddComponent<BoxCollider>(); collider.isTrigger = true; collider.size = Vector3.one * .5f;
+        var spot = go.AddComponent<HouseCleaningSpot>();
+        Set(spot, "spotId", "sweep_01");
+        return spot;
+    }
+
+    [Test]
+    public void CleaningTriggerShowsEInteractionWithoutASolidCollider()
+    {
+        var spot = CleaningTarget();
+        Assert.That(Detect(), Is.SameAs(spot));
+        Assert.That(prompt.text, Does.StartWith("[E] "));
+        Assert.That(spot.GetComponent<BoxCollider>().isTrigger, Is.True);
+    }
+
+    [Test]
+    public void SolidWallStillBlocksCleaningTrigger()
+    {
+        CleaningTarget();
+        Create("Wall before cleaning", origin + new Vector3(0, 1, 1)).AddComponent<BoxCollider>();
+        Assert.That(Detect(), Is.Null);
+    }
+
+    private HouseCleaningSpot TableStain()
+    {
+        var spot = CleaningTarget(); spot.transform.position = origin + new Vector3(0, 1.15f, 2);
+        var dirt = GameObject.CreatePrimitive(PrimitiveType.Cube); objects.Add(dirt);
+        UnityEngine.Object.DestroyImmediate(dirt.GetComponent<Collider>());
+        dirt.transform.position = origin + new Vector3(0, .6f, 2); dirt.transform.localScale = new Vector3(.25f, .005f, .25f);
+        Set(spot, "dirtVisual", dirt);
+        var table = Create("Oversized table solid collider", origin + new Vector3(0, .5f, 2));
+        table.AddComponent<BoxCollider>().size = new Vector3(2, 1, 1);
+        var surface = table.AddComponent<HouseCleaningSurface>(); Set(surface, "spot", spot);
+        camera.transform.position = origin + new Vector3(0, 2, -2);
+        camera.transform.LookAt(dirt.transform.position);
+        return spot;
+    }
+
+    [Test]
+    public void TableColliderCanResolveAStainBelowItsBoxTop()
+    {
+        var spot = TableStain();
+        Assert.That(Detect(), Is.SameAs(spot));
+    }
+
+    [Test]
+    public void AimingAtAnotherPartOfTableDoesNotOfferCleaning()
+    {
+        TableStain(); camera.transform.LookAt(origin + new Vector3(.7f, .6f, 2));
+        Assert.That(Detect(), Is.Null);
+    }
+
     [Test]
     public void ChildColliderFindsParentInteraction()
     {

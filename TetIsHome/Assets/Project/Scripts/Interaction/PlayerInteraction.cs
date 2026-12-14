@@ -96,25 +96,33 @@ public class PlayerInteraction : MonoBehaviour
             // In third person the camera ray crosses the player's body.
             if (hit.collider.transform.IsChildOf(transform))
                 continue;
-            // Only the mat's roll area uses a trigger for look interaction.
-            if (hit.collider.isTrigger && hit.collider.GetComponent<MatRollHandle>() == null)
+            // Explicit look targets use triggers without becoming physical obstacles.
+            if (hit.collider.isTrigger && hit.collider.GetComponent<MatRollHandle>() == null &&
+                hit.collider.GetComponent<HouseCleaningSpot>() == null)
                 continue;
 
             Vector3 playerPosition =
                 transform.position + Vector3.up;
 
+            Vector3 targetPoint = hit.point;
+            Interactable interactable = ResolveInteractable(hit.collider);
+            var cleaningSurface = hit.collider.GetComponent<HouseCleaningSurface>();
+            if (cleaningSurface != null && cleaningSurface.TryResolve(ray, out var stainPoint))
+            {
+                interactable = cleaningSurface.Spot;
+                targetPoint = stainPoint;
+            }
+
             float distance = Vector3.Distance(
                 playerPosition,
-                hit.point
+                targetPoint
             );
 
             if (distance > interactionDistance)
                 return;
 
-            Interactable interactable = ResolveInteractable(hit.collider);
-
             if (interactable != null && interactable.isActiveAndEnabled &&
-                !HasObstacleBetweenPlayerAndTarget(playerPosition, hit.point, interactable))
+                !HasObstacleBetweenPlayerAndTarget(playerPosition, targetPoint, interactable))
             {
                 currentInteractable = interactable;
                 if (interactable is MatRollHandle rollHandle)
@@ -155,7 +163,8 @@ public class PlayerInteraction : MonoBehaviour
                      raycastMask, QueryTriggerInteraction.Ignore))
         {
             if (hit.collider.transform.IsChildOf(transform) ||
-                ResolveInteractable(hit.collider) == target)
+                ResolveInteractable(hit.collider) == target ||
+                (target is HouseCleaningSpot cleaning && hit.collider.GetComponent<HouseCleaningSurface>()?.Spot == cleaning))
             {
                 continue;
             }

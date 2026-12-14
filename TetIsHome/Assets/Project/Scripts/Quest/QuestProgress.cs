@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 public enum QuestState
 {
     NotStarted,
@@ -16,6 +18,7 @@ public class QuestProgress
     public int CurrentIndex { get; internal set; }
 
     internal readonly int[] progress;
+    internal readonly HashSet<string> completedTargets = new HashSet<string>();
     // The turn-in transaction already includes Village Trust; its event must not award it again.
     internal bool RewardsCommitted { get; set; }
 
