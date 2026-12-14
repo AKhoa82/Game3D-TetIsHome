@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: cho_hoa
   title: "Ch\u1EE3 hoa"
-  description: "Ra ch\u1EE3 T\u1EBFt mua m\u1ED9t c\u00E0nh \u0111\u00E0o v\u1EC1 ch\u01B0ng trong nh\u00E0."
-  giverName: "B\u00E0"
+  description: "\u0110\u1EBFn ch\u1EE3 T\u1EBFt, h\u1ECFi C\xF4 b\xE1n hoa r\u1ED3i
+    mua m\u1ED9t c\xE0nh \u0111\xE0o th\u01B0\u1EDDng ho\u1EB7c c\xE0nh \u0111\xE0o
+    \u0111\u1EB9p v\u1EC1 ch\u01B0ng c\xF9ng b\xE0."
+  giverName: "B\xE0"
   order: 20
   sequential: 1
   objectives:
@@ -27,13 +29,16 @@ MonoBehaviour:
   - type: 1
     targetId: nguoi_ban_hoa
     amount: 1
-    description: "H\u1ECFi chuy\u1EC7n ng\u01B0\u1EDDi b\u00E1n hoa"
+    description: "H\u1ECFi chuy\u1EC7n ng\u01B0\u1EDDi b\xE1n hoa"
     consumeItems: 0
-  - type: 0
-    targetId: canh_dao
+  - type: 5
+    targetId: buy_peach_branch
     amount: 1
-    description: "Mua m\u1ED9t c\u00E0nh \u0111\u00E0o"
+    description: "Mua c\xE0nh \u0111\xE0o th\u01B0\u1EDDng (15 xu, +5 Ni\u1EC1m Tin)
+      ho\u1EB7c c\xE0nh \u0111\xE0o \u0111\u1EB9p (25 xu, +10 Ni\u1EC1m Tin)"
     consumeItems: 0
+  requiresTurnIn: 0
+  turnInScene: 
   autoStart: 1
   requiredQuestId: ve_nha_ba
   itemsOnStart: []
