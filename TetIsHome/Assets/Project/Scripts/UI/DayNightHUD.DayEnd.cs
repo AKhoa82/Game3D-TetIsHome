@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -35,6 +36,13 @@ public partial class DayNightHUD
     private Text summaryHint;
     private bool summaryOpen;
     private float summaryOpenedAt;
+
+    // Sang ngay moi luon thuc day o nha ba: bam phim o bang tong ket ma dang o map khac
+    // thi giu man den, nap 02_House, nap xong moi sang ngay.
+    private const string HomeSceneName = "02_House";
+    private const float GoHomeTimeout = 30f;
+    private bool goingHome;
+    private float goingHomeSince;
 
     // Viec xong / Niem Tin doi trong ngay: nghe su kien, xoa luc sang ngay moi
     // (khong luu file: nap game giua ngay thi chi tinh tu luc nap)
@@ -174,7 +182,9 @@ public partial class DayNightHUD
 
         summaryTitle.text = ("Hết ngày " + DayNightManager.DayLabel(day)).ToUpperInvariant();
         summaryBody.text = BuildSummary(day);
-        summaryHint.text = "Nhấn phím bất kỳ để sang ngày mới";
+        summaryHint.text = NeedGoHome()
+            ? "Nhấn phím bất kỳ để về nhà bà nghỉ"
+            : "Nhấn phím bất kỳ để sang ngày mới";
         summaryGroup.alpha = 0f;
         summaryGroup.gameObject.SetActive(true);
         summaryOpen = true;
@@ -247,11 +257,40 @@ public partial class DayNightHUD
             return;
         }
 
+        if (goingHome)
+        {
+            // Nap xong nha ba (hoac nap loi / qua lau) -> tha man den cho sang ngay moi
+            bool arrived = !LoadingScreen.IsLoading && SceneManager.GetActiveScene().name == HomeSceneName;
+            if (arrived || Time.unscaledTime - goingHomeSince > GoHomeTimeout)
+                CloseSummary();
+            return;
+        }
+
         float shown = Time.unscaledTime - summaryOpenedAt;
         summaryGroup.alpha = Mathf.Clamp01(shown / 0.4f);
         summaryHint.color = new Color(1f, 1f, 1f, shown < SummaryMinSeconds ? 0f : 0.55f + 0.35f * Mathf.Sin(shown * 3f));
         if (shown >= SummaryMinSeconds && ContinuePressed())
-            CloseSummary();
+        {
+            if (NeedGoHome())
+                StartGoingHome();
+            else
+                CloseSummary();
+        }
+    }
+
+    private static bool NeedGoHome() =>
+        SceneManager.GetActiveScene().name != HomeSceneName &&
+        Application.CanStreamedLevelBeLoaded(HomeSceneName);
+
+    private void StartGoingHome()
+    {
+        summaryTitle.text = "VỀ NHÀ BÀ…";
+        summaryBody.text = "";
+        summaryHint.text = "";
+        goingHome = true;
+        goingHomeSince = Time.unscaledTime;
+        if (!LoadingScreen.Load(HomeSceneName))
+            CloseSummary(); // khong nap duoc: sang ngay moi tai cho, khong ket man den
     }
 
     private static bool ContinuePressed()
@@ -266,6 +305,7 @@ public partial class DayNightHUD
 
     private void CloseSummary()
     {
+        goingHome = false;
         summaryOpen = false;
         summaryGroup.alpha = 0f;
         summaryGroup.gameObject.SetActive(false);
