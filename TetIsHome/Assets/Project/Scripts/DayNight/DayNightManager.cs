@@ -76,6 +76,8 @@ public class DayNightManager : MonoBehaviour
     public const int FirstDay = 28;
     public const int LastDay = 30;
     public const float MinutesPerDay = 24f * 60f;
+    /// <summary>Cho Tet (MapCho) tan luc 16:00: NPC o cho ve nha (DayNightSceneSettings cua MapCho, menu NPC 29).</summary>
+    public const float MarketCloseMinutes = 16f * 60f;
 
     [Header("Thoi gian")]
     [Tooltip("So giay that cho 1 gio trong game (90 = 1 ngay 06:30 -> 21:00 mat ~22 phut)")]
