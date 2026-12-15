@@ -102,6 +102,7 @@ public partial class DayNightHUD
         string tail = left > 0
             ? "<color=#FFB08A>Còn " + left + " việc chưa xong" + (eve ? ", tới giao thừa chưa xong sẽ bị trừ Niềm Tin" : "") + "</color>"
             : "<color=#9BE58A>" + (eve ? "Đã xong hết việc" : "Việc hôm nay đã xong") + "</color>";
+        ActionSfx.Play(ActionSound.DuskWarning);
         ShowNotice("<b>" + head + "</b>\n<size=18>" + tail + "</size>");
     }
 
@@ -180,6 +181,7 @@ public partial class DayNightHUD
         summaryOpenedAt = Time.unscaledTime;
         clock.HoldAtNight = true;
         UIState.OpenMenu();
+        ActionSfx.Play(ActionSound.DaySummary);
     }
 
     private string BuildSummary(int day)
