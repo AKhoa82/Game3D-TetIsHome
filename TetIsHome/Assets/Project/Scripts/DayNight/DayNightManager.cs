@@ -28,10 +28,10 @@ public class DayNightSaveData
 /// - Trong ngay: dong ho chay tu DayStart, dung lai o luc hoang hon (DuskHold) cho toi khi xong viec.
 /// - Xong cac quest moc cua ngay (DayMilestone): troi toi nhanh -> man hinh toi -> sang ngay moi.
 ///   Neu moc da xong tu truoc (lam truoc tu hom qua): dau ngay bao "toi som", cho nguoi choi doneDayGraceSeconds
-///   (giay choi that, khong tinh luc mo menu / hoi thoai) roi troi toi luon, khong bat cho toi 17:30.
-/// - 30 Tet: het ngay -> dem giao thua (19:00).
-///   Con viec chua xong: dong ho chay tiep toi giao thua (23:59) de nguoi choi lam not; toi 23:59 viec con do moi tinh that bai.
-///   Xong het viec (luc vao dem hoac trong dem): tua nhanh thang toi 23:59 -> ket thuc.
+///   (giay choi that, khong tinh luc mo menu / hoi thoai) roi het ngay luon, khong bat cho toi 21:00.
+/// - 30 Tet: giao thua LUON la 23:59. Khong het ngay som; 19:00 troi vao dem 30 (IsNewYearsEve), dong ho van chay thuong.
+///   Toi 21:00 (eveSkipFromMinutes) ma da xong het viec: tua nhanh toi 23:59 (xong sau 21:00 thi tua ngay luc xong).
+///   Con viec chua xong: chay thuong toi 23:59, luc do viec con do moi tinh that bai.
 ///
 /// He thong khac doc: Day, Minutes, Hour, NightFactor, IsNewYearsEve; nghe OnDayStarted / OnNewYearsEve.
 /// Anh sang trong map do DayNightLighting lo (tu tao o map co Player).
@@ -78,17 +78,19 @@ public class DayNightManager : MonoBehaviour
     public const float MinutesPerDay = 24f * 60f;
 
     [Header("Thoi gian")]
-    [Tooltip("So giay that cho 1 gio trong game (90 = 1 ngay 06:30 -> 17:30 mat ~16 phut)")]
+    [Tooltip("So giay that cho 1 gio trong game (90 = 1 ngay 06:30 -> 21:00 mat ~22 phut)")]
     [SerializeField, Min(1f)] private float secondsPerGameHour = 90f;
     [Tooltip("Gio bat dau moi ngay (phut tu 00:00). 390 = 06:30")]
     [SerializeField, Range(0f, 1439f)] private float dayStartMinutes = 6f * 60f + 30f;
-    [Tooltip("Toi gio nay thi het ngay (troi toi roi ngu), du chua xong viec. 1050 = 17:30. " +
+    [Tooltip("Toi gio nay thi het ngay (man den -> tong ket -> ngay moi), du chua xong viec. 1260 = 21:00. " +
              "Viec chua xong van lam tiep duoc o ngay sau; toi dem giao thua moi tinh that bai.")]
-    [SerializeField, Range(0f, 1439f)] private float duskHoldMinutes = 17f * 60f + 30f;
+    [SerializeField, Range(0f, 1439f)] private float duskHoldMinutes = 21f * 60f;
     [Tooltip("Gio troi toi han sau khi xong viec (truoc khi ngu). 1290 = 21:30")]
     [SerializeField, Range(0f, 1439f)] private float nightMinutes = 21f * 60f + 30f;
     [Tooltip("Gio bat dau dem giao thua (30 Tet). 1140 = 19:00")]
     [SerializeField, Range(0f, 1439f)] private float newYearsEveStartMinutes = 19f * 60f;
+    [Tooltip("Dem giao thua: tu gio nay neu da xong het viec thi tua nhanh toi 23:59. 1260 = 21:00")]
+    [SerializeField, Range(0f, 1439f)] private float eveSkipFromMinutes = 21f * 60f;
     [Tooltip("Toc do tua nhanh luc chuyen sang dem (phut game moi giay that)")]
     [SerializeField, Min(1f)] private float fastForwardMinutesPerSecond = 75f;
 
@@ -97,8 +99,10 @@ public class DayNightManager : MonoBehaviour
     [SerializeField] private bool autoAdvanceDay = true;
     [SerializeField, Min(0f)] private float sleepFadeSeconds = 1.2f;
     [SerializeField, Min(0f)] private float sleepBlackSeconds = 0.8f;
-    [Tooltip("Viec cua ngay da xong tu truoc: cho bay nhieu giay choi that roi troi toi (khong phai doi toi 17:30)")]
+    [Tooltip("Viec cua ngay da xong tu truoc: cho bay nhieu giay choi that roi troi toi (khong phai doi toi 21:00)")]
     [SerializeField, Min(0f)] private float doneDayGraceSeconds = 30f;
+    [Tooltip("Bao truoc bao nhieu phut game truoc khi het ngay (30 = 17:00 bao 'troi sap toi'). 0 = khong bao")]
+    [SerializeField, Min(0f)] private float duskWarningMinutes = 30f;
 
     [Header("Moc tung ngay")]
     [SerializeField] private List<DayMilestone> milestones = DefaultMilestones();
@@ -121,6 +125,7 @@ public class DayNightManager : MonoBehaviour
     private bool eveQuestsResolved;
     private bool eveFastForward;
     private float doneDayTimer;
+    private bool nightFallenRaised;
 
     /// <summary>Dung dong ho (menu debug / cinematic). Khong luu vao file.</summary>
     public bool Frozen { get; set; }
@@ -133,6 +138,21 @@ public class DayNightManager : MonoBehaviour
     public event Action OnNewYearsEve;
     /// <summary>Dong ho cham 23:59 dem 30 (dung cho su kien giao thua / Final Defense).</summary>
     public event Action OnMidnight;
+    /// <summary>
+    /// Con duskWarningMinutes phut nua la het ngay (20:30); 30 Tet: con 30 phut nua la giao thua (23:29,
+    /// khi khong tua nhanh). HUD bao "sap het ngay" / "sap giao thua".
+    /// </summary>
+    public event Action<int> OnDuskWarning;
+    /// <summary>Dem 30 Tet, da xong het viec: bat dau tua nhanh toi giao thua 23:59.</summary>
+    public event Action OnEveFastForward;
+    /// <summary>Man hinh vua den han luc chuyen ngay, ngay cu CHUA doi (HUD hien tong ket ngay nay).</summary>
+    public event Action<int> OnNightFallen;
+
+    /// <summary>
+    /// Dat true de giu man den (chua sang ngay moi) - vd dang hien bang tong ket ngay, cho nguoi choi bam phim.
+    /// Dat lai false thi chuyen ngay tiep. Khong luu vao file.
+    /// </summary>
+    public bool HoldAtNight { get; set; }
 
     public static List<DayMilestone> DefaultMilestones()
     {
@@ -194,6 +214,10 @@ public class DayNightManager : MonoBehaviour
     public bool IsNight => NightFactor > 0.5f;
 
     public static string DayLabel(int day) => day + " Tết";
+
+    /// <summary>Gio het ngay: 21:00; rieng 30 Tet het luc vao dem giao thua (19:00).</summary>
+    public float DayEndMinutes(int forDay) =>
+        forDay >= LastDay ? Mathf.Min(duskHoldMinutes, newYearsEveStartMinutes) : duskHoldMinutes;
 
     public static string ClockLabel(float minuteOfDay)
     {
@@ -315,13 +339,13 @@ public class DayNightManager : MonoBehaviour
 
     private void HandleQuestCompleted(QuestProgress p)
     {
-        // Xong moc ngay luc dang ban ngay -> troi toi ngay
-        if (phase == Phase.Day && autoAdvanceDay && IsMilestoneMet(day))
+        // Xong moc ngay luc dang ban ngay -> troi toi ngay (30 Tet thi khong: doi toi dem giao thua)
+        if (phase == Phase.Day && autoAdvanceDay && day < LastDay && IsMilestoneMet(day))
             BeginDusk();
 
-        // Dem giao thua: vua xong viec cuoi cung -> tua nhanh toi 23:59
-        if (phase == Phase.NewYearsEve && !eveFastForward && IsAllWorkDone())
-            eveFastForward = true;
+        // Dem giao thua sau 21:00: vua xong viec cuoi cung -> tua nhanh toi 23:59
+        if (phase == Phase.NewYearsEve && !eveFastForward && CanSkipEve())
+            StartEveFastForward();
     }
 
     /// <summary>
@@ -380,8 +404,8 @@ public class DayNightManager : MonoBehaviour
         {
             case Phase.Day:
             {
-                // Viec hom nay da xong tu truoc: khong bat nguoi choi dung cho toi 17:30
-                if (autoAdvanceDay && IsMilestoneMet(day))
+                // Viec hom nay da xong tu truoc: khong bat nguoi choi dung cho toi 21:00
+                if (autoAdvanceDay && day < LastDay && IsMilestoneMet(day))
                 {
                     doneDayTimer += dt;
                     if (doneDayTimer >= doneDayGraceSeconds)
@@ -395,16 +419,22 @@ public class DayNightManager : MonoBehaviour
                     doneDayTimer = 0f;
                 }
 
-                // Gio da duoc dat qua 17:30 (SetTime) thi giu nguyen, khong keo nguoc
-                if (minutes < duskHoldMinutes)
+                // Gio da duoc dat qua gio het ngay (SetTime) thi giu nguyen, khong keo nguoc
+                float dayEnd = DayEndMinutes(day);
+                if (minutes < dayEnd)
                 {
-                    minutes = Mathf.Min(duskHoldMinutes, minutes + dt * 60f / secondsPerGameHour);
+                    float before = minutes;
+                    minutes = Mathf.Min(dayEnd, minutes + dt * 60f / secondsPerGameHour);
                     MarkDirty();
+
+                    float warnAt = dayEnd - duskWarningMinutes;
+                    if (autoAdvanceDay && day < LastDay && duskWarningMinutes > 0f && before < warnAt && minutes >= warnAt)
+                        OnDuskWarning?.Invoke(day);
                 }
 
                 // Het gio la het ngay, xong viec hay chua (chua xong: lam tiep ngay sau, giao thua moi tinh that bai).
-                // Tat autoAdvanceDay: dong ho dung o 17:30 cho toi khi goi Sleep().
-                if (minutes >= duskHoldMinutes && autoAdvanceDay)
+                // Tat autoAdvanceDay: dong ho dung o gio het ngay cho toi khi goi Sleep().
+                if (minutes >= dayEnd && autoAdvanceDay)
                     BeginDusk();
                 break;
             }
@@ -430,6 +460,21 @@ public class DayNightManager : MonoBehaviour
                 bool wasBefore = sleepTimer < swapAt;
                 sleepTimer += dt;
 
+                // Vua den han: bao de HUD hien tong ket ngay cu; HoldAtNight thi dung o man den
+                if (sleepTimer >= fade)
+                {
+                    if (!nightFallenRaised)
+                    {
+                        nightFallenRaised = true;
+                        OnNightFallen?.Invoke(day);
+                    }
+                    if (HoldAtNight)
+                    {
+                        sleepTimer = fade;
+                        break;
+                    }
+                }
+
                 // Doi ngay luc man hinh dang den
                 if (wasBefore && sleepTimer >= swapAt)
                 {
@@ -454,14 +499,21 @@ public class DayNightManager : MonoBehaviour
                 // Con viec: dong ho chay thuong de nguoi choi lam not. Xong het: tua nhanh toi 23:59.
                 const float end = MinutesPerDay - 1f;
                 bool wasBefore = minutes < end;
+                float beforeEve = minutes;
                 // (ke ca khi vua nap file luu dang o dem giao thua ma viec da xong het)
-                if (!eveFastForward && IsAllWorkDone())
-                    eveFastForward = true;
+                if (!eveFastForward && CanSkipEve())
+                    StartEveFastForward();
                 float speed = eveFastForward
-                    ? Mathf.Max(fastForwardMinutesPerSecond, (end - newYearsEveStartMinutes) / 6f)
+                    ? Mathf.Max(fastForwardMinutesPerSecond, (end - eveSkipFromMinutes) / 6f)
                     : 60f / secondsPerGameHour;
                 minutes = Mathf.Min(end, minutes + dt * speed);
                 MarkDirty();
+
+                // Con 30 phut nua la giao thua (chi khi dong ho chay thuong - con viec chua xong)
+                float eveWarnAt = end - duskWarningMinutes;
+                if (!eveFastForward && duskWarningMinutes > 0f && beforeEve < eveWarnAt && minutes >= eveWarnAt)
+                    OnDuskWarning?.Invoke(day);
+
                 if (wasBefore && minutes >= end)
                     ReachMidnight();
                 break;
@@ -506,7 +558,7 @@ public class DayNightManager : MonoBehaviour
         phase = Phase.Dusk;
         doneDayTimer = 0f;
         // 30 Tet da xong het viec: tua thang toi giao thua (23:59) thay vi dung o 19:00
-        float target = day >= LastDay ? (IsAllWorkDone() ? MinutesPerDay - 1f : newYearsEveStartMinutes) : nightMinutes;
+        float target = day >= LastDay ? newYearsEveStartMinutes : nightMinutes;
         duskTarget = Mathf.Max(minutes, target);
         // Tua nhanh nhung khong qua ~6 giay du dang o buoi sang
         duskSpeed = Mathf.Max(fastForwardMinutesPerSecond, (duskTarget - minutes) / 6f);
@@ -518,16 +570,19 @@ public class DayNightManager : MonoBehaviour
     {
         phase = Phase.Sleep;
         sleepTimer = 0f;
+        nightFallenRaised = false;
     }
 
     private void BeginNewYearsEve()
     {
         phase = Phase.NewYearsEve;
         minutes = Mathf.Max(minutes, newYearsEveStartMinutes);
-        eveFastForward = IsAllWorkDone();
+        eveFastForward = false;
         MarkDirty();
         Save();
         OnNewYearsEve?.Invoke();
+        if (CanSkipEve())
+            StartEveFastForward();
 
         // Da tua toi 23:59 trong luc troi toi (xong het viec) -> giao thua luon
         if (minutes >= MinutesPerDay - 1f)
@@ -599,6 +654,15 @@ public class DayNightManager : MonoBehaviour
     }
 
     /// <summary>Bat dau dem giao thua ngay (debug / cot truyen).</summary>
+    private void StartEveFastForward()
+    {
+        eveFastForward = true;
+        OnEveFastForward?.Invoke();
+    }
+
+    /// <summary>Dem giao thua da qua 21:00 va xong het viec: duoc tua thang toi 23:59.</summary>
+    private bool CanSkipEve() => minutes >= eveSkipFromMinutes && IsAllWorkDone();
+
     public void StartNewYearsEveNow()
     {
         EnsureLoaded();
@@ -674,7 +738,7 @@ public class DayNightManager : MonoBehaviour
             eveQuestsResolved = false;
             eveFastForward = false; // Tick tu bat lai neu viec da xong het
             if (phase == Phase.Day)
-                minutes = Mathf.Min(minutes, duskHoldMinutes);
+                minutes = Mathf.Min(minutes, DayEndMinutes(day));
             sleepTimer = 0f;
             doneDayTimer = 0f;
         }

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// Chu lon giua man hinh khi sang ngay moi / bat dau dem giao thua,
 /// va man den khi chuyen ngay. Chi hien o map choi. Tu tao khi game chay.
 /// </summary>
-public class DayNightHUD : MonoBehaviour
+public partial class DayNightHUD : MonoBehaviour
 {
     [SerializeField] private Font font;
     [SerializeField] private float fadeSeconds = 0.25f;
@@ -61,6 +61,7 @@ public class DayNightHUD : MonoBehaviour
         clock = DayNightManager.Instance;
         clock.OnDayStarted += HandleDayStarted;
         clock.OnNewYearsEve += HandleNewYearsEve;
+        HookDayEnd();
     }
 
     private void OnDestroy()
@@ -71,6 +72,7 @@ public class DayNightHUD : MonoBehaviour
             clock.OnDayStarted -= HandleDayStarted;
             clock.OnNewYearsEve -= HandleNewYearsEve;
         }
+        UnhookDayEnd();
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -81,20 +83,20 @@ public class DayNightHUD : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
+        TakeDaySnapshot();
         string subtitle = day == DayNightManager.FirstDay ? "Những ngày cuối năm"
             : day == DayNightManager.LastDay ? "Ngày cuối cùng của năm cũ"
             : "Một ngày mới ở quê";
         // Viec hom nay da lam xong tu truoc -> bao truoc la troi se toi som (DayNightManager doneDayGraceSeconds)
-        if (clock != null && clock.AutoAdvanceDay && clock.IsMilestoneMet(day))
-            subtitle = day == DayNightManager.LastDay
-                ? "Việc hôm nay đã xong, giao thừa sẽ đến sớm"
-                : "Việc hôm nay đã xong, trời sẽ tối sớm";
+        // (30 Tet khong het ngay som: van doi toi dem giao thua)
+        if (clock != null && clock.AutoAdvanceDay && day < DayNightManager.LastDay && clock.IsMilestoneMet(day))
+            subtitle = "Việc hôm nay đã xong, trời sẽ tối sớm";
         ShowBanner(DayNightManager.DayLabel(day).ToUpperInvariant(), subtitle);
     }
 
     private void HandleNewYearsEve()
     {
-        ShowBanner("ĐÊM GIAO THỪA", "Cả làng chờ đón năm mới");
+        ShowBanner("ĐÊM 30 TẾT", "Cả làng chờ đón giao thừa lúc nửa đêm");
     }
 
     private void Update()
@@ -106,6 +108,7 @@ public class DayNightHUD : MonoBehaviour
         if (clock == null)
             return;
 
+        UpdateDayEnd();
         var c = fadeImage.color;
         c.a = clock.SleepFade;
         fadeImage.color = c;
@@ -233,6 +236,8 @@ public class DayNightHUD : MonoBehaviour
         subRect.anchorMax = new Vector2(1f, 0.4f);
         subRect.offsetMin = subRect.offsetMax = Vector2.zero;
         bannerSubtitle.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(1.5f, -1.5f);
+
+        BuildDayEndUI(canvasGO.transform, fadeCanvasGO.transform);
     }
 
     private static void Stretch(RectTransform rect)

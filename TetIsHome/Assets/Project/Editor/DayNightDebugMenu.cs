@@ -10,7 +10,7 @@ public static class DayNightDebugMenu
     {
         var clock = DayNightManager.Instance;
         clock.SetTime(clock.Day, hour * 60f);
-        // Dung dong ho de xem anh sang (khong thi qua 17:30 se tu het ngay)
+        // Dung dong ho de xem anh sang (khong thi toi 21:00 se tu het ngay)
         clock.Frozen = true;
         Debug.Log("[DayNight] " + DayNightManager.DayLabel(clock.Day) + " " + DayNightManager.ClockLabel(clock.Minutes) +
                   " - dong ho dang DUNG. Chay lai: Tools > TetIsHome > Day Night > Dung / chay dong ho");
@@ -28,6 +28,16 @@ public static class DayNightDebugMenu
     [MenuItem(Root + "Gio: 12:00 Trua")] private static void Noon() => Set(12f);
     [MenuItem(Root + "Gio: 17:30 Hoang hon")] private static void Dusk() => Set(17.5f);
     [MenuItem(Root + "Gio: 21:00 Dem")] private static void Night() => Set(21f);
+
+    /// <summary>20:28, dong ho CHAY: thu thong bao 20:30 -> het ngay 21:00 -> bang tong ket ngay.</summary>
+    [MenuItem(Root + "Gio: 20:28 Sap het ngay (dong ho chay)")]
+    private static void BeforeDuskWarning()
+    {
+        var clock = DayNightManager.Instance;
+        clock.SetTime(clock.Day, 20f * 60f + 28f);
+        clock.Frozen = false;
+        Debug.Log("[DayNight] " + DayNightManager.DayLabel(clock.Day) + " 20:28 - dong ho CHAY (dung 'Tua nhanh x20' de khoi doi 21:00)");
+    }
 
     [MenuItem(Root + "Ket thuc ngay (ngu -> ngay sau)")]
     private static void EndDay()
@@ -53,6 +63,7 @@ public static class DayNightDebugMenu
     [MenuItem(Root + "Gio: 12:00 Trua", true)]
     [MenuItem(Root + "Gio: 17:30 Hoang hon", true)]
     [MenuItem(Root + "Gio: 21:00 Dem", true)]
+    [MenuItem(Root + "Gio: 20:28 Sap het ngay (dong ho chay)", true)]
     [MenuItem(Root + "Ket thuc ngay (ngu -> ngay sau)", true)]
     [MenuItem(Root + "Nhay toi 28 Tet", true)]
     [MenuItem(Root + "Nhay toi 29 Tet", true)]
