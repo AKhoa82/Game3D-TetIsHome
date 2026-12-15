@@ -89,3 +89,10 @@ _AssetSourceArchives/
 # Local asset sources and scene review backups
 /Game/
 /SceneLayoutReview/
+
+# Calligraphy ML (tools/calligraphy)
+tools/calligraphy/.venv/
+tools/calligraphy/__pycache__/
+tools/calligraphy/data/synthetic/
+tools/calligraphy/data/unlabeled/
+tools/calligraphy/out/*.onnx

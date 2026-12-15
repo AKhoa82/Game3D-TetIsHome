@@ -68,7 +68,7 @@ public class DialogueUI : MonoBehaviour
     private const float PanelWidth = 1360f;
     private const float PanelHeight = 260f;
     private const float PanelBottom = 48f;
-    private const int MaxChoices = 5;
+    private const int MaxChoices = 6;
 
     [SerializeField] private Font font;
     [Tooltip("So ky tu hien moi giay (0 = hien ca cau ngay)")]
@@ -421,8 +421,8 @@ public class DialogueUI : MonoBehaviour
         if (keyboard == null)
             return;
 
-        Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
-        Key[] numpad = { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5 };
+        Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6 };
+        Key[] numpad = { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6 };
 
         for (int i = 0; i < pendingChoices.Count; i++)
         {
