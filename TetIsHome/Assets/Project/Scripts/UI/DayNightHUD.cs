@@ -112,6 +112,7 @@ public partial class DayNightHUD : MonoBehaviour
             return;
 
         UpdateDayEnd();
+        UpdateMarketClosing();
         var c = fadeImage.color;
         c.a = clock.SleepFade;
         fadeImage.color = c;

@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static partial class NpcSetupTools
 {
-    private const float MarketNpcHomeMinutes = 16f * 60f;
+    private const float MarketNpcHomeMinutes = DayNightManager.MarketCloseMinutes;
     private const string MarketDayNightSettingsName = "DayNight Settings";
 
     [MenuItem(MenuRoot + "29. Market NPCs Go Home At 16:00 (MapCho)", priority = 29)]
