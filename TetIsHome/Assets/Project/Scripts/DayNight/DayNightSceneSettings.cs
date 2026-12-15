@@ -18,6 +18,14 @@ public class DayNightSceneSettings : MonoBehaviour
     [Tooltip("Luon la nua dem giao thua (23:59), khong theo dong ho. Dung cho scene ket thuc 07_Ending.")]
     public bool alwaysMidnight;
 
+    [Header("NPC")]
+    [Tooltip("Gio NPC cua map nay ve nha (phut tu 00:00, vd 960 = 16:00). -1 = theo gio chung cua DayNightManager (20:00).")]
+    [Range(-1f, 1439f)] public float npcHomeMinutes = -1f;
+
+    /// <summary>Gio NPC ve nha cho map nay (-1 = dung gio chung).</summary>
+    public static float NpcHomeMinutesFor(DayNightSceneSettings settings) =>
+        settings != null && settings.npcHomeMinutes >= 0f ? settings.npcHomeMinutes : -1f;
+
     /// <summary>Gio dung de chieu sang map nay.</summary>
     public static float MinutesFor(DayNightSceneSettings settings)
     {
