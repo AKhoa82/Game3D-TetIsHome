@@ -61098,6 +61098,64 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 538262716714739324, guid: 6dc162cd95f22b24485577897c718d1b, type: 3}
   m_PrefabInstance: {fileID: 1877807120}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1878618690
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1878618692}
+  - component: {fileID: 1878618691}
+  m_Layer: 0
+  m_Name: DayNight Settings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1878618691
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1878618690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2403aa208bd7d5048b887012c4fecf3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DayNightSceneSettings
+  driveLighting: 1
+  sun: {fileID: 0}
+  createSunIfMissing: 1
+  alwaysMidnight: 0
+  npcHomeMinutes: 960
+  dayIntensityMultiplier: 1
+  moonIntensity: 0.18
+  nightAmbient: 0.28
+  driveSkybox: 1
+  nightSkyExposure: 0.12
+  autoLanternGlow: 1
+  lanternThreshold: 0.25
+  lanternEmission: 1.6
+  lanternLightIntensity: 2.2
+--- !u!4 &1878618692
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1878618690}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1882139623
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -68961,3 +69019,4 @@ SceneRoots:
   - {fileID: 2038020110}
   - {fileID: 1992216220}
   - {fileID: 1934580199}
+  - {fileID: 1878618692}

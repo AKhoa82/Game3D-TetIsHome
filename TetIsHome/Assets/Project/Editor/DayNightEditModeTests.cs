@@ -84,6 +84,49 @@ public class DayNightEditModeTests
     }
 
     [Test]
+    public void NpcsGoHomeAt20NotAtSunset()
+    {
+        float start = 6f * 60f + 30f, home = 20f * 60f;
+        Assert.That(DayNightManager.NightFactorAt(18.5f * 60f), Is.GreaterThan(0.5f), "18:30 troi da toi");
+        Assert.That(DayNightManager.NpcsAtHomeAt(18.5f * 60f, home, start), Is.False, "nhung NPC van con trong lang");
+        Assert.That(DayNightManager.NpcsAtHomeAt(19.99f * 60f, home, start), Is.False);
+        Assert.That(DayNightManager.NpcsAtHomeAt(20f * 60f, home, start), Is.True);
+        Assert.That(DayNightManager.NpcsAtHomeAt(23.9f * 60f, home, start), Is.True);
+        Assert.That(DayNightManager.NpcsAtHomeAt(start, home, start), Is.False, "sang ngay moi quay lai");
+
+        clock.SetTime(29, 19.5f * 60f);
+        Assert.That(clock.IsNight, Is.True);
+        Assert.That(clock.NpcsAtHome, Is.False);
+        clock.SetTime(29, 20.25f * 60f);
+        Assert.That(clock.NpcsAtHome, Is.True);
+    }
+
+    [Test]
+    public void SceneCanSendNpcsHomeEarlier()
+    {
+        Assert.That(DayNightSceneSettings.NpcHomeMinutesFor(null), Is.EqualTo(-1f), "khong co cai dat -> gio chung");
+
+        var go = new GameObject("test settings");
+        try
+        {
+            var settings = go.AddComponent<DayNightSceneSettings>();
+            Assert.That(DayNightSceneSettings.NpcHomeMinutesFor(settings), Is.EqualTo(-1f), "mac dinh -1");
+            settings.npcHomeMinutes = 16f * 60f;
+            float market = DayNightSceneSettings.NpcHomeMinutesFor(settings);
+
+            clock.SetTime(29, 15.9f * 60f);
+            Assert.That(clock.NpcsAtHomeWith(market), Is.False);
+            clock.SetTime(29, 16f * 60f);
+            Assert.That(clock.NpcsAtHomeWith(market), Is.True, "cho Tet: 16:00 ve");
+            Assert.That(clock.NpcsAtHomeWith(-1f), Is.False, "map khac: con o lai toi 20:00");
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
     public void StartsOn28thMorning()
     {
         Assert.That(clock.Day, Is.EqualTo(28));

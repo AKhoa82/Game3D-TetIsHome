@@ -91,6 +91,8 @@ public class DayNightManager : MonoBehaviour
     [SerializeField, Range(0f, 1439f)] private float newYearsEveStartMinutes = 19f * 60f;
     [Tooltip("Dem giao thua: tu gio nay neu da xong het viec thi tua nhanh toi 23:59. 1260 = 21:00")]
     [SerializeField, Range(0f, 1439f)] private float eveSkipFromMinutes = 21f * 60f;
+    [Tooltip("NPC ve nha tu gio nay (troi da toi tu 18:00 nhung lang van con nguoi toi 20:00). 1200 = 20:00")]
+    [SerializeField, Range(0f, 1439f)] private float npcHomeMinutes = 20f * 60f;
     [Tooltip("Toc do tua nhanh luc chuyen sang dem (phut game moi giay that)")]
     [SerializeField, Min(1f)] private float fastForwardMinutesPerSecond = 75f;
 
@@ -212,6 +214,19 @@ public class DayNightManager : MonoBehaviour
     /// <summary>Dem giao thua da toi 23:59 (dong ho dung han).</summary>
     public bool ReachedMidnight => IsNewYearsEve && Minutes >= MinutesPerDay - 1f;
     public bool IsNight => NightFactor > 0.5f;
+
+    /// <summary>
+    /// NPC da ve nha chua: tu 20:00 toi luc bat dau ngay moi. Tach khoi IsNight (anh sang, den long tu 18:00)
+    /// de buoi toi 18:00-20:00 van con nguoi trong lang (ngay het luc 21:00).
+    /// </summary>
+    public bool NpcsAtHome => NpcsAtHomeAt(Minutes, npcHomeMinutes, dayStartMinutes);
+
+    /// <summary>Nhu NpcsAtHome nhung voi gio ve rieng cua mot map (homeAtOverride &lt; 0 = gio chung).</summary>
+    public bool NpcsAtHomeWith(float homeAtOverride) =>
+        NpcsAtHomeAt(Minutes, homeAtOverride >= 0f ? homeAtOverride : npcHomeMinutes, dayStartMinutes);
+
+    public static bool NpcsAtHomeAt(float minuteOfDay, float homeAt, float dayStart) =>
+        minuteOfDay >= homeAt || minuteOfDay < dayStart;
 
     public static string DayLabel(int day) => day + " Tết";
 

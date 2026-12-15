@@ -3,7 +3,8 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Ban dem NPC ve nha: khi troi toi (DayNightManager.IsNight) NPC an di (hinh, va cham, tuong tac),
+/// Ban dem NPC ve nha: tu 20:00 (DayNightManager.NpcsAtHome; troi toi tu 18:00 nhung lang con nguoi toi 20:00)
+/// NPC an di (hinh, va cham, tuong tac),
 /// sang ra (ngay moi) thi quay lai dung cho cu va lam viec nhu binh thuong.
 /// - Khong bien mat truoc mat nguoi choi: doi luc NPC ra khoi khung hinh camera (hoac o xa),
 ///   cham nhat sau maxLeaveDelay giay. Vao map luc dang dem thi an ngay.
@@ -25,6 +26,7 @@ public partial class NPCController
     private float nightSince = -1f;
     private bool nightChecked;
     private bool nightIgnoredInScene;
+    private float sceneHomeMinutes = -1f;
     private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
     private readonly List<Collider> hiddenColliders = new List<Collider>();
     private readonly List<Behaviour> hiddenBehaviours = new List<Behaviour>();
@@ -43,9 +45,10 @@ public partial class NPCController
             nightChecked = true;
             var settings = FindFirstObjectByType<DayNightSceneSettings>();
             nightIgnoredInScene = settings != null && settings.alwaysMidnight;
+            sceneHomeMinutes = DayNightSceneSettings.NpcHomeMinutesFor(settings); // vd cho Tet: 16:00
         }
 
-        bool night = !stayAtNight && !nightIgnoredInScene && DayNightManager.Instance.IsNight;
+        bool night = !stayAtNight && !nightIgnoredInScene && DayNightManager.Instance.NpcsAtHomeWith(sceneHomeMinutes);
 
         if (goneHome)
         {
