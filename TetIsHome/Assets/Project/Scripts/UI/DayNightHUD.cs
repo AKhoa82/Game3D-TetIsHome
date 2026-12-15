@@ -84,6 +84,9 @@ public partial class DayNightHUD : MonoBehaviour
     private void HandleDayStarted(int day)
     {
         TakeDaySnapshot();
+        // Sang ngay moi sau dem (khong phai luc New Game / nap file): ga gay
+        if (clock != null && clock.CurrentPhase == DayNightManager.Phase.Sleep)
+            ActionSfx.Play(ActionSound.Rooster);
         string subtitle = day == DayNightManager.FirstDay ? "Những ngày cuối năm"
             : day == DayNightManager.LastDay ? "Ngày cuối cùng của năm cũ"
             : "Một ngày mới ở quê";

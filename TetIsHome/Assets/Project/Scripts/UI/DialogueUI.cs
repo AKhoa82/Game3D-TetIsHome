@@ -231,6 +231,7 @@ public class DialogueUI : MonoBehaviour
             UIState.OpenMenu();
             previousTimeScale = Time.timeScale;
             Time.timeScale = 0f;
+            ActionSfx.Play(ActionSound.DialogueOpen);
         }
 
         Cursor.lockState = CursorLockMode.None;
@@ -319,7 +320,10 @@ public class DialogueUI : MonoBehaviour
         }
 
         if (queue.Count > 0)
+        {
+            ActionSfx.Play(ActionSound.DialogueNext);
             ShowNextLine();
+        }
         else if (pendingChoices != null && chosenIndex < 0)
             ShowChoices();
         else
@@ -444,6 +448,7 @@ public class DialogueUI : MonoBehaviour
 
         var choice = pendingChoices[index];
         chosenIndex = index;
+        ActionSfx.Play(ActionSound.DialogueChoice);
         choiceFrame = Time.frameCount;
         choicesShown = false;
         SetChoicesVisible(false);
@@ -481,7 +486,12 @@ public class DialogueUI : MonoBehaviour
 
         // Trao vat pham truoc khi bao quest, de lan luu khi quest hoan thanh da co mon do nay
         if (!string.IsNullOrEmpty(choice.itemId))
+        {
+            // Ong do viet chu: tieng but long truoc tieng nhan do
+            if (choice.itemId.StartsWith("chu_"))
+                ActionSfx.Play(ActionSound.CalligraphyBrush);
             InventoryManager.Instance.Add(choice.itemId, 1);
+        }
 
         if (!string.IsNullOrEmpty(choice.eventId))
         {
