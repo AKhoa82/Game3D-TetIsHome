@@ -1,0 +1,199 @@
+{
+  "labels": [
+    "Phúc",
+    "Lộc",
+    "An",
+    "Bình",
+    "Hiếu"
+  ],
+  "synthetic": 2315,
+  "real": 26,
+  "experiments": {
+    "A": {
+      "title": "A. Chỉ tổng hợp",
+      "train_size": 2083,
+      "synthetic_val_acc": 1.0,
+      "real_test_acc": 0.9,
+      "real_test_size": 10,
+      "confusion": [
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2
+        ]
+      ]
+    },
+    "B": {
+      "title": "B. Tổng hợp + 20% thật",
+      "train_size": 2088,
+      "synthetic_val_acc": 1.0,
+      "real_test_acc": 1.0,
+      "real_test_size": 10,
+      "confusion": [
+        [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2
+        ]
+      ]
+    },
+    "C": {
+      "title": "C. Bán giám sát (pseudo-label)",
+      "train_size": 2096,
+      "synthetic_val_acc": 1.0,
+      "real_test_acc": 1.0,
+      "real_test_size": 10,
+      "confusion": [
+        [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2
+        ]
+      ]
+    },
+    "D": {
+      "title": "D. Tổng hợp + toàn bộ thật",
+      "train_size": 2099,
+      "synthetic_val_acc": 1.0,
+      "real_test_acc": 1.0,
+      "real_test_size": 10,
+      "confusion": [
+        [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2
+        ]
+      ]
+    }
+  },
+  "pseudo_label": {
+    "unlabeled": 11,
+    "kept": 8,
+    "threshold": 0.9,
+    "pseudo_label_acc": 1.0,
+    "player_unlabeled": 0,
+    "player_kept": 0
+  },
+  "final_model": "D",
+  "params": 162413
+}
