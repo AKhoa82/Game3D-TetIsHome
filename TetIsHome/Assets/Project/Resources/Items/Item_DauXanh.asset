@@ -20,6 +20,6 @@ MonoBehaviour:
   iconColor: {r: 0.96, g: 0.78, b: 0.34, a: 1}
   type: 1
   maxStack: 99
-  price: 10
+  price: 7
   healAmount: 0
   staminaAmount: 0

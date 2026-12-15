@@ -19,6 +19,6 @@ MonoBehaviour:
     g\xF3i b\xE1nh ch\u01B0ng \u0111\xF3n T\u1EBFt nh\xE9!"
   items:
   - item: {fileID: 11400000, guid: 8720f19197c2ef048b55fa8ef43ca734, type: 2}
-    buyPrice: 15
+    buyPrice: 10
     canSell: 0
     sellPrice: 0

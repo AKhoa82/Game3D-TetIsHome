@@ -23,11 +23,11 @@ MonoBehaviour:
     canSell: 0
     sellPrice: 0
   - item: {fileID: 11400000, guid: 76771edba632baa408aab829d81aef4f, type: 2}
-    buyPrice: 10
+    buyPrice: 7
     canSell: 0
     sellPrice: 0
   - item: {fileID: 11400000, guid: 26f4905d347539049b9d6fcaffccc9aa, type: 2}
-    buyPrice: 10
+    buyPrice: 7
     canSell: 0
     sellPrice: 0
   - item: {fileID: 11400000, guid: 4ba4499c8c31b904cb4ca753d26f0021, type: 2}
