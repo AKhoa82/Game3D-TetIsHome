@@ -125,6 +125,31 @@ public class PlayerInteractionEditModeTests
     }
 
     [Test]
+    public void FireTriggerUsesExistingSingleFPrompt()
+    {
+        var fire = Create("Fire look target", origin + new Vector3(0, 1, 2));
+        fire.AddComponent<BoxCollider>().isTrigger = true;
+        var incident = Create("Fire look controller", origin + Vector3.up * 10).AddComponent<FireIncidentController>();
+        var interactionTarget = fire.AddComponent<FirePointInteraction>();
+        Set(interactionTarget, "incident", incident);
+        Assert.That(Detect(), Is.SameAs(interactionTarget));
+        Assert.That(prompt.text, Is.EqualTo("[F] Cần lấy nước tại giếng"));
+        Set(incident, "hasWater", true);
+        Assert.That(Detect(), Is.SameAs(interactionTarget));
+        Assert.That(prompt.text, Is.EqualTo("[F] Tạt nước"));
+    }
+
+    [Test]
+    public void SolidWallStillBlocksFireTrigger()
+    {
+        var fire = Create("Fire behind wall", origin + new Vector3(0, 1, 2));
+        fire.AddComponent<BoxCollider>().isTrigger = true;
+        fire.AddComponent<FirePointInteraction>();
+        Create("Wall before fire", origin + new Vector3(0, 1, 1)).AddComponent<BoxCollider>();
+        Assert.That(Detect(), Is.Null);
+    }
+
+    [Test]
     public void CleaningTriggerShowsEInteractionWithoutASolidCollider()
     {
         var spot = CleaningTarget();
