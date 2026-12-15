@@ -1,11 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 [Serializable]
 public class SessionSaveData
 {
-    // Sentinels let loading reject missing fields instead of treating them as zero.
     public int version = -1;
     public int health = -1;
     public int stamina = -1;
@@ -15,8 +15,10 @@ public class SessionSaveData
 public class GameSession : MonoBehaviour
 {
     public const string SaveKey = "session";
+
     private const float SaveInterval = 1f;
     private static GameSession instance;
+
     private bool dirty;
     private float nextSaveAt;
 
@@ -34,7 +36,6 @@ public class GameSession : MonoBehaviour
         }
     }
 
-    // Du lieu Player duoc giu xuyen Scene
     public int MaxHealth { get; private set; } = 100;
     public int Health { get; private set; } = 100;
 
@@ -43,7 +44,6 @@ public class GameSession : MonoBehaviour
 
     public int Coins { get; private set; } = 0;
 
-    // Diem xuat hien trong Scene tiep theo
     public string NextSpawnId { get; private set; } = "";
 
     private void Awake()
@@ -55,6 +55,7 @@ public class GameSession : MonoBehaviour
         }
 
         instance = this;
+
         if (Application.isPlaying)
         {
             DontDestroyOnLoad(gameObject);
@@ -76,64 +77,156 @@ public class GameSession : MonoBehaviour
     public void TakeDamage(int amount)
     {
         int before = Health;
+
         Health = Mathf.Clamp(
-            Health - Mathf.Max(0, amount), 0, MaxHealth);
-        if (Health != before) MarkDirty();
+            Health - Mathf.Max(0, amount),
+            0,
+            MaxHealth
+        );
+
+        if (Health != before)
+            MarkDirty();
     }
 
     public void Heal(int amount)
     {
         int before = Health;
-        Health = (int)Math.Min(MaxHealth, (long)Health + Mathf.Max(0, amount));
-        if (Health != before) MarkDirty();
+
+        Health = (int)Math.Min(
+            MaxHealth,
+            (long)Health + Mathf.Max(0, amount)
+        );
+
+        if (Health != before)
+            MarkDirty();
     }
 
     public void UseStamina(int amount)
     {
         int before = Stamina;
+
         Stamina = Mathf.Clamp(
-            Stamina - Mathf.Max(0, amount), 0, MaxStamina);
-        if (Stamina != before) MarkDirty();
+            Stamina - Mathf.Max(0, amount),
+            0,
+            MaxStamina
+        );
+
+        if (Stamina != before)
+            MarkDirty();
     }
 
     public void RestoreStamina(int amount)
     {
         int before = Stamina;
-        Stamina = (int)Math.Min(MaxStamina, (long)Stamina + Mathf.Max(0, amount));
-        if (Stamina != before) MarkDirty();
+
+        Stamina = (int)Math.Min(
+            MaxStamina,
+            (long)Stamina + Mathf.Max(0, amount)
+        );
+
+        if (Stamina != before)
+            MarkDirty();
     }
 
     public void AddCoins(int amount)
     {
         int before = Coins;
-        Coins = (int)Math.Max(0L, Math.Min(int.MaxValue, (long)Coins + amount));
-        if (Coins != before) MarkDirty();
+
+        Coins = (int)Math.Max(
+            0L,
+            Math.Min(int.MaxValue, (long)Coins + amount)
+        );
+
+        if (Coins != before)
+            MarkDirty();
+    }
+
+    public bool TryAddCoinsAndSave<T>(
+        int amount,
+        string saveKey,
+        T saveData)
+    {
+        return TryAddCoinsAndSaveBatch(
+            amount,
+            saveKey,
+            saveData
+        );
+    }
+
+    public bool TryAddCoinsAndSaveBatch<T>(
+        int amount,
+        string saveKey,
+        T saveData,
+        params SaveFileWrite[] additionalWrites)
+    {
+        return TryAddCoinsAndSaveBatchUsing(amount, saveKey, saveData,
+            SaveSystem.SaveBatch, additionalWrites);
+    }
+
+    // Injectable writer for isolated transaction checks; public gameplay uses SaveSystem.
+    internal bool TryAddCoinsAndSaveBatchUsing<T>(
+        int amount, string saveKey, T saveData,
+        Func<SaveFileWrite[], bool> persist, params SaveFileWrite[] additionalWrites)
+    {
+        int newCoins = (int)Math.Max(
+            0L,
+            Math.Min(int.MaxValue, (long)Coins + amount)
+        );
+
+        bool dead = Health <= 0;
+
+        var sessionData = new SessionSaveData
+        {
+            version = 1,
+            health = dead ? MaxHealth : Health,
+            stamina = dead ? MaxStamina : Stamina,
+            coins = newCoins
+        };
+
+        var writes = new List<SaveFileWrite>
+        {
+            SaveFileWrite.Create(SaveKey, sessionData),
+            SaveFileWrite.Create(saveKey, saveData)
+        };
+
+        if (additionalWrites != null)
+            writes.AddRange(additionalWrites);
+
+        if (persist == null || !persist(writes.ToArray()))
+            return false;
+
+        Coins = newCoins;
+        dirty = false;
+
+        return true;
     }
 
     public void SetNextSpawn(string spawnId)
     {
-        // ScenePortal calls this immediately before loading the destination scene.
         SaveToDisk();
         NextSpawnId = spawnId;
     }
 
     private void MarkDirty()
     {
-        // Do not postpone indefinitely while stamina changes every frame.
-        if (!dirty) nextSaveAt = Time.unscaledTime + SaveInterval;
+        if (!dirty)
+            nextSaveAt = Time.unscaledTime + SaveInterval;
+
         dirty = true;
     }
 
     private void LateUpdate()
     {
-        if (!dirty || Time.unscaledTime < nextSaveAt) return;
+        if (!dirty || Time.unscaledTime < nextSaveAt)
+            return;
+
         SaveToDisk();
     }
 
     public bool SaveToDisk()
     {
-        // Runtime HP stays at zero for Respawn. A loaded session must be alive.
         bool dead = Health <= 0;
+
         var data = new SessionSaveData
         {
             version = 1,
@@ -141,13 +234,19 @@ public class GameSession : MonoBehaviour
             stamina = dead ? MaxStamina : Stamina,
             coins = Coins
         };
+
         if (!SaveSystem.Save(SaveKey, data))
         {
             dirty = true;
-            nextSaveAt = Time.unscaledTime + SaveInterval;
+
+            nextSaveAt =
+                Time.unscaledTime + SaveInterval;
+
             return false;
         }
+
         dirty = false;
+
         return true;
     }
 
@@ -156,20 +255,40 @@ public class GameSession : MonoBehaviour
         Health = MaxHealth;
         Stamina = MaxStamina;
         Coins = 0;
+
         dirty = false;
         nextSaveAt = 0f;
 
-        if (!SaveSystem.TryLoad(SaveKey, out SessionSaveData data, () => new SessionSaveData()))
-            return false;
-        if (data.version != 1 || data.health < 0 || data.stamina < 0 || data.coins < 0)
+        if (!SaveSystem.TryLoad(
+            SaveKey,
+            out SessionSaveData data,
+            () => new SessionSaveData()))
         {
-            Debug.LogWarning("Du lieu session khong hop le; su dung HP/Stamina/Coins mac dinh.");
             return false;
         }
 
-        Health = data.health == 0 ? MaxHealth : Mathf.Clamp(data.health, 1, MaxHealth);
-        Stamina = data.health == 0 ? MaxStamina : Mathf.Clamp(data.stamina, 0, MaxStamina);
+        if (data.version != 1 ||
+            data.health < 0 ||
+            data.stamina < 0 ||
+            data.coins < 0)
+        {
+            Debug.LogWarning(
+                "Du lieu session khong hop le."
+            );
+
+            return false;
+        }
+
+        Health = data.health == 0
+            ? MaxHealth
+            : Mathf.Clamp(data.health, 1, MaxHealth);
+
+        Stamina = data.health == 0
+            ? MaxStamina
+            : Mathf.Clamp(data.stamina, 0, MaxStamina);
+
         Coins = data.coins;
+
         return true;
     }
 
@@ -177,13 +296,19 @@ public class GameSession : MonoBehaviour
     {
         if (instance == null)
         {
-            // Creating the runtime singleton loads the save in Awake.
             var session = Instance;
-            if (!Application.isPlaying) session.LoadFromDisk();
+
+            if (!Application.isPlaying)
+                session.LoadFromDisk();
+
             return;
         }
+
         instance.NextSpawnId = "";
-        if (instance.dirty && !instance.SaveToDisk()) return;
+
+        if (instance.dirty && !instance.SaveToDisk())
+            return;
+
         instance.LoadFromDisk();
     }
 
@@ -194,24 +319,30 @@ public class GameSession : MonoBehaviour
             instance.Health = instance.MaxHealth;
             instance.Stamina = instance.MaxStamina;
             instance.Coins = 0;
+
             instance.NextSpawnId = "";
             instance.dirty = false;
             instance.nextSaveAt = 0f;
         }
+
         SaveSystem.Delete(SaveKey);
     }
 
     private void OnApplicationQuit()
     {
-        if (instance == this) SaveToDisk();
+        if (instance == this)
+            SaveToDisk();
     }
 
     private void OnApplicationPause(bool paused)
     {
-        if (paused && instance == this) SaveToDisk();
+        if (paused && instance == this)
+            SaveToDisk();
     }
 
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    private void OnSceneLoaded(
+        Scene scene,
+        LoadSceneMode mode)
     {
         if (string.IsNullOrEmpty(NextSpawnId))
             return;
@@ -232,7 +363,9 @@ public class GameSession : MonoBehaviour
         if (targetPoint == null)
         {
             Debug.LogWarning(
-                "Khong tim thay SpawnPoint: " + NextSpawnId);
+                "Khong tim thay SpawnPoint: " + NextSpawnId
+            );
+
             NextSpawnId = "";
             return;
         }
@@ -251,7 +384,10 @@ public class GameSession : MonoBehaviour
 
         if (player == null)
         {
-            Debug.LogWarning("Scene moi chua co PlayerRoot!");
+            Debug.LogWarning(
+                "Scene moi chua co PlayerRoot!"
+            );
+
             NextSpawnId = "";
             return;
         }
@@ -264,7 +400,8 @@ public class GameSession : MonoBehaviour
 
         player.transform.SetPositionAndRotation(
             targetPoint.transform.position,
-            targetPoint.transform.rotation);
+            targetPoint.transform.rotation
+        );
 
         if (controller != null)
             controller.enabled = true;

@@ -39,6 +39,7 @@ public class PlayerInteraction : MonoBehaviour
         if (GameSession.Instance.Health <= 0 ||
             (movement != null && !movement.isActiveAndEnabled) ||
             UIState.BlocksGameplayInput ||
+            (GetComponent<PlayerWaterBucket>()?.IsPouring ?? false) ||
             (Cursor.lockState != CursorLockMode.Locked && (seating == null || !seating.IsSitting)))
         {
             currentInteractable = null;
@@ -98,7 +99,8 @@ public class PlayerInteraction : MonoBehaviour
                 continue;
             // Explicit look targets use triggers without becoming physical obstacles.
             if (hit.collider.isTrigger && hit.collider.GetComponent<MatRollHandle>() == null &&
-                hit.collider.GetComponent<HouseCleaningSpot>() == null)
+                hit.collider.GetComponent<HouseCleaningSpot>() == null &&
+                hit.collider.GetComponentInParent<FirePointInteraction>() == null)
                 continue;
 
             Vector3 playerPosition =
