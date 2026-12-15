@@ -71,6 +71,7 @@ public class DayNightEditModeTests
     [TearDown]
     public void TearDown()
     {
+        clock.HoldAtNight = false;
         quests.ResetAll();
         clock.SetMilestones(DayNightManager.DefaultMilestones());
         clock.ResetToStart();
@@ -105,6 +106,77 @@ public class DayNightEditModeTests
     }
 
     [Test]
+    public void WarnsOnceHalfAnHourBeforeDayEnds()
+    {
+        var warned = new List<string>();
+        System.Action<int> onWarn = d => warned.Add(d + "@" + DayNightManager.ClockLabel(clock.Minutes));
+        clock.OnDuskWarning += onWarn;
+        try
+        {
+            RunUntil(() => clock.CurrentPhase == DayNightManager.Phase.Dusk);
+        }
+        finally
+        {
+            clock.OnDuskWarning -= onWarn;
+        }
+
+        Assert.That(warned, Is.EqualTo(new[] { "28@20:30" }));
+    }
+
+    [Test]
+    public void Day30WarnsHalfAnHourBeforeMidnightNotBeforeEve()
+    {
+        quests.StartQuest(Quest("test_dn_left30"));
+        DropRealQuests();
+        var warned = new List<string>();
+        System.Action<int> onWarn = d => warned.Add(d + "@" + DayNightManager.ClockLabel(clock.Minutes));
+        clock.OnDuskWarning += onWarn;
+        try
+        {
+            clock.SetTime(30, 18f * 60f);
+            RunUntil(() => clock.ReachedMidnight, 600f);
+        }
+        finally
+        {
+            clock.OnDuskWarning -= onWarn;
+        }
+
+        // Giao thua luon la 23:59: khong bao luc 18:30, chi bao 30 phut truoc 23:59
+        Assert.That(warned, Is.EqualTo(new[] { "30@23:29" }));
+    }
+
+    [Test]
+    public void HoldAtNightKeepsScreenBlackUntilReleased()
+    {
+        int fallenDay = 0;
+        System.Action<int> onFallen = d =>
+        {
+            fallenDay = d;
+            clock.HoldAtNight = true; // nhu HUD: mo bang tong ket
+        };
+        clock.OnNightFallen += onFallen;
+        try
+        {
+            RunUntil(() => fallenDay != 0);
+            // Bang tong ket dang mo: man den, van la ngay cu du thoi gian troi bao lau
+            for (int i = 0; i < 100; i++)
+                clock.Tick(0.5f);
+            Assert.That(fallenDay, Is.EqualTo(28));
+            Assert.That(clock.Day, Is.EqualTo(28));
+            Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Sleep));
+            Assert.That(clock.SleepFade, Is.EqualTo(1f));
+
+            clock.HoldAtNight = false; // nguoi choi bam phim
+            RunUntil(() => clock.CurrentPhase == DayNightManager.Phase.Day, 10f);
+            Assert.That(clock.Day, Is.EqualTo(29));
+        }
+        finally
+        {
+            clock.OnNightFallen -= onFallen;
+        }
+    }
+
+    [Test]
     public void ClockHoldsAtDuskWhenAutoAdvanceOff()
     {
         clock.AutoAdvanceDay = false;
@@ -112,7 +184,7 @@ public class DayNightEditModeTests
             clock.Tick(1f);
 
         Assert.That(clock.Day, Is.EqualTo(28));
-        Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("17:30"));
+        Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("21:00"));
         Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Day));
     }
 
@@ -151,9 +223,12 @@ public class DayNightEditModeTests
         clock.SetTime(30, 10f * 60f);
         Finish(Quest("test_dn_30"));   // xong viec cuoi cung cua Tet
 
-        // Troi toi roi tua thang toi 23:59 (khong dung o 19:00), chi mat vai giay that
-        RunUntil(() => midnight, 15f);
+        // 30 Tet khong het ngay som: dong ho chay thuong qua 19:00 (giao thua) toi 21:00...
+        RunUntil(() => clock.Minutes >= 21f * 60f, 1100f);
         Assert.That(clock.IsNewYearsEve, Is.True);
+        Assert.That(midnight, Is.False);
+        // ...roi tua thang toi 23:59, chi mat vai giay that
+        RunUntil(() => midnight, 10f);
         Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("23:59"));
     }
 
@@ -188,7 +263,11 @@ public class DayNightEditModeTests
         quests.Report(ObjectiveType.Custom, last.id + "_done");
         Assert.That(quests.IsCompleted(last.id), Is.True);
 
-        RunUntil(() => clock.ReachedMidnight, 15f);
+        // Xong truoc 21:00: van chay thuong toi 21:00 roi moi tua
+        clock.Tick(30f);
+        Assert.That(clock.ReachedMidnight, Is.False, "Chua toi 21:00 -> chua tua");
+        RunUntil(() => clock.Minutes >= 21f * 60f, 300f);
+        RunUntil(() => clock.ReachedMidnight, 10f);
         Assert.That(quests.GetState(last.id), Is.EqualTo(QuestState.Completed));
     }
 
@@ -230,10 +309,22 @@ public class DayNightEditModeTests
         clock.Tick(clock.DoneDayGraceSeconds - 1f);
         Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Day), "Con trong thoi gian cho");
 
-        // ...roi troi toi luon, khong bat nguoi choi dung cho ~16 phut toi 17:30
+        // ...roi troi toi luon, khong bat nguoi choi dung cho ~22 phut toi 21:00
         clock.Tick(1.5f);
         Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Dusk));
         RunUntil(() => clock.Day == 30 && clock.CurrentPhase == DayNightManager.Phase.Day, 30f);
+    }
+
+    [Test]
+    public void Day30DoesNotEndEarlyWhenMilestoneDone()
+    {
+        Finish(Quest("test_dn_30"));
+        clock.SetTime(30, 8f * 60f);
+        for (int i = 0; i < 120; i++)
+            clock.Tick(1f);
+
+        Assert.That(clock.CurrentPhase, Is.EqualTo(DayNightManager.Phase.Day), "30 Tet: doi toi dem giao thua, khong toi som");
+        Assert.That(clock.Day, Is.EqualTo(30));
     }
 
     [Test]
@@ -266,7 +357,8 @@ public class DayNightEditModeTests
 
         clock.SetTime(30, 10f * 60f);
         Finish(Quest("test_dn_30"));
-        RunUntil(() => clock.IsNewYearsEve, 30f);
+        RunUntil(() => clock.IsNewYearsEve, 900f);
+        Assert.That(DayNightManager.ClockLabel(clock.Minutes), Is.EqualTo("19:00"));
 
         Assert.That(eve, Is.True);
         Assert.That(clock.Day, Is.EqualTo(30));
