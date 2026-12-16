@@ -56,6 +56,9 @@ public sealed class HouseCleaningSpot : Interactable
         bool sweep = QuestManager.HouseSpotTool(spotId) == "broom";
         if (!InventoryManager.Instance.Has(sweep ? "broom" : "cleaning_cloth"))
             return sweep ? "Cần nhặt chổi để quét nhà" : "Cần nhặt khăn lau để lau bàn";
+        if (PlayerCleaningTools.Instance == null || PlayerCleaningTools.Instance.HeldItemId != (sweep ? "broom" : "cleaning_cloth"))
+            return sweep ? "Mở Túi đồ và cầm chổi để quét" : "Mở Túi đồ và cầm khăn để lau";
+        if (PlayerCleaningTools.Instance.IsCleaning) return "Đang dọn dẹp...";
         return sweep ? "Quét nhà" : "Lau bàn";
     }
 
@@ -65,8 +68,57 @@ public sealed class HouseCleaningSpot : Interactable
             GameSession.Instance.Health <= 0 || UIState.BlocksGameplayInput || dirtVisual == null) return;
         var combat = player.GetComponent<PlayerCombat>();
         var movement = player.GetComponent<PlayerMovement>();
-        if ((combat != null && (combat.IsCombatLocked || combat.IsAttacking || combat.IsDodging || combat.IsBlocking)) ||
+        if ((combat != null && (combat.IsCombatLockedBySystem || combat.IsAttacking || combat.IsDodging || combat.IsBlocking)) ||
             (movement != null && movement.IsMovementLocked)) return;
+        var tools = player.GetComponent<PlayerCleaningTools>();
+        if (tools == null)
+        {
+            GuideHUD.Instance.ShowSubtitle(new GuideLine("", GetPrompt() + "."));
+            return;
+        }
+        if (!tools.TryClean(this, out string message) && !string.IsNullOrEmpty(message))
+            GuideHUD.Instance.ShowSubtitle(new GuideLine("", message));
+    }
+
+    public Vector3 WorkPoint(Vector3 player)
+    {
+        if (visualRenderers == null && dirtVisual != null) visualRenderers = dirtVisual.GetComponentsInChildren<Renderer>(true);
+        if (visualRenderers == null || visualRenderers.Length == 0) return transform.position;
+        var bounds = visualRenderers[0].bounds;
+        foreach (var renderer in visualRenderers) bounds.Encapsulate(renderer.bounds);
+        Vector3 point = bounds.ClosestPoint(player);
+        if (QuestManager.HouseSpotTool(spotId) == "cleaning_cloth")
+        {
+            // Wipe the reachable edge of this table. The original stain can be
+            // near its centre, beyond arm reach behind the existing solid collider.
+            Collider support = null;
+            float area = 0;
+            foreach (var surface in FindObjectsByType<HouseCleaningSurface>(FindObjectsSortMode.None))
+                if (surface.Spot == this && surface.TryGetComponent(out Collider candidate))
+                {
+                    float candidateArea = candidate.bounds.size.x * candidate.bounds.size.z;
+                    // The dining set also has chairs carrying this look-target
+                    // proxy. Choose its main tabletop, not a chair's bounds.
+                    if (candidateArea > area) { support = candidate; area = candidateArea; }
+                }
+            if (support != null)
+            {
+                point = support.ClosestPoint(player);
+                Vector3 inward = bounds.center - point; inward.y = 0;
+                point += inward.normalized * .04f;
+            }
+        }
+        point.y = bounds.max.y;
+        return point;
+    }
+
+    public bool CanWork(PlayerCleaningTools tools) => tools != null && tools.gameObject.scene == gameObject.scene && isActiveAndEnabled &&
+        gameObject.scene.name == "02_House" && dirtVisual != null && dirtVisual.activeInHierarchy &&
+        QuestManager.Instance.IsActive(QuestManager.HouseCleaningQuestId) && !QuestManager.Instance.IsHouseSpotCleaned(spotId);
+
+    public void FinishWork(PlayerCleaningTools tools)
+    {
+        if (!CanWork(tools) || tools.HeldItemId != QuestManager.HouseSpotTool(spotId) || GameSession.Instance.Health <= 0) return;
         var result = QuestManager.Instance.TryCleanHouseSpot(spotId);
         if (result == HouseCleaningResult.Success)
         {

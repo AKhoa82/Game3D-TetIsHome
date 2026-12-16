@@ -353,8 +353,11 @@ public class InventoryUI : MonoBehaviour
         detailType.text = item.TypeLabel;
         detailDescription.text = item.description;
 
-        useButton.gameObject.SetActive(item.CanUse);
-        useButtonLabel.text = "Sử dụng";
+        bool cleaningTool = PlayerCleaningTools.IsTool(item.id);
+        useButton.gameObject.SetActive(item.CanUse || cleaningTool);
+        useButtonLabel.text = cleaningTool
+            ? (PlayerCleaningTools.Instance != null && PlayerCleaningTools.Instance.HeldItemId == item.id ? "Cất" : "Cầm")
+            : "Sử dụng";
     }
 
     /// <summary>Co icon thi hien icon, khong thi ve vong tron vang + chu cai dau cua ten.</summary>
@@ -407,6 +410,16 @@ public class InventoryUI : MonoBehaviour
             return;
 
         var item = ItemDatabase.Get(selectedId);
+        if (item == null) return;
+        if (PlayerCleaningTools.IsTool(item.id))
+        {
+            var tools = PlayerCleaningTools.ForPlayer();
+            string message = "Chưa tìm thấy nhân vật để cầm dụng cụ.";
+            if (tools != null) tools.TryToggle(item.id, out message);
+            if (!string.IsNullOrEmpty(message)) ShowToast(item, message);
+            Refresh();
+            return;
+        }
         if (BanhChungRecipe.IsIngredient(item.id)) return;
         if (inventory.Use(item))
             ShowToast(item, "Đã dùng <color=#FFD86B>" + item.DisplayName + "</color>");

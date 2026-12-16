@@ -56,7 +56,8 @@ public class PlayerCombat : MonoBehaviour
     private static bool IsAttackState(AnimatorStateInfo state) =>
         (state.IsName("LightAttack") || state.IsName("HeavyAttack")) && state.normalizedTime < 1f;
 
-    public bool IsCombatLocked => combatLocked;
+    public bool IsCombatLocked => combatLocked || PlayerCleaningTools.HoldsTool(gameObject);
+    internal bool IsCombatLockedBySystem => combatLocked;
 
     public Vector3 DodgeDirection { get; private set; }
 
@@ -83,7 +84,7 @@ public class PlayerCombat : MonoBehaviour
             return;
         }
 
-        if (combatLocked)
+        if (IsCombatLocked)
             return;
 
         Keyboard keyboard = Keyboard.current;
@@ -217,7 +218,7 @@ public class PlayerCombat : MonoBehaviour
         GameSession session = GameSession.Instance;
 
         if (!isActiveAndEnabled ||
-            combatLocked ||
+            IsCombatLocked ||
             !movement.isActiveAndEnabled ||
             !controller.enabled ||
             session.Health <= 0 ||
@@ -249,7 +250,7 @@ public class PlayerCombat : MonoBehaviour
 
     private void HitEnemy(int damage, float range)
     {
-        if (combatLocked)
+        if (IsCombatLocked)
             return;
 
         Vector3 origin =
@@ -361,7 +362,7 @@ public class PlayerCombat : MonoBehaviour
 
     private void Dodge()
     {
-        if (combatLocked)
+        if (IsCombatLocked)
             return;
 
         GameSession session = GameSession.Instance;

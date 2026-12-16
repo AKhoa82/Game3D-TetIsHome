@@ -22,7 +22,7 @@ public class PlayerMovement : MonoBehaviour
     private PlayerCombat playerCombat;
     private bool movementLocked;
 
-    public bool IsMovementLocked => movementLocked;
+    public bool IsMovementLocked => movementLocked || PlayerCleaningTools.BlocksMovement(gameObject);
 
     [Header("Animation")]
     [SerializeField] private Animator animator;
@@ -42,7 +42,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (movementLocked || LoadingScreen.IsLoading)
+        if (IsMovementLocked || LoadingScreen.IsLoading)
             return;
 
         Vector2 input = ReadMoveInput();

@@ -7,6 +7,8 @@ public class SeatedFootIK : MonoBehaviour
     private Animator animator;
     private PlayerSeating seating;
     private BanhIngredientHandVisual heldIngredientVisual;
+    private PlayerCleaningTools cleaningTools;
+    public void SetCleaningTools(PlayerCleaningTools tools) => cleaningTools = tools;
 
     public void Initialize(PlayerSeating owner)
     {
@@ -25,12 +27,18 @@ public class SeatedFootIK : MonoBehaviour
         float weight = seating != null ? seating.FootIKWeight : 0f;
         ApplyFoot(AvatarIKGoal.LeftFoot, HumanBodyBones.LeftFoot, weight);
         ApplyFoot(AvatarIKGoal.RightFoot, HumanBodyBones.RightFoot, weight);
-        if (heldIngredientVisual != null)
+        if (cleaningTools != null && cleaningTools.IsHolding)
+            cleaningTools.ApplyHandIK(animator);
+        else if (heldIngredientVisual != null)
+        {
+            animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, 0f);
             heldIngredientVisual.ApplyHandIK(animator);
+        }
         else
         {
             animator.SetIKPositionWeight(AvatarIKGoal.RightHand, 0f);
             animator.SetIKRotationWeight(AvatarIKGoal.RightHand, 0f);
+            animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, 0f);
         }
     }
 

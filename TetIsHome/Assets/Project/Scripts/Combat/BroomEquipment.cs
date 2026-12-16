@@ -14,6 +14,12 @@ public class BroomEquipment : MonoBehaviour
 
     private PlayerCombat combat;
     private bool isEquipped;
+    public bool IsEquipped => isEquipped;
+
+    public void StowForCleaning()
+    {
+        if (isEquipped) UnequipBroom();
+    }
 
     private void Awake()
     {
@@ -42,7 +48,8 @@ public class BroomEquipment : MonoBehaviour
             UnequipBroom();
         }
 
-        if (Cursor.lockState != CursorLockMode.Locked ||
+        if (PlayerCleaningTools.HoldsTool(gameObject) ||
+            Cursor.lockState != CursorLockMode.Locked ||
             UIState.BlocksGameplayInput ||
             GameSession.Instance.Health <= 0 ||
             !combat.isActiveAndEnabled)
