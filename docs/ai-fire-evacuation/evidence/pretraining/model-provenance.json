@@ -1,0 +1,31 @@
+{
+  "run_id": "fire-discrete-v2",
+  "model_sha256": "5ceb6f18f3818ae52908274079d3a08c2ff8e3d41c78a2157dbd1cc23e33e344",
+  "model_bytes": 96109,
+  "last_summary_step": 500000,
+  "onnx_export_step": 500118,
+  "trainer_configuration": "training-configuration.yaml",
+  "seed": 42817,
+  "evaluation_seed_range": [
+    30001,
+    30100
+  ],
+  "last_summary_values": {
+    "Policy/Entropy": 1.4151479005813599,
+    "Environment/Episode Length": 170.79310607910156,
+    "Evacuation/SuccessRate": 0.7758620977401733,
+    "Evacuation/CollisionSteps": 8.189655303955078,
+    "Evacuation/HazardEntryRate": 0.18965516984462738,
+    "Evacuation/Seconds": 13.734971046447754,
+    "Evacuation/SuccessCount": 1682.0,
+    "Evacuation/FailureCount": 950.0,
+    "Policy/Extrinsic Value Estimate": 1.3270268440246582,
+    "Environment/Cumulative Reward": 2.824307441711426,
+    "Policy/Extrinsic Reward": 2.824307441711426,
+    "Losses/Policy Loss": 0.019863177090883255,
+    "Losses/Value Loss": 0.10199449956417084,
+    "Policy/Learning Rate": 3.469298917480046e-06,
+    "Policy/Epsilon": 0.10115639865398407,
+    "Policy/Beta": 4.457636168808676e-05
+  }
+}

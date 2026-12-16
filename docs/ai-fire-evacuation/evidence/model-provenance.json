@@ -1,0 +1,32 @@
+{
+  "run_id": "fire-final-v1",
+  "model_sha256": "da7d20d09153e1b9782e70e8b6adaebdcf99816a3663ee3b1697f0230f5ab6b1",
+  "model_bytes": 96109,
+  "last_summary_step": 150000,
+  "onnx_export_step": 150057,
+  "trainer_configuration": "training-configuration.yaml",
+  "seed": 42817,
+  "evaluation_seed_range": [
+    30001,
+    30100
+  ],
+  "last_summary_values": {
+    "Policy/Entropy": 1.3011482954025269,
+    "Evacuation/MaskedActionFraction": 0.013638447038829327,
+    "Policy/Extrinsic Value Estimate": 1.52858304977417,
+    "Environment/Episode Length": 188.8627471923828,
+    "Evacuation/SuccessRate": 0.9019607901573181,
+    "Evacuation/CollisionSteps": 0.019607843831181526,
+    "Evacuation/HazardEntryRate": 0.019607843831181526,
+    "Evacuation/Seconds": 15.177820205688477,
+    "Evacuation/SuccessCount": 670.0,
+    "Evacuation/FailureCount": 78.0,
+    "Environment/Cumulative Reward": 3.294896364212036,
+    "Policy/Extrinsic Reward": 3.294896364212036,
+    "Losses/Policy Loss": 0.023981228470802307,
+    "Losses/Value Loss": 0.08290169388055801,
+    "Policy/Learning Rate": 3.7374295516201528e-06,
+    "Policy/Epsilon": 0.10373733192682266,
+    "Policy/Beta": 0.00012174626317573711
+  }
+}

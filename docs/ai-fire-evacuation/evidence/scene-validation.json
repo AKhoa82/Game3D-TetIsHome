@@ -1,0 +1,5 @@
+{
+  "method": "FireEvacuationSetup.ValidateIntegration through native Unity Editor API",
+  "passed": true,
+  "checks": "imported ONNX, inference-only, 39 observations, matching action spec, E-gated disabled agent, 3 live hazards, one movement owner, existing bucket/rescue references intact."
+}

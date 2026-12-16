@@ -1,0 +1,32 @@
+{
+  "waypoint": {
+    "episodes": 100,
+    "pure_policy_episodes": 100,
+    "successes": 73,
+    "failures": 27,
+    "success_rate": 0.73,
+    "collision_episode_rate": 0.27,
+    "mean_collision_steps": 1270.48,
+    "hazard_entry_rate": 0.05,
+    "mean_episode_seconds": 35.05008,
+    "mean_success_seconds": 11.069120547945206,
+    "mean_reward": -4.8666712599999995,
+    "fallback_episodes": 0,
+    "benchmark_wall_seconds": 181.45651989999988
+  },
+  "ppo": {
+    "episodes": 100,
+    "pure_policy_episodes": 100,
+    "successes": 96,
+    "failures": 4,
+    "success_rate": 0.96,
+    "collision_episode_rate": 0,
+    "mean_collision_steps": 0,
+    "hazard_entry_rate": 0.01,
+    "mean_episode_seconds": 18.749131,
+    "mean_success_seconds": 15.72205625,
+    "mean_reward": 3.38902186,
+    "fallback_episodes": 0,
+    "benchmark_wall_seconds": 95.48680889999969
+  }
+}
