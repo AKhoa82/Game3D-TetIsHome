@@ -90,6 +90,13 @@ _AssetSourceArchives/
 /Game/
 /SceneLayoutReview/
 
+# Calligraphy ML (tools/calligraphy)
+tools/calligraphy/.venv/
+tools/calligraphy/__pycache__/
+tools/calligraphy/data/synthetic/
+tools/calligraphy/data/unlabeled/
+tools/calligraphy/out/*.onnx
+
 # Local ML tooling, environments, builds and raw training checkpoints
 /ML/.local/
 /ML/.venv/
