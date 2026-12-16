@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class FireIncidentController : MonoBehaviour
+public partial class FireIncidentController : MonoBehaviour
 {
     [Header("Random Event Settings")]
     [SerializeField] private int incidentDay = 29;
@@ -89,10 +89,12 @@ public class FireIncidentController : MonoBehaviour
     public bool HasWater => hasWater;
     public bool IsPouring => waterActionOwner != null;
 
-    public bool IsNPCRescued => npcRescued;
-    public bool IsNPCMoving => rescueMoving;
+    public bool IsNPCRescued => HasResidentGroup ? SafeResidents == TotalResidents : npcRescued;
+    public bool IsNPCMoving => HasResidentGroup ? EvacuatingResidents > 0 : rescueMoving;
 
-    public bool CanRescueNPC =>
+    public bool CanRescueNPC => HasResidentGroup
+        ? incidentActive && remainingTime > 0 && !IsPouring && WaitingResidents > 0
+        :
         incidentActive &&
         remainingTime > 0f &&
         !npcRescued &&
@@ -111,6 +113,7 @@ public class FireIncidentController : MonoBehaviour
     private void Start()
     {
         InitializeIncident();
+        if (!enabled) return;
 
         LoadIncidentState();
 
@@ -215,6 +218,7 @@ public class FireIncidentController : MonoBehaviour
 
     private void InitializeIncident()
     {
+        if (!ValidateResidentConfiguration()) { enabled = false; return; }
         incidentStatus = FireIncidentStatus.NotStarted;
 
         rewardClaimed = false;
@@ -256,6 +260,7 @@ public class FireIncidentController : MonoBehaviour
         if (hud != null)
             hud.SetVisible(false);
 
+        ResetResidentGroup();
         StateChanged?.Invoke();
 
         Debug.Log(
@@ -312,6 +317,8 @@ public class FireIncidentController : MonoBehaviour
 
         if (rescueNPC != null)
             rescueNPC.SetActive(true);
+
+        ShowResidentGroup();
 
         if (hud != null)
             hud.SetVisible(true);
@@ -550,6 +557,8 @@ public class FireIncidentController : MonoBehaviour
 
     public bool TryBeginRescue()
     {
+        // Compatibility API targets NPC 01 only; it never starts the whole group.
+        if (HasResidentGroup) return TryBeginResidentRescue(residents[0].persistentId);
         if (!CanRescueNPC ||
             UIState.BlocksGameplayInput ||
             Time.timeScale <= 0f ||
@@ -575,6 +584,7 @@ public class FireIncidentController : MonoBehaviour
 
     private void UpdateRescueMovement()
     {
+        if (HasResidentGroup) return;
         if (!rescueMoving || !incidentActive)
             return;
 
@@ -635,6 +645,7 @@ public class FireIncidentController : MonoBehaviour
 
     public bool TryCompleteEvacuation(TetIsHome.FireEvacuation.FireEvacuationController source)
     {
+        if (HasResidentGroup) return CompleteResident(source);
         if (source == null || source != evacuation || !incidentActive || !rescueMoving || npcRescued ||
             remainingTime <= 0 || rescueNPC == null || source.agent == null || source.safeZone == null ||
             !source.safeZone.Contains(rescueNPC.transform.position)) return false;
@@ -721,6 +732,7 @@ public class FireIncidentController : MonoBehaviour
         data.rescueMoving = false;
 
         data.burningPoints = new string[0];
+        if (HasResidentGroup) data.residents = CaptureResidents(!success);
 
         var trust = VillageTrustManager.Instance;
 
@@ -729,6 +741,8 @@ public class FireIncidentController : MonoBehaviour
             : npcRescued
                 ? "Cứu được người dân nhưng chưa dập hết lửa"
                 : "Không xử lý được sự cố cháy";
+        if (!success && HasResidentGroup)
+            reason = "Cứu được " + SafeResidents + "/" + TotalResidents + " người; chưa xử lý xong sự cố cháy";
 
         VillageTrustSaveData trustData;
 
@@ -749,7 +763,7 @@ public class FireIncidentController : MonoBehaviour
         }
         else
         {
-            int penalty = npcRescued ? -5 : -15;
+            int penalty = HasResidentGroup ? FailureTrustPenalty(SafeResidents, TotalResidents) : npcRescued ? -5 : -15;
 
             trustData = trust.CreateEventSaveData(
                 (
@@ -839,6 +853,8 @@ public class FireIncidentController : MonoBehaviour
         if (failedVisuals != null)
             failedVisuals.SetActive(!success);
 
+        ApplyResidentOutcome(data);
+
         if (hud != null)
             hud.SetVisible(false);
 
@@ -887,6 +903,9 @@ public class FireIncidentController : MonoBehaviour
         // Tranh ghi sai du lieu khi scene dang unload.
         if (incidentActive)
         {
+            if (HasResidentGroup)
+                foreach (var resident in residents)
+                    if (resident == null || resident.agent == null || resident.safeZone == null) return false;
             if (firePoints == null ||
                 firePoints.Length == 0 ||
                 rescueNPC == null)
@@ -937,9 +956,11 @@ public class FireIncidentController : MonoBehaviour
 
         return new FireIncidentSaveData
         {
-            version = 1,
+            version = HasResidentGroup ? 2 : 1,
 
             status = incidentStatus,
+            configuredDuration = duration,
+            residents = HasResidentGroup ? CaptureResidents() : null,
 
             randomDelay = Mathf.Max(0f, randomDelay),
 
@@ -1002,7 +1023,9 @@ public class FireIncidentController : MonoBehaviour
 
         if (!loaded ||
             data == null ||
-            data.version != 1 ||
+            (data.version != 1 && data.version != 2) ||
+            (data.version == 2 && (!ValidResidents(data.residents) || !IsFinite(data.configuredDuration) || data.configuredDuration <= 0 ||
+                (data.status == FireIncidentStatus.Completed && Array.Exists(data.residents, r => r.state != FireResidentState.Safe)))) ||
             !Enum.IsDefined(
                 typeof(FireIncidentStatus),
                 data.status
@@ -1016,7 +1039,7 @@ public class FireIncidentController : MonoBehaviour
                 (data.status == FireIncidentStatus.Completed) ||
             (data.status == FireIncidentStatus.Completed &&
              !data.npcRescued) ||
-            (data.status == FireIncidentStatus.Active &&
+            (data.version == 1 && data.status == FireIncidentStatus.Active &&
              !data.npcRescued &&
              !HasValidRescueTransform(data)))
         {
@@ -1043,6 +1066,10 @@ public class FireIncidentController : MonoBehaviour
 
         randomDelay =
             Mathf.Max(0f, data.randomDelay);
+
+        if (data.version >= 2) duration = data.configuredDuration;
+        else if (HasResidentGroup && data.status == FireIncidentStatus.Active)
+            duration = Mathf.Max(120f, data.remainingTime); // v1 scene budget; retain spread elapsed and remaining time.
 
         remainingTime = Mathf.Clamp(
             data.remainingTime,
@@ -1173,6 +1200,8 @@ public class FireIncidentController : MonoBehaviour
 
         RefreshHUD();
 
+        RestoreResidents(data);
+        RefreshHUD();
         StateChanged?.Invoke();
 
         Debug.Log(
@@ -1264,7 +1293,9 @@ public class FireIncidentController : MonoBehaviour
             hasWater,
             npcRescued
         );
-        if (rescueMoving && evacuation != null)
+        if (HasResidentGroup)
+            hud.SetResidentProgress(SafeResidents, TotalResidents, EvacuatingResidents);
+        else if (rescueMoving && evacuation != null)
             hud.SetEvacuationStatus(evacuation.Mode == "Waiting");
     }
 

@@ -10,6 +10,13 @@ namespace TetIsHome.FireEvacuation
         public FireIncidentController incident;
         public FireEvacuationAgent agent;
         public FireSafeZone safeZone;
+        public string persistentId = "fire:resident:01";
+        public string displayName = "Người dân";
+        public string safeSlotId;
+        public Transform spawnAnchor;
+        public FireResidentState State { get; private set; } = FireResidentState.WaitingForRescue;
+        public bool RescueWasStarted { get; private set; }
+        public float EvacuationSeconds { get; private set; }
         public bool debugAI;
         [Min(5)] public float stuckSeconds = 10;
         public string Mode { get; private set; } = "Idle";
@@ -33,7 +40,9 @@ namespace TetIsHome.FireEvacuation
         }
         void Sync()
         {
-            if (incident.IsIncidentActive && incident.IsNPCMoving && !incident.IsNPCRescued)
+            bool shouldRun = incident.HasResidentGroup ? incident.IsResidentEvacuating(this) :
+                incident.IsIncidentActive && incident.IsNPCMoving && !incident.IsNPCRescued;
+            if (shouldRun)
             { if (!started) Begin(); }
             else Stop();
         }
@@ -75,6 +84,7 @@ namespace TetIsHome.FireEvacuation
             agent.Paused = UIState.IsMenuOpen || Time.timeScale <= 0 || !started;
             agent.debugSensors = debugAI;
             if (!started || agent.Paused) { agent.Motor?.Stop(); return; }
+            EvacuationSeconds += Time.deltaTime;
             if (Mode == "PPO")
             {
                 if ((agent.transform.position - lastProgress).sqrMagnitude > .25f)
@@ -188,8 +198,42 @@ namespace TetIsHome.FireEvacuation
             agent.enabled = false;
             if (otherControllers != null)
                 for (int i = 0; i < otherControllers.Length; i++)
-                    if (otherControllers[i] != null) otherControllers[i].enabled = otherEnabled[i];
+                    if (otherControllers[i] != null && (!incident.HasResidentGroup || State == FireResidentState.WaitingForRescue)) otherControllers[i].enabled = otherEnabled[i];
             Mode = "Idle";
+        }
+        public void SetState(FireResidentState state)
+        {
+            State = state;
+            if (state == FireResidentState.Evacuating || state == FireResidentState.Safe) RescueWasStarted = true;
+        }
+        public void ResetResident()
+        {
+            Stop(); State = FireResidentState.WaitingForRescue; RescueWasStarted = false;
+            EvacuationSeconds = 0; UsedFallback = false; FallbackReason = "";
+            if (agent == null) return;
+            agent.StopEvacuation(); agent.enabled = false;
+            if (spawnAnchor != null) agent.transform.SetPositionAndRotation(spawnAnchor.position, spawnAnchor.rotation);
+            agent.gameObject.SetActive(false);
+        }
+        public FireResidentSaveData CaptureResident() => new FireResidentSaveData
+        {
+            persistentId = persistentId, state = State,
+            position = agent != null ? agent.transform.position : Vector3.zero,
+            rotation = agent != null ? agent.transform.rotation : Quaternion.identity,
+            startedEvacuation = RescueWasStarted, reachedSafety = State == FireResidentState.Safe,
+            mode = Mode, usedFallback = UsedFallback, fallbackReason = FallbackReason,
+            safeSlotId = safeSlotId, elapsedSeconds = EvacuationSeconds
+        };
+        public void RestoreResident(FireResidentSaveData data)
+        {
+            Stop(); State = data.state; RescueWasStarted = data.startedEvacuation;
+            EvacuationSeconds = data.elapsedSeconds;
+            RestoreMode(data.mode, data.fallbackReason, data.usedFallback);
+            if (agent != null)
+            {
+                agent.StopEvacuation(); agent.enabled = false;
+                agent.transform.SetPositionAndRotation(data.position, data.rotation);
+            }
         }
         void OnDisable() { Stop(); }
         void OnDestroy()

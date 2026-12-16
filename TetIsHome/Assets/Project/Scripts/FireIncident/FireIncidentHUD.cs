@@ -35,6 +35,15 @@ public class FireIncidentHUD : MonoBehaviour
             ? "Người dân: Chờ đường"
             : "Người dân: Đang sơ tán";
     }
+    public void SetResidentProgress(int safe, int total, int evacuating)
+    {
+        if (npcStatusText == null) return;
+        npcStatusText.enableAutoSizing = true;
+        npcStatusText.fontSizeMin = 14;
+        npcStatusText.fontSizeMax = 20;
+        npcStatusText.text = "Người dân: " + safe + "/" + total +
+            (evacuating > 0 ? "\nĐang sơ tán: " + evacuating : "");
+    }
 
     public void SetVisible(bool visible)
     {

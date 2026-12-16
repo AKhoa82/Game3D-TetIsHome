@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace TetIsHome.FireEvacuation
 {
@@ -12,9 +13,15 @@ namespace TetIsHome.FireEvacuation
         public float turnSpeed = 360f;
         public LayerMask obstacleMask = ~0;
         public Animator animator;
+        public bool avoidPeers = true;
+        static readonly List<FireEvacuationMotor> peers = new List<FireEvacuationMotor>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetPeers() => peers.Clear();
+        void OnEnable() { if (!peers.Contains(this)) peers.Add(this); }
+        void OnDisable() => peers.Remove(this);
         public Vector3 Velocity { get; private set; }
         public bool Blocked { get; private set; }
-        public enum Rejection { None, Ground, Sweep, Overlap, Fire }
+        public enum Rejection { None, Ground, Sweep, Overlap, Fire, Peer }
         public Rejection LastRejection { get; private set; }
         public Collider LastBlockingCollider { get; private set; }
         readonly RaycastHit[] hits = new RaycastHit[64];
@@ -28,6 +35,17 @@ namespace TetIsHome.FireEvacuation
             float distance = range;
             for (int i = 0; i < count; i++)
                 if (!Own(hits[i].collider)) distance = Mathf.Min(distance, hits[i].distance);
+            if (avoidPeers) foreach (var peer in peers)
+            {
+                if (peer == null || peer == this || !peer.isActiveAndEnabled || origin.y < peer.transform.position.y || origin.y > peer.transform.position.y + peer.height) continue;
+                Vector3 delta = peer.transform.position - origin; delta.y = 0;
+                float along = Vector3.Dot(delta, direction);
+                float side = delta.sqrMagnitude - along * along;
+                float r = peer.radius;
+                if (side > r * r) continue;
+                float half = Mathf.Sqrt(Mathf.Max(0, r * r - side));
+                if (along + half >= 0) distance = Mathf.Min(distance, Mathf.Max(0, along - half));
+            }
             return distance;
         }
         public bool GroundAt(Vector3 position, out float y)
@@ -55,6 +73,25 @@ namespace TetIsHome.FireEvacuation
             delta.y = 0;
             float length = delta.magnitude;
             if (length < .0001f) return true;
+            // Use current Transform positions too: multiple agents can move in
+            // one physics tick before Unity updates collider broadphase data.
+            if (avoidPeers) foreach (var peer in peers)
+            {
+                if (peer == null || peer == this || !peer.isActiveAndEnabled ||
+                    from.y >= peer.transform.position.y + peer.height || from.y + height <= peer.transform.position.y) continue;
+                Vector3 relative = peer.transform.position - from; relative.y = 0;
+                float t = Mathf.Clamp01(Vector3.Dot(relative, delta) / delta.sqrMagnitude);
+                Vector3 closest = from + delta * t;
+                Vector3 gap = closest - peer.transform.position; gap.y = 0;
+                float combined = radius + peer.radius + .04f + clearance;
+                if (gap.sqrMagnitude < combined * combined)
+                {
+                    Vector3 after = to - peer.transform.position; after.y = 0;
+                    // If an old save starts overlapped, permit separating motion only.
+                    if (relative.sqrMagnitude < combined * combined && after.sqrMagnitude > relative.sqrMagnitude + .0001f) continue;
+                    LastRejection = Rejection.Peer; return false;
+                }
+            }
             int count = Physics.CapsuleCastNonAlloc(from + Vector3.up * (radius + .04f),
                 from + Vector3.up * (height - radius), radius, delta / length, hits,
                 length + .02f, obstacleMask, QueryTriggerInteraction.Ignore);
@@ -85,6 +122,7 @@ namespace TetIsHome.FireEvacuation
             {
                 target.y = y;
                 transform.position = target;
+                Physics.SyncTransforms();
             }
             Velocity = deltaTime > 0 ? (transform.position - before) / deltaTime : Vector3.zero;
             if (Velocity.sqrMagnitude > .01f)

@@ -187,12 +187,19 @@ namespace TetIsHome.FireEvacuation
                 fireCircles.Add(new Vector3(relative.x, relative.z, (hazard.radius + .6f) * (hazard.radius + .6f)));
             }
         }
-        bool Reachable()
+        public void PrepareGroupEpisode(int seed, int scenarioIndex)
+        {
+            Evaluation = true; Baseline = false; EpisodeTimeLimit = 120;
+            episodes = scenarioIndex % 4; evaluationSeedStart = seed - episodes;
+            ResetEpisode();
+        }
+        public bool GroupRouteExists(Vector3 from, Vector3 goal) => CheckConnectivity(from - transform.position, goal - transform.position);
+        bool Reachable() => CheckConnectivity(start.localPosition, agent.safeZone.transform.localPosition);
+        bool CheckConnectivity(Vector3 a, Vector3 b)
         {
             // Cache native Collider.bounds once per scenario, rather than once per BFS node.
             CacheGeometry();
             // Use the scenario's initial spawn, so hazard schedules do not depend on the tested policy.
-            Vector3 a = start.localPosition, b = agent.safeZone.transform.localPosition;
             int sx = Mathf.RoundToInt(a.x * 2) + 24, sz = Mathf.RoundToInt(a.z * 2) + 24;
             int gx = Mathf.RoundToInt(b.x * 2) + 24, gz = Mathf.RoundToInt(b.z * 2) + 24;
             if (Occupied(sx, sz) || Occupied(gx, gz)) return false;
