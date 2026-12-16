@@ -210,3 +210,18 @@ public sealed class FireEvacuationEditModeTests
         finally { EditorSceneManager.CloseScene(scene, true); }
     }
 }
+
+// The full regression suite initializes the existing calligraphy CPU worker in
+// Edit Mode. Dispose on the test runner's main thread before domain teardown,
+// using its existing cleanup method; never alter that gameplay implementation.
+[SetUpFixture]
+public sealed class FireEvacuationRegressionCleanup
+{
+    [OneTimeTearDown]
+    public void ReleaseIsolatedTestWorkers()
+    {
+        if (!FireEvacuationRuntime.IsTrainingSession) return;
+        Type.GetType("CalligraphyClassifier, Assembly-CSharp")?
+            .GetMethod("Release", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
+    }
+}

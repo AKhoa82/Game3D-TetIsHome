@@ -16,6 +16,8 @@ public static class FireEvacuationGameplaySmoke
         public bool passed;
         public string utc;
         public string error;
+        public string modelSha256;
+        public string testMethod = "Runtime API smoke in Unity Editor Play Mode; no physical key injection";
         public bool waitedForInteraction, paused, resumedSavedPose, arrivedWithoutFallback, threeFiresObserved, atomicRewardOnce, newGameReset;
     }
     static Result result;
@@ -29,6 +31,40 @@ public static class FireEvacuationGameplaySmoke
     static bool previousPlayOptionsEnabled;
     static EnterPlayModeOptions previousPlayOptions;
     static readonly BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    const string PendingKey = "FireEvacuationSmoke.Pending";
+    static double stableAfter;
+    [InitializeOnLoadMethod]
+    static void ResumePending()
+    {
+        if (Array.IndexOf(System.Environment.GetCommandLineArgs(), "--fire-evacuation-training") >= 0)
+        {
+            // Regression tests can initialize the existing calligraphy classifier in
+            // Edit Mode, where Application.quitting does not release its CPU worker.
+            // Use its own cleanup API on the main thread before editor domain teardown.
+            AssemblyReloadEvents.beforeAssemblyReload -= ReleaseRegressionWorker;
+            AssemblyReloadEvents.beforeAssemblyReload += ReleaseRegressionWorker;
+            EditorApplication.quitting -= ReleaseRegressionWorker;
+            EditorApplication.quitting += ReleaseRegressionWorker;
+        }
+        if (!SessionState.GetBool(PendingKey, false)) return;
+        stableAfter = Now + 15;
+        EditorApplication.update -= WaitForImports;
+        EditorApplication.update += WaitForImports;
+    }
+    static void ReleaseRegressionWorker()
+    {
+        var classifier = Type.GetType("CalligraphyClassifier, Assembly-CSharp");
+        classifier?.GetMethod("Release", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, null);
+    }
+    static void WaitForImports()
+    {
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+        { stableAfter = Now + 15; return; }
+        if (Now < stableAfter) return;
+        EditorApplication.update -= WaitForImports;
+        SessionState.SetBool(PendingKey, false);
+        RunStable();
+    }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
     static double Now => EditorApplication.timeSinceStartup;
     static void Find()
@@ -39,6 +75,13 @@ public static class FireEvacuationGameplaySmoke
         Require(adapter != null && adapter.agent != null, "Missing configured adapter.");
     }
     public static void Run()
+    {
+        // Packages can change scripting defines after executeMethod is invoked.
+        // Persist the pending request across that initial import/domain reload.
+        SessionState.SetBool(PendingKey, true);
+        ResumePending();
+    }
+    static void RunStable()
     {
         Require(Array.IndexOf(System.Environment.GetCommandLineArgs(), "--fire-evacuation-training") >= 0,
             "Smoke test requires --fire-evacuation-training to isolate saves before gameplay bootstraps.");
@@ -68,6 +111,8 @@ public static class FireEvacuationGameplaySmoke
             {
                 case 0:
                     Find();
+                    using (var sha = System.Security.Cryptography.SHA256.Create())
+                        result.modelSha256 = BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(FireEvacuationSetup.ModelPath))).Replace("-", "").ToLowerInvariant();
                     incident.StartIncident();
                     expected = adapter.agent.transform.position;
                     initialCoins = GameSession.Instance.Coins;
@@ -99,7 +144,7 @@ public static class FireEvacuationGameplaySmoke
                     typeof(FireIncidentController).GetMethod("SaveIncidentState", Private).Invoke(incident, null);
                     Require(SaveSystem.TryLoad("fire_incident", out FireIncidentSaveData saved) && saved.rescueMoving, "Missing mid-rescue save.");
                     expected = saved.rescuePosition;
-                    EditorSceneManager.LoadSceneInPlayMode(FireEvacuationSetup.Residential, new LoadSceneParameters(LoadSceneMode.Single));
+                    SceneManager.LoadScene("03_ResidentialArea", LoadSceneMode.Single);
                     next = Now + .5; stage = 5;
                     break;
                 case 5:
@@ -138,7 +183,7 @@ public static class FireEvacuationGameplaySmoke
                         completed.status == FireIncidentStatus.Completed, "Outcome was not durably saved.");
                     result.atomicRewardOnce = true;
                     GameProgress.StartNewGame();
-                    EditorSceneManager.LoadSceneInPlayMode(FireEvacuationSetup.Residential, new LoadSceneParameters(LoadSceneMode.Single));
+                    SceneManager.LoadScene("03_ResidentialArea", LoadSceneMode.Single);
                     next = Now + .5; stage = 9;
                     break;
                 case 9:

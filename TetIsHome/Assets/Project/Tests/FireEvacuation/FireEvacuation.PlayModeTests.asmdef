@@ -1,0 +1,7 @@
+{
+  "name": "FireEvacuation.PlayModeTests",
+  "references": [],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "autoReferenced": false
+}

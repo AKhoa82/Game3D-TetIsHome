@@ -348,6 +348,7 @@ public static class FireEvacuationSetup
         BuildTraining();
     }
 
+    [MenuItem("Tools/TetIsHome/Fire Evacuation/Validate Integration")]
     public static void ValidateIntegration()
     {
         Guard();
@@ -424,4 +425,21 @@ public static class FireEvacuationSetup
         AssetDatabase.SaveAssets();
         BuildTraining();
     }
+    public static void BuildGameSmoke()
+    {
+        Guard();
+        Directory.CreateDirectory("../ML/builds/game");
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
+            locationPathName = "../ML/builds/game/TetIsHome.exe",
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.Development | BuildOptions.CompressWithLz4
+        });
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new InvalidOperationException("Gameplay build failed: " + report.summary.result);
+        File.WriteAllText("../ML/logs/game-build-result.json", JsonUtility.ToJson(new GameBuildResult
+        { succeeded = true, bytes = report.summary.totalSize, seconds = report.summary.totalTime.TotalSeconds }, true));
+    }
+    [Serializable] sealed class GameBuildResult { public bool succeeded; public ulong bytes; public double seconds; }
 }
