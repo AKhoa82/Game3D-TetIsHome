@@ -1,0 +1,26 @@
+[GroupTrace] seed=40003 t=10,0 actor=EvaluationResident_1 at=(-0.476, 0.000, 2.458) goal=(-1.600, 0.000, 9.000) action=(0.00, 1.00) blocked=None
+[GroupTrace] seed=40003 t=10,0 actor=EvaluationResident_2 at=(-0.457, 0.000, -8.540) goal=(0.000, 0.000, -8.700) action=(0.71, -0.71) blocked=None
+[GroupTrace] seed=40003 t=10,0 actor=EvaluationResident_3 at=(4.560, 0.000, -8.723) goal=(1.600, 0.000, 9.000) action=(0.71, -0.71) blocked=None
+[GroupTrace] seed=40003 t=30,0 actor=EvaluationResident_1 at=(-1.274, 0.000, 8.946) goal=(-1.600, 0.000, 9.000) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=30,0 actor=EvaluationResident_2 at=(-0.332, 0.000, -8.664) goal=(0.000, 0.000, -8.700) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=30,0 actor=EvaluationResident_3 at=(3.568, 0.000, -8.041) goal=(1.600, 0.000, 9.000) action=(-0.71, 0.71) blocked=None
+[GroupTrace] seed=40003 t=50,0 actor=EvaluationResident_1 at=(-1.274, 0.000, 8.946) goal=(-1.600, 0.000, 9.000) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=50,0 actor=EvaluationResident_2 at=(-0.332, 0.000, -8.664) goal=(0.000, 0.000, -8.700) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=50,0 actor=EvaluationResident_3 at=(6.095, 0.000, -8.051) goal=(1.600, 0.000, 9.000) action=(-1.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=70,0 actor=EvaluationResident_1 at=(-1.274, 0.000, 8.946) goal=(-1.600, 0.000, 9.000) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=70,0 actor=EvaluationResident_2 at=(-0.332, 0.000, -8.664) goal=(0.000, 0.000, -8.700) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=70,0 actor=EvaluationResident_3 at=(5.710, 0.000, -8.273) goal=(1.600, 0.000, 9.000) action=(0.00, 1.00) blocked=None
+[GroupTrace] seed=40003 t=90,0 actor=EvaluationResident_1 at=(-1.274, 0.000, 8.946) goal=(-1.600, 0.000, 9.000) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=90,0 actor=EvaluationResident_2 at=(-0.332, 0.000, -8.664) goal=(0.000, 0.000, -8.700) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=90,0 actor=EvaluationResident_3 at=(4.990, 0.000, -8.124) goal=(1.600, 0.000, 9.000) action=(-1.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=110,0 actor=EvaluationResident_1 at=(-1.274, 0.000, 8.946) goal=(-1.600, 0.000, 9.000) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=110,0 actor=EvaluationResident_2 at=(-0.332, 0.000, -8.664) goal=(0.000, 0.000, -8.700) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=110,0 actor=EvaluationResident_3 at=(5.468, 0.000, -8.148) goal=(1.600, 0.000, 9.000) action=(0.71, -0.71) blocked=None
+[GroupTimeout] seed=40003 scenario=head_on npc=3 at=(7.582, 0.000, -8.471) goal=(1.600, 0.000, 9.000) reason=deadline
+[GroupTrace] seed=40003 t=10,0 actor=EvaluationResident_1 at=(-0.506, 0.000, 3.363) goal=(-1.600, 0.000, 9.000) action=(0.00, 1.00) blocked=None
+[GroupTrace] seed=40003 t=10,0 actor=EvaluationResident_2 at=(-0.260, 0.000, -8.518) goal=(0.000, 0.000, -8.700) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=10,0 actor=EvaluationResident_3 at=(4.197, 0.000, -8.466) goal=(1.600, 0.000, 9.000) action=(0.00, 1.00) blocked=None
+[GroupTrace] seed=40003 t=30,0 actor=EvaluationResident_1 at=(-1.284, 0.000, 8.878) goal=(-1.600, 0.000, 9.000) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=30,0 actor=EvaluationResident_2 at=(-0.260, 0.000, -8.518) goal=(0.000, 0.000, -8.700) action=(0.00, 0.00) blocked=None
+[GroupTrace] seed=40003 t=30,0 actor=EvaluationResident_3 at=(3.821, 0.000, -8.455) goal=(1.600, 0.000, 9.000) action=(1.00, 0.00) blocked=None
+[FireEvacuation] Fallback: PPO revisited the same area without approaching safety for 20 seconds. Chỉ đi theo tuyến không có lửa; chờ nếu bị chặn.

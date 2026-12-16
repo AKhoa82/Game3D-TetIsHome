@@ -7,10 +7,12 @@ public sealed class FireRescueInteractable : Interactable
     public override KeyCode InteractionKey => KeyCode.E;
     [SerializeField]
     private FireIncidentController incident;
+    [SerializeField] private string residentId;
 
     public override string GetPrompt()
     {
-        return "Cứu người dân";
+        var resident = incident != null ? incident.FindResident(residentId) : null;
+        return resident != null ? "Cứu " + resident.displayName : "Cứu người dân";
     }
 
     private void Start()
@@ -28,7 +30,7 @@ public sealed class FireRescueInteractable : Interactable
     private void Refresh()
     {
         enabled = incident != null &&
-                  incident.CanRescueNPC;
+                  (incident.HasResidentGroup ? incident.CanRescueResident(residentId) : incident.CanRescueNPC);
     }
 
     public override void Interact(GameObject player)
@@ -38,7 +40,8 @@ public sealed class FireRescueInteractable : Interactable
 
         if (incident != null)
         {
-            incident.TryBeginRescue();
+            if (incident.HasResidentGroup) incident.TryBeginResidentRescue(residentId);
+            else incident.TryBeginRescue();
         }
     }
 

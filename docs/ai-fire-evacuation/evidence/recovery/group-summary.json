@@ -1,0 +1,75 @@
+{
+  "mode": "shared PPO + explicit gameplay recovery",
+  "method": "Unity Windows development player, 3 actual humanoid agents, shared ONNX InferenceOnly, local safety mask",
+  "fallback": "Actual adapter recovery enabled",
+  "model_sha256": "da7d20d09153e1b9782e70e8b6adaebdcf99816a3663ee3b1697f0230f5ab6b1",
+  "source_csv_sha256": "137cc510c2d80154c31d83c27c2f855377ff383f65e463e5ceefba7cb5b7d4c0",
+  "seed_first": 40001,
+  "seed_last": 40100,
+  "groups": 100,
+  "actors": 300,
+  "successful_actors": 297,
+  "ppo_only_successful_actors": 267,
+  "ppo_only_all_safe_groups": 72,
+  "all_safe_groups": 98,
+  "successful_actor_rate": 0.99,
+  "all_safe_group_rate": 0.98,
+  "mean_successful_evacuation_seconds": 17.090205387205387,
+  "max_successful_evacuation_seconds": 69.74,
+  "blocked_motor_steps": 18,
+  "hazard_entries": 3,
+  "stationary_10s_periods": 0,
+  "fallback_uses": 30,
+  "minimum_peer_center_distance_m": 0.5653,
+  "policy_decisions": 59882,
+  "scenarios": {
+    "growing_fire": {
+      "actors": 42,
+      "successful_actors": 39,
+      "groups": 14,
+      "all_safe_groups": 12
+    },
+    "head_on": {
+      "actors": 42,
+      "successful_actors": 42,
+      "groups": 14,
+      "all_safe_groups": 14
+    },
+    "narrow_passage": {
+      "actors": 45,
+      "successful_actors": 45,
+      "groups": 15,
+      "all_safe_groups": 15
+    },
+    "player_block": {
+      "actors": 42,
+      "successful_actors": 42,
+      "groups": 14,
+      "all_safe_groups": 14
+    },
+    "randomized": {
+      "actors": 45,
+      "successful_actors": 45,
+      "groups": 15,
+      "all_safe_groups": 15
+    },
+    "staggered": {
+      "actors": 42,
+      "successful_actors": 42,
+      "groups": 14,
+      "all_safe_groups": 14
+    },
+    "waiting_peer": {
+      "actors": 42,
+      "successful_actors": 42,
+      "groups": 14,
+      "all_safe_groups": 14
+    }
+  },
+  "limits": [
+    "Synthetic representative arena, not 100 runs of the entire residential scene",
+    "Blocked steps are rejected motor moves, not physical collision contacts",
+    "Head-on and narrow-passage walls extend to arena boundaries; passage width 2.0-2.3m",
+    "CPU inference with seeded action sampling (DeterministicInference=false); no retraining or multi-agent reward optimization"
+  ]
+}

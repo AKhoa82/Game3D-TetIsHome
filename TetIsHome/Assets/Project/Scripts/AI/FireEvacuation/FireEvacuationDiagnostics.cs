@@ -6,6 +6,7 @@ namespace TetIsHome.FireEvacuation
     {
         public FireEvacuationController controller;
         string inferenceError;
+        Rect window;
         void OnEnable() { Application.logMessageReceived += OnLog; }
         void OnDisable() { Application.logMessageReceived -= OnLog; }
         void OnLog(string message, string trace, LogType type)
@@ -23,10 +24,26 @@ namespace TetIsHome.FireEvacuation
         void OnGUI()
         {
             if (controller == null || !controller.debugAI) return;
-            GUI.Box(new Rect(12, 12, 400, 125), "Fire Evacuation Debug");
-            GUI.Label(new Rect(24, 37, 380, 85), "Mode: " + controller.Mode +
-                " | Time: " + (controller.agent != null ? controller.agent.Elapsed.ToString("F1") : "0") + "s\nFallback: " + controller.UsedFallback +
-                "\n" + controller.FallbackReason);
+            if (UIState.IsMenuOpen) return;
+            var incident = controller.incident;
+            if (incident != null && incident.HasResidentGroup && incident.Residents[0] != controller) return;
+            float height = incident != null && incident.HasResidentGroup ? 45 + incident.TotalResidents * 49 : 125;
+            if (window.width == 0) window = new Rect(12, Mathf.Max(300, Screen.height - height - 16), 430, height);
+            window = GUI.Window(GetInstanceID(), window, _ =>
+            {
+                if (incident != null && incident.HasResidentGroup)
+                {
+                    int row = 0;
+                    foreach (var npc in incident.Residents)
+                    {
+                        GUI.Label(new Rect(12, 24 + row * 49, 410, 48), npc.displayName + " | " + npc.persistentId +
+                            "\n" + npc.Mode + " · " + npc.EvacuationSeconds.ToString("F1") + "s · " + npc.State + " · Fallback: " + npc.UsedFallback);
+                        row++;
+                    }
+                }
+                else GUI.Label(new Rect(12, 28, 410, 90), "Mode: " + controller.Mode + "\nFallback: " + controller.UsedFallback + "\n" + controller.FallbackReason);
+                GUI.DragWindow(new Rect(0, 0, 430, 22));
+            }, "Shared PPO · Fire Evacuation Debug");
         }
         void OnDrawGizmos()
         {

@@ -1,5 +1,15 @@
 # Sơ tán người dân khi cháy bằng PPO
 
+## Bản nâng cấp ba NPC
+
+Scene 03 đã có ba người dân dùng shared PPO policy, tương tác E và Save/Load riêng.
+Xem [MULTI_NPC.md](MULTI_NPC.md) và [MULTI_NPC_RESULTS.md](MULTI_NPC_RESULTS.md).
+Benchmark PPO-only giữ **283/300 NPC**, **84/100 nhóm cứu đủ ba**. Bản sửa phát hiện
+vòng lặp với recovery gameplay đạt **297/300 NPC**, **98/100 nhóm**, gồm 30 NPC dùng
+fallback; đối đầu 14/14 nhóm và hành lang hẹp 15/15 nhóm. Không gọi 98% là kết quả
+PPO thuần; model không được huấn luyện lại. Không dùng kết quả một NPC bên dưới
+để mô tả tỷ lệ thành công của nhóm.
+
 ## Trạng thái nghiệm thu
 
 PPO đã huấn luyện thật và đạt **96/100** episode held-out, so với waypoint **73/100**.

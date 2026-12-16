@@ -26,6 +26,9 @@ namespace TetIsHome.FireEvacuation
         public int Collisions { get; private set; }
         public int HazardEntries { get; private set; }
         public float Elapsed { get; private set; }
+        public int DecisionCount { get; private set; }
+        public int LastDiscreteAction => lastActionIndex;
+        public Vector2 CurrentAction => action;
         public event Action ReachedSafety;
         public event Action<string> InferenceFailed;
         Vector2 action;
@@ -60,6 +63,7 @@ namespace TetIsHome.FireEvacuation
             if (motor == null) motor = GetComponent<FireEvacuationMotor>();
             Running = safeZone != null;
             Elapsed = 0;
+            DecisionCount = 0;
             Collisions = HazardEntries = tick = 0;
             traceMessages = 0;
             action = Vector2.zero;
@@ -90,6 +94,7 @@ namespace TetIsHome.FireEvacuation
         public override void OnActionReceived(ActionBuffers actions)
         {
             if (!Running || Paused) { action = Vector2.zero; return; }
+            DecisionCount++;
             if (discreteActions)
             {
                 int index = actions.DiscreteActions[0];

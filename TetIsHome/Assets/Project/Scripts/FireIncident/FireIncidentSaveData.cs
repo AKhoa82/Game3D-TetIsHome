@@ -9,6 +9,24 @@ public enum FireIncidentStatus
     Failed = 3
 }
 
+public enum FireResidentState { WaitingForRescue, Evacuating, Safe, Affected }
+
+[Serializable]
+public sealed class FireResidentSaveData
+{
+    public string persistentId;
+    public FireResidentState state;
+    public Vector3 position;
+    public Quaternion rotation = Quaternion.identity;
+    public bool startedEvacuation;
+    public bool reachedSafety;
+    public string mode;
+    public bool usedFallback;
+    public string fallbackReason;
+    public string safeSlotId;
+    public float elapsedSeconds;
+}
+
 [Serializable]
 public class FireIncidentSaveData
 {
@@ -36,4 +54,7 @@ public class FireIncidentSaveData
     public string evacuationMode;
     public string evacuationFallbackReason;
     public bool evacuationUsedFallback;
+    // Schema v2: legacy fields above remain readable for migration and older tools.
+    public FireResidentSaveData[] residents;
+    public float configuredDuration;
 }
