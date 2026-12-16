@@ -92,4 +92,32 @@ public class FireEvacuationPlayModeTests
         Assert.That(agent.transform.position, Is.EqualTo(before));
         Call(agent, "StopEvacuation");
     }
+    [UnityTest] public IEnumerator ThreeConcurrentMotorsCannotCrossEachOther()
+    {
+        var a = Motor();
+        var b = New("Opposing resident", a.transform.position + Vector3.right * 2).AddComponent(Runtime("FireEvacuationMotor"));
+        var c = New("Waiting resident", a.transform.position + Vector3.forward * 2).AddComponent(Runtime("FireEvacuationMotor"));
+        for (int i = 0; i < 100; i++)
+        {
+            Move(a, Vector2.right); Move(b, Vector2.left); Move(c, Vector2.down);
+            yield return new WaitForFixedUpdate();
+            Assert.That(Vector3.Distance(a.transform.position, b.transform.position), Is.GreaterThanOrEqualTo(.539f));
+            Assert.That(Vector3.Distance(a.transform.position, c.transform.position), Is.GreaterThanOrEqualTo(.539f));
+            Assert.That(Vector3.Distance(b.transform.position, c.transform.position), Is.GreaterThanOrEqualTo(.539f));
+        }
+        Assert.That(a.transform.position.x, Is.LessThan(b.transform.position.x));
+    }
+    [UnityTest] public IEnumerator WaitingPeerBlocksMotionAndDisableReleasesIt()
+    {
+        var a = Motor();
+        var b = New("Resident waiting for E", a.transform.position + Vector3.right).AddComponent(Runtime("FireEvacuationMotor"));
+        Vector3 waiting = b.transform.position;
+        for (int i = 0; i < 40; i++) { Move(a, Vector2.right); yield return new WaitForFixedUpdate(); }
+        Assert.That(b.transform.position, Is.EqualTo(waiting));
+        Assert.That(Vector3.Distance(a.transform.position, b.transform.position), Is.GreaterThan(.53f));
+        float before = a.transform.position.x;
+        b.gameObject.SetActive(false);
+        for (int i = 0; i < 30; i++) { Move(a, Vector2.right); yield return new WaitForFixedUpdate(); }
+        Assert.That(a.transform.position.x, Is.GreaterThan(before + 1));
+    }
 }

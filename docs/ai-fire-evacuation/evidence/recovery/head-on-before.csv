@@ -1,0 +1,4 @@
+group_seed,scenario,npc,success,seconds,blocked_steps,hazard_entries,stuck_periods,min_peer_separation,decisions,fallback_used
+40003,head_on,1,1,13.220,0,0,0,0.6210,165,0
+40003,head_on,2,1,10.060,0,0,0,0.6210,126,0
+40003,head_on,3,0,120.012,0,0,0,1.1235,1500,0

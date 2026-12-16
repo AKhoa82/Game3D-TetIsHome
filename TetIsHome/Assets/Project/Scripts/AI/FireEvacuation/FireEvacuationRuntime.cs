@@ -8,6 +8,7 @@ namespace TetIsHome.FireEvacuation
     public static class FireEvacuationRuntime
     {
         public const string TrainingScene = "AI_Training_FireRescue";
+        public const string GroupEvaluationScene = "AI_Evaluation_FireRescueGroup";
         static readonly bool TrainingSwitch = Array.IndexOf(System.Environment.GetCommandLineArgs(), "--fire-evacuation-training") >= 0;
         static readonly string ProcessFolder = System.Diagnostics.Process.GetCurrentProcess().Id.ToString();
         public static string TrainingSaveFolder => Path.Combine(Application.persistentDataPath, "MLTrainingSaves", ProcessFolder);
@@ -27,6 +28,6 @@ namespace TetIsHome.FireEvacuation
         }
         // The command-line switch is available even before any scene is loaded.
         public static bool IsTrainingSession => TrainingSwitch ||
-            SceneManager.GetActiveScene().name == TrainingScene;
+            SceneManager.GetActiveScene().name == TrainingScene || SceneManager.GetActiveScene().name == GroupEvaluationScene;
     }
 }
