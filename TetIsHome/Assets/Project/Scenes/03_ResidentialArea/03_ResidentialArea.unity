@@ -30398,6 +30398,8 @@ GameObject:
   m_Component:
   - component: {fileID: 172916138}
   - component: {fileID: 172916139}
+  - component: {fileID: 172916141}
+  - component: {fileID: 172916140}
   m_Layer: 0
   m_Name: FireIncident
   m_TagString: Untagged
@@ -30429,6 +30431,7 @@ Transform:
   - {fileID: 1459993299515265974}
   - {fileID: 527023731}
   - {fileID: 1956214671}
+  - {fileID: 1642370803}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &172916139
@@ -30457,9 +30460,40 @@ MonoBehaviour:
   rescueAnimator: {fileID: 2120177050}
   rescueMoveSpeed: 1.5
   rescueRotationSpeed: 540
+  evacuation: {fileID: 172916141}
   failedVisuals: {fileID: 1585228969}
   hud: {fileID: 786496133}
   duration: 120
+--- !u!114 &172916140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172916137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc5480f0c3a471f4aa3baf4251ca0025, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TetIsHome.FireEvacuation.FireEvacuationDiagnostics
+  controller: {fileID: 172916141}
+--- !u!114 &172916141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172916137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c9dfb1753ecf8c4088f2b6238848567, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TetIsHome.FireEvacuation.FireEvacuationController
+  incident: {fileID: 172916139}
+  agent: {fileID: 686590888}
+  safeZone: {fileID: 1642370802}
+  debugAI: 0
+  stuckSeconds: 10
 --- !u!1001 &176424566
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -131054,6 +131088,9 @@ GameObject:
   - component: {fileID: 686590885}
   - component: {fileID: 686590886}
   - component: {fileID: 686590887}
+  - component: {fileID: 686590890}
+  - component: {fileID: 686590889}
+  - component: {fileID: 686590888}
   m_Layer: 0
   m_Name: RescueNPC
   m_TagString: Untagged
@@ -131113,6 +131150,83 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FireRescueInteractable
   incident: {fileID: 172916139}
+--- !u!114 &686590888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 686590884}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6306cf5b898d7e44ea74f125b5e0edb5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TetIsHome.FireEvacuation.FireEvacuationAgent
+  agentParameters:
+    maxStep: 0
+  hasUpgradedFromAgentParameters: 1
+  MaxStep: 0
+  training: 0
+  discreteActions: 1
+  maskUnsafeActions: 1
+  environment: {fileID: 0}
+  safeZone: {fileID: 1642370802}
+  hazards:
+  - {fileID: 1603009994}
+  - {fileID: 1779756882}
+  - {fileID: 1362495529}
+  debugSensors: 0
+--- !u!114 &686590889
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 686590884}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d1c4e0b1822b495aa52bc52839ecb30, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.Policies.BehaviorParameters
+  m_BrainParameters:
+    VectorObservationSize: 39
+    NumStackedVectorObservations: 1
+    m_ActionSpec:
+      m_NumContinuousActions: 0
+      BranchSizes: 09000000
+    VectorActionSize: 09000000
+    VectorActionDescriptions: []
+    VectorActionSpaceType: 0
+    hasUpgradedBrainParametersWithActionSpec: 1
+  m_Model: {fileID: 5022602860645237092, guid: 28e8ba16b82cac148ad5fdc7b9e1bab0, type: 3}
+  m_InferenceDevice: 2
+  m_BehaviorType: 2
+  m_BehaviorName: FireEvacuation
+  TeamId: 0
+  m_UseChildSensors: 0
+  m_UseChildActuators: 1
+  m_DeterministicInference: 0
+  m_ObservableAttributeHandling: 0
+--- !u!114 &686590890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 686590884}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8bfe785e4bffbd47b66d470ae05f44c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TetIsHome.FireEvacuation.FireEvacuationMotor
+  speed: 1.5
+  radius: 0.25
+  height: 1.3
+  turnSpeed: 360
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  animator: {fileID: 2120177050}
 --- !u!1001 &688135864
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -265946,6 +266060,7 @@ GameObject:
   - component: {fileID: 1362495526}
   - component: {fileID: 1362495527}
   - component: {fileID: 1362495528}
+  - component: {fileID: 1362495529}
   m_Layer: 0
   m_Name: FirePoint_03
   m_TagString: Untagged
@@ -266003,6 +266118,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FirePointInteraction
   incident: {fileID: 172916139}
+--- !u!114 &1362495529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1362495525}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d00b79eff5291b44494f63bcf241f639, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TetIsHome.FireEvacuation.FireHazardZone
+  incident: {fileID: 172916139}
+  firePoint: {fileID: 1362495525}
+  radius: 1
+  localCenter: {x: 0, y: 0.8, z: 0}
 --- !u!1 &1362635561
 GameObject:
   m_ObjectHideFlags: 0
@@ -320865,6 +320996,7 @@ GameObject:
   - component: {fileID: 1603009991}
   - component: {fileID: 1603009992}
   - component: {fileID: 1603009993}
+  - component: {fileID: 1603009994}
   m_Layer: 0
   m_Name: FirePoint_01
   m_TagString: Untagged
@@ -320922,6 +321054,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FirePointInteraction
   incident: {fileID: 172916139}
+--- !u!114 &1603009994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1603009990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d00b79eff5291b44494f63bcf241f639, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TetIsHome.FireEvacuation.FireHazardZone
+  incident: {fileID: 172916139}
+  firePoint: {fileID: 1603009990}
+  radius: 1
+  localCenter: {x: 0, y: 0.8, z: 0.8}
 --- !u!1 &1604541782
 GameObject:
   m_ObjectHideFlags: 0
@@ -322786,6 +322934,51 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1641919390}
   m_Mesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1642370801
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1642370803}
+  - component: {fileID: 1642370802}
+  m_Layer: 0
+  m_Name: EvacuationSafeZone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1642370802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1642370801}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8313f966a4cc4234b95f83b3a362bc4b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TetIsHome.FireEvacuation.FireSafeZone
+  radius: 0.65
+--- !u!4 &1642370803
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1642370801}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -44, y: 0, z: -17}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 172916138}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1645509075
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -334199,6 +334392,7 @@ GameObject:
   - component: {fileID: 1779756879}
   - component: {fileID: 1779756880}
   - component: {fileID: 1779756881}
+  - component: {fileID: 1779756882}
   m_Layer: 0
   m_Name: FirePoint_02
   m_TagString: Untagged
@@ -334256,6 +334450,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FirePointInteraction
   incident: {fileID: 172916139}
+--- !u!114 &1779756882
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1779756878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d00b79eff5291b44494f63bcf241f639, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TetIsHome.FireEvacuation.FireHazardZone
+  incident: {fileID: 172916139}
+  firePoint: {fileID: 1779756878}
+  radius: 1
+  localCenter: {x: 0, y: 0.8, z: 0}
 --- !u!1001 &1782591433
 PrefabInstance:
   m_ObjectHideFlags: 0

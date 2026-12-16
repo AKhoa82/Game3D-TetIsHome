@@ -22,6 +22,7 @@ public class FireIncidentController : MonoBehaviour
     [SerializeField] private Animator rescueAnimator;
     [SerializeField] private float rescueMoveSpeed = 1.5f;
     [SerializeField] private float rescueRotationSpeed = 540f;
+    [SerializeField] private TetIsHome.FireEvacuation.FireEvacuationController evacuation;
 
     [Header("Failed Visuals")]
     [SerializeField] private GameObject failedVisuals;
@@ -551,7 +552,8 @@ public class FireIncidentController : MonoBehaviour
     {
         if (!CanRescueNPC ||
             UIState.BlocksGameplayInput ||
-            Time.timeScale <= 0f)
+            Time.timeScale <= 0f ||
+            (evacuation != null && (!evacuation.isActiveAndEnabled || evacuation.agent == null || evacuation.safeZone == null)))
         {
             return false;
         }
@@ -574,6 +576,10 @@ public class FireIncidentController : MonoBehaviour
     private void UpdateRescueMovement()
     {
         if (!rescueMoving || !incidentActive)
+            return;
+
+        // Adapter is the exclusive movement owner when configured.
+        if (evacuation != null)
             return;
 
         Transform target = rescueStage == 0
@@ -625,6 +631,17 @@ public class FireIncidentController : MonoBehaviour
                 FinishRescue();
             }
         }
+    }
+
+    public bool TryCompleteEvacuation(TetIsHome.FireEvacuation.FireEvacuationController source)
+    {
+        if (source == null || source != evacuation || !incidentActive || !rescueMoving || npcRescued ||
+            remainingTime <= 0 || rescueNPC == null || source.agent == null || source.safeZone == null ||
+            !source.safeZone.Contains(rescueNPC.transform.position)) return false;
+        foreach (var hazard in source.agent.hazards)
+            if (hazard != null && hazard.Contains(rescueNPC.transform.position, source.agent.Motor.radius)) return false;
+        FinishRescue();
+        return true;
     }
 
     private void FinishRescue()
@@ -948,7 +965,10 @@ public class FireIncidentController : MonoBehaviour
 
             extinguishedPoints = extinguished.ToArray(),
 
-            rewardClaimed = rewardClaimed
+            rewardClaimed = rewardClaimed,
+            evacuationMode = evacuation != null ? evacuation.Mode : "",
+            evacuationFallbackReason = evacuation != null ? evacuation.FallbackReason : "",
+            evacuationUsedFallback = evacuation != null && evacuation.UsedFallback
         };
     }
 
@@ -1042,6 +1062,9 @@ public class FireIncidentController : MonoBehaviour
         }
 
         npcRescued = data.npcRescued;
+
+        if (evacuation != null)
+            evacuation.RestoreMode(data.evacuationMode, data.evacuationFallbackReason, data.evacuationUsedFallback);
 
         rescueMoving =
             incidentActive &&
@@ -1241,6 +1264,8 @@ public class FireIncidentController : MonoBehaviour
             hasWater,
             npcRescued
         );
+        if (rescueMoving && evacuation != null)
+            hud.SetEvacuationStatus(evacuation.Mode == "Waiting");
     }
 
     // ==================================================

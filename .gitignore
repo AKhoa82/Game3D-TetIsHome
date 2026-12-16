@@ -89,3 +89,11 @@ _AssetSourceArchives/
 # Local asset sources and scene review backups
 /Game/
 /SceneLayoutReview/
+
+# Local ML tooling, environments, builds and raw training checkpoints
+/ML/.local/
+/ML/.venv/
+/ML/results/
+/ML/builds/
+/ML/logs/
+__pycache__/

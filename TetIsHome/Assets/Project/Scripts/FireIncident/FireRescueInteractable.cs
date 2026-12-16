@@ -4,6 +4,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class FireRescueInteractable : Interactable
 {
+    public override KeyCode InteractionKey => KeyCode.E;
     [SerializeField]
     private FireIncidentController incident;
 
