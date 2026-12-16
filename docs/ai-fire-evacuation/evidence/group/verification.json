@@ -1,0 +1,59 @@
+{
+  "runs": [
+    {
+      "name": "group-edit-retry",
+      "result": "Passed",
+      "total": 72,
+      "passed": 72,
+      "failed": 0,
+      "skipped": 0,
+      "xml_sha256": "832d35eb1838c43cfb78f95b4fe70eea1443875e9bcd45131a94dac434668001",
+      "failures": []
+    },
+    {
+      "name": "group-play",
+      "result": "Passed",
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "xml_sha256": "a3f5a16a8f4a8bdcb81c979fa73c9363dab10b285104220328b7c80234241b2c",
+      "failures": []
+    },
+    {
+      "name": "group-full-edit",
+      "result": "Failed(Child)",
+      "total": 369,
+      "passed": 366,
+      "failed": 3,
+      "skipped": 0,
+      "xml_sha256": "1ae26e8f7ab8f8005179270c0ae5a6e814e5ae35fe32748cba503582469ffaee",
+      "failures": [
+        {
+          "test": "DogFeedingEditModeTests.SavedSceneHasFiveUniqueFeedingSetupsAndTestPickup",
+          "message": "  Expected: 1\n  But was:  0\n"
+        },
+        {
+          "test": "PlayerInteractionEditModeTests.InactivePickupCannotBeCollectedTwice",
+          "message": "Unhandled log message: '[Error] Pickup thieu Persistent ID: Interaction test item. Luu scene va vao Play/build lai de tu cap ID.'. Use UnityEngine.TestTools.LogAssert.Expect"
+        },
+        {
+          "test": "PlayerInteractionEditModeTests.PickupHidesObject",
+          "message": "  Expected: False\n  But was:  True\n"
+        }
+      ]
+    }
+  ],
+  "game_build": {
+    "succeeded": true,
+    "bytes": 1866427808,
+    "seconds": 52.5779176
+  },
+  "build_limits": "Windows game build succeeded; automated standalone PPO evaluation ran; no claim of a full keyboard-driven Windows gameplay playthrough.",
+  "preservation": {
+    "original_dirty_files": 7,
+    "original_dirty_files_unchanged": true,
+    "production_save_files_before": 8,
+    "production_save_hashes_unchanged": true
+  }
+}

@@ -88,6 +88,8 @@ public static class FireEvacuationGameplaySmoke
         Require(Path.GetFullPath(SaveSystem.SaveFolder) == Path.GetFullPath(FireEvacuationRuntime.TrainingSaveFolder), "Refusing to touch production saves.");
         Require(!EditorApplication.isPlaying, "Stop Play Mode before starting smoke.");
         EditorSceneManager.OpenScene(FireEvacuationSetup.Residential, OpenSceneMode.Single);
+        if (UnityEngine.Object.FindFirstObjectByType<FireIncidentController>().HasResidentGroup)
+        { FireGroupGameplaySmoke.Run(); return; }
         // Only the explicitly guarded, disposable training save folder is reset.
         SaveSystem.DeleteAll();
         result = new Result { utc = DateTime.UtcNow.ToString("O") };

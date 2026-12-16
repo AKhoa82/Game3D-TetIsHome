@@ -1,0 +1,42 @@
+{
+    "passed": true,
+    "waitedForInteraction": true,
+    "independentInteraction": true,
+    "concurrentInference": true,
+    "pause": true,
+    "mixedSaveReload": true,
+    "allSafe": true,
+    "waterAndRewardOnce": true,
+    "newGameReset": true,
+    "forcedFallback": true,
+    "waitsWithoutSafePath": true,
+    "fallbackSavedAndResumed": true,
+    "routedGameplay": true,
+    "hudFits": true,
+    "error": "",
+    "utc": "2026-12-16T12:56:22.8191054Z",
+    "method": "Real scene Unity Editor Play Mode, runtime interaction APIs (not physical keys)",
+    "modes": [
+        "PPO",
+        "PPO",
+        "PPO"
+    ],
+    "seconds": [
+        12.84921646118164,
+        11.920220375061036,
+        7.871623516082764
+    ],
+    "decisions": [
+        154,
+        143,
+        98
+    ],
+    "duration": 120.0,
+    "routedGameplaySeconds": 105.28390502929688,
+    "routedStartFeet": {
+        "x": -46.0,
+        "y": 0.0,
+        "z": -22.0
+    },
+    "routedMethod": "Controlled local courtyard start; actual CharacterController walking, look-ray resolution and PlayerWaterBucket animation/effects; no keyboard injection or human travel timing"
+}

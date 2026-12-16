@@ -90,7 +90,7 @@ public static class FireEvacuationSetup
         go.GetComponent<Renderer>().sharedMaterial = material;
         return go.GetComponent<BoxCollider>();
     }
-    static void Behavior(GameObject go, bool training, ModelAsset model, bool discrete = false)
+    internal static void Behavior(GameObject go, bool training, ModelAsset model, bool discrete = false)
     {
         var behavior = Component<BehaviorParameters>(go);
         behavior.BehaviorName = "FireEvacuation";

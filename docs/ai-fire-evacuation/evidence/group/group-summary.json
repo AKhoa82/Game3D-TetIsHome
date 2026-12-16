@@ -1,0 +1,72 @@
+{
+  "method": "Unity Windows development player, 3 actual humanoid agents, shared ONNX InferenceOnly, local safety mask",
+  "fallback": "Disabled in PPO-only benchmark; separately exercised in gameplay integration tests",
+  "model_sha256": "da7d20d09153e1b9782e70e8b6adaebdcf99816a3663ee3b1697f0230f5ab6b1",
+  "source_csv_sha256": "4f466e557c5d6a38f6eb7a16af0bff2d9b506aa47975eb18d627e4290e135ccd",
+  "seed_first": 40001,
+  "seed_last": 40100,
+  "groups": 100,
+  "actors": 300,
+  "successful_actors": 283,
+  "all_safe_groups": 84,
+  "successful_actor_rate": 0.9433333333333334,
+  "all_safe_group_rate": 0.84,
+  "mean_successful_evacuation_seconds": 17.335183745583038,
+  "max_successful_evacuation_seconds": 116.972,
+  "blocked_motor_steps": 13,
+  "hazard_entries": 1,
+  "stationary_10s_periods": 6,
+  "fallback_uses": 0,
+  "minimum_peer_center_distance_m": 0.5614,
+  "policy_decisions": 85400,
+  "scenarios": {
+    "growing_fire": {
+      "actors": 42,
+      "successful_actors": 41,
+      "groups": 14,
+      "all_safe_groups": 13
+    },
+    "head_on": {
+      "actors": 42,
+      "successful_actors": 33,
+      "groups": 14,
+      "all_safe_groups": 5
+    },
+    "narrow_passage": {
+      "actors": 45,
+      "successful_actors": 42,
+      "groups": 15,
+      "all_safe_groups": 12
+    },
+    "player_block": {
+      "actors": 42,
+      "successful_actors": 42,
+      "groups": 14,
+      "all_safe_groups": 14
+    },
+    "randomized": {
+      "actors": 45,
+      "successful_actors": 44,
+      "groups": 15,
+      "all_safe_groups": 14
+    },
+    "staggered": {
+      "actors": 42,
+      "successful_actors": 39,
+      "groups": 14,
+      "all_safe_groups": 12
+    },
+    "waiting_peer": {
+      "actors": 42,
+      "successful_actors": 42,
+      "groups": 14,
+      "all_safe_groups": 14
+    }
+  },
+  "limits": [
+    "Synthetic representative arena, not 100 runs of the entire residential scene",
+    "Blocked steps are rejected motor moves, not physical collision contacts",
+    "Head-on and narrow-passage walls extend to arena boundaries; passage width 2.0-2.3m",
+    "CPU deterministic inference; no retraining or multi-agent reward optimization"
+  ]
+}
