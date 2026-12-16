@@ -14,25 +14,25 @@
     "routedGameplay": true,
     "hudFits": true,
     "error": "",
-    "utc": "2026-12-16T12:56:22.8191054Z",
+    "utc": "2026-12-16T13:18:11.6636568Z",
     "method": "Real scene Unity Editor Play Mode, runtime interaction APIs (not physical keys)",
     "modes": [
         "PPO",
-        "PPO",
+        "Fallback:PPO revisited the same area without approaching safety for 20 seconds",
         "PPO"
     ],
     "seconds": [
-        12.84921646118164,
-        11.920220375061036,
-        7.871623516082764
+        9.436129570007325,
+        34.407161712646487,
+        8.028425216674805
     ],
     "decisions": [
-        154,
-        143,
-        98
+        112,
+        310,
+        100
     ],
     "duration": 120.0,
-    "routedGameplaySeconds": 105.28390502929688,
+    "routedGameplaySeconds": 106.09481048583985,
     "routedStartFeet": {
         "x": -46.0,
         "y": 0.0,

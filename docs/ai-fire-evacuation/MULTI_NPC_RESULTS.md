@@ -1,5 +1,50 @@
 # Kết quả thực tế bản ba NPC
 
+## Bản sửa lỗi đi vòng trong hành lang
+
+Log của seed 40003 xác nhận hai người đã đi qua nhau và đến đích. Người thứ ba vẫn
+đi vòng phía ngoài đầu tường (x khoảng 3–7m, z khoảng -8m) khi không còn người chắn.
+Detector cũ chỉ kiểm tra dịch chuyển 0.5m nên không coi đó là kẹt. Vì vậy chỉ thêm
+quy tắc nhường đường không giải quyết đúng lỗi quan sát được.
+
+Đã thêm detector đồng thời kiểm tra không tiến gần đích và lặp lại vị trí; khi đạt
+ngưỡng mới chuyển riêng người đó sang fallback an toàn hiện có. Giữ nguyên model,
+39/9, collider, layout, seed và deadline. Không gán thành công có fallback cho PPO.
+Đồng thời clamp bước fallback tới node để tránh đi quá node trong frame dài.
+
+### 100 nhóm với recovery gameplay sau sửa
+
+| Chỉ số | Kết quả |
+|---|---:|
+| NPC an toàn toàn hệ thống | 297/300 (99%) |
+| Nhóm đủ ba an toàn | 98/100 (98%) |
+| Thành công không dùng fallback trong lượt này | 267 NPC; 72 nhóm đủ ba |
+| NPC dùng fallback | 30, đều đến nơi an toàn |
+| Đối đầu trong hành lang | 42/42 NPC, 14/14 nhóm |
+| Hành lang hẹp cùng hướng | 45/45 NPC, 15/15 nhóm |
+| Thời gian trung bình khi thành công | 17.09 giây |
+| Thời gian thành công lớn nhất | 69.74 giây |
+| Bước motor bị từ chối | 18 |
+| Khoảng đứng yên 10 giây | 0 |
+| Khoảng cách tâm peer nhỏ nhất | 0.5653m |
+
+Ba thất bại còn lại tại seed 40061 (hai người) và 40075 (một người) là vùng nguy hiểm
+lớn lên dưới vị trí NPC; không phải timeout/vòng lặp hành lang. Không sửa kịch bản
+để tránh các thất bại đó. Chưa cam kết 100% cho mọi tình huống cháy lan.
+
+[CSV recovery](evidence/recovery/group-100.csv), [summary](evidence/recovery/group-summary.json),
+[biểu đồ](evidence/recovery/group-results.png). Kết quả PPO-only lịch sử 84/100 nhóm
+bên dưới được giữ nguyên. Không diễn giải chênh lệch 84→98 là neural network học tốt
+hơn: lượt mới bật recovery và số lần lấy mẫu action thay đổi. Không có huấn luyện mới.
+Metadata trước ghi nhầm “deterministic”; đã sửa thành sampling inference đúng với
+BehaviorParameters, không đổi raw CSV hay số liệu lịch sử.
+
+Kiểm tra bản sửa: 75/75 EditMode nhóm FireGroup/FireBucket/FireEvacuation pass; luồng
+Scene 03 thật gồm Save/Load, pause, ba NPC, HUD, xô nước, thưởng và New Game tiếp tục
+PASS. Walkthrough cục bộ mới hoàn thành 106.09 giây. Kết quả regression/build cập nhật
+trong `evidence/group/verification.json`; các dòng tests/build phía dưới là lượt nền
+trước sửa để giữ lịch sử rõ ràng.
+
 ## Phạm vi đã kiểm chứng
 
 - Unity 6000.3.6f1; giữ nguyên ML-Agents 4.0.0 và inference 2.4.1.
@@ -74,4 +119,9 @@ Một số lượt Unity báo cảnh báo source generator APP UI CS8785 và Tem
 
 Làm trên worktree riêng từ `origin/main` e2ed7ef, không ghi đè project D:\Game3D-TetIsHome đang có chỉnh sửa. Hash **7 file dirty gốc** và **8 file save thật** đều giữ nguyên sau kiểm thử. Không commit Library/Temp/venv/build/checkpoint/cache. Các stamp Unity tự sinh trên Project Settings/material/font được loại khỏi diff worktree, không sửa dữ liệu gốc của người dùng.
 
-**Giới hạn còn quan trọng:** PPO giữ nguyên từ bài toán một NPC còn thiếu độ vững khi hai người đối đầu trong hành lang bắt buộc (5/14 nhóm). Scene 03 bố trí hiện tại đã qua kiểm thử ba người cùng sơ tán, nhưng chưa thể tuyên bố tối ưu đường hẹp hoàn tất. PR được để **Draft** để review code, cấu hình, save và minh chứng; chưa merge. Bước tiếp theo là thử cơ chế nhường đường cục bộ có giới hạn rồi đo lại đúng bộ seed, hoặc fine-tuning shared policy từ checkpoint thật nếu cần, giữ model cũ làm rollback. Không gán số liệu cải thiện cho giải pháp chưa thực hiện.
+**Giới hạn còn quan trọng:** PPO thuần giữ nguyên từ bài toán một NPC vẫn có thể đi
+vòng ở đầu tường. Bản sửa đã xử lý việc bỏ sót vòng lặp bằng recovery có ghi nhãn và
+đạt 14/14 nhóm đối đầu trong lượt đánh giá toàn hệ thống, không phải PPO-only 14/14.
+Nếu yêu cầu mọi người chỉ dùng PPO thì vẫn cần fine-tuning từ checkpoint thật và đánh
+giá lại; không coi recovery là thay thế minh chứng huấn luyện. PR chưa tự merge; vẫn
+cần người dùng duyệt cách trình bày PPO/fallback và playtest cân bằng thời gian.

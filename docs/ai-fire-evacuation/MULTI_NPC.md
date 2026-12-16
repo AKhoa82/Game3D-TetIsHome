@@ -51,6 +51,15 @@ Motor kiểm tra capsule sweep, overlap ở đích và khoảng cách đến cap
 
 Fallback A* chỉ kích hoạt khi thiếu/lỗi model hoặc quá 10 giây không tiến thêm 0.5m. Mode/UsedFallback/lý do ghi riêng từng người. Fallback dùng cùng motor và vùng lửa sống; không có đường hợp lệ thì `Waiting`, không teleport và không tự ghi nhận cứu thành công. Debug mặc định tắt, bảng tổng hợp ba hàng ở góc dưới bên trái và kéo được, tránh HUD HP/Stamina góc trên.
 
+Bản sửa vòng lặp bổ sung điều kiện: không cải thiện khoảng cách tới Safe Slot ít nhất
+0.25m trong 20 giây **và** quay lại một vị trí cách dưới 0.75m, từng ghé ít nhất 6 giây
+trước. Lưu tối đa 32 mẫu, mỗi giây một mẫu, không cấp phát trong Update. Đi đường vòng
+xa đích nhưng chưa quay lại vùng cũ không kích hoạt điều kiện này. Pause không tích
+thời gian; lịch sử ngắn hạn được tạo lại sau load, còn Mode/UsedFallback vẫn lưu như cũ.
+`loopRecoverySeconds` chỉnh được trong Inspector. Đây là recovery có ghi nhãn, không
+phải hành vi nhường đường được PPO học. Bước fallback được giới hạn tới node hiện tại
+để không đi quá rồi quay ngược liên tục khi frame dài/timeScale cao.
+
 ## Trạng thái, kết quả và save
 
 Mỗi người đi qua `WaitingForRescue → Evacuating → Safe`; khi hết giờ người chưa an toàn chuyển `Affected`. Mode AI (`Idle`, `PPO`, `Fallback`, `Waiting`) độc lập với trạng thái nhiệm vụ. Chỉ controller kiểm tra việc đến đúng Safe Slot và không nằm trong lửa rồi mới ghi nhận Safe, đúng một lần.
@@ -96,6 +105,8 @@ Các lệnh tự động phải có `--fire-evacuation-training` để SaveSyste
 Unity.exe -batchmode --burst-disable-compilation --fire-evacuation-training -projectPath <repo>/TetIsHome -executeMethod FireGroupGameplaySmoke.Run -logFile <repo>/ML/logs/group-smoke.log
 Unity.exe -batchmode --burst-disable-compilation --fire-evacuation-training -projectPath <repo>/TetIsHome -executeMethod FireMultiNpcSetup.BuildEvaluation -quit -logFile <repo>/ML/logs/group-build.log
 python ML/evaluate_group.py --player ML/builds/group/FireGroupEvaluation.exe --groups 100 --seed 40001
+# Đánh giá cả cơ chế recovery gameplay, xuất riêng với PPO-only:
+python ML/evaluate_group.py --player ML/builds/group/FireGroupEvaluation.exe --groups 100 --seed 40001 --recovery --csv ML/logs/recovery-100.csv --output docs/ai-fire-evacuation/evidence/recovery
 ```
 
 Native gameplay smoke sử dụng API tương tác runtime trong Editor Play Mode, không giả lập phím vật lý. Bao gồm E riêng, chờ trước E, quyết định PPO độc lập, pause, reload giữa lúc hai người chạy/một người chờ, đến Safe Slot, nước và SaveBatch thưởng một lần, New Game, ép inference fault, đường bị chắn kín và khôi phục fallback. Walkthrough bổ sung dùng CharacterController của Player đi đến từng mục tiêu ở walkSpeed thật, gọi interaction và PlayerWaterBucket để chạy động tác/particle/tác động nước; path tìm bởi test chỉ dành cho Player thử nghiệm, không dành cho Agent.
@@ -109,6 +120,14 @@ Bảy nhóm kịch bản luân phiên: randomized, narrow_passage, head_on, wait
 PPO-only benchmark **không bật fallback**. Vì vậy cột fallback_used=0 là cấu hình bài đo, không chứng minh fallback không bao giờ xảy ra trong gameplay. `decisions` xác nhận inference thực tế. `blocked_steps` là bước motor từ chối, không phải số contact vật lý; `stuck_periods` là khoảng đứng gần như yên 10 giây, không phát hiện mọi vòng lặp. Thất bại đi vòng nhưng không tới đích vẫn tính thất bại timeout. CSV, summary và biểu đồ xuất từ số liệu thật bằng `ML/evaluate_group.py`.
 
 Xem các chỉ số cuối cùng tại [group-summary.json](evidence/group/group-summary.json) và [biểu đồ](evidence/group/group-results.png). Không suy rộng bài đo synthetic thành tỷ lệ thành công toàn bộ Scene 03 hoặc trải nghiệm của người chơi thật.
+
+Chế độ `--evacuation-group-recovery true` chạy **chính FireEvacuationController** của
+gameplay, không sao chép thuật toán fallback vào evaluator. Entry point độc lập bị
+giới hạn trong scene đánh giá + profile ML; không IncidentController, thưởng hoặc
+ghi tiến trình gameplay. Kết quả nằm ở `evidence/recovery/`; mỗi hàng lưu fallback_used,
+summary phân biệt toàn hệ thống và PPO-only trong lượt chạy đó. Inference hiện dùng
+sampling (`DeterministicInference=false`); seed/layout/deadline được giữ, nhưng khi
+recovery đổi số lần yêu cầu quyết định, chuỗi hành động không còn đối chứng bit-for-bit.
 
 ## Demo trong Unity
 

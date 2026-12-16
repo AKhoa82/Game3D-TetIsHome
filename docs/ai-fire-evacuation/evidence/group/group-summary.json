@@ -67,6 +67,6 @@
     "Synthetic representative arena, not 100 runs of the entire residential scene",
     "Blocked steps are rejected motor moves, not physical collision contacts",
     "Head-on and narrow-passage walls extend to arena boundaries; passage width 2.0-2.3m",
-    "CPU deterministic inference; no retraining or multi-agent reward optimization"
+    "CPU inference with seeded action sampling (DeterministicInference=false); no retraining or multi-agent reward optimization"
   ]
 }

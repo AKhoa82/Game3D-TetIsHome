@@ -15,7 +15,11 @@ namespace TetIsHome.FireEvacuation
         public CapsuleCollider playerProxy;
         public int defaultGroups = 100;
         public float deadline = 120;
-        int index, groups, seedBase = 40001, category;
+        int index, groups, seedBase = 40001, category, scenarioOffset;
+        bool trace;
+        bool recovery;
+        FireEvacuationController[] adapters;
+        float nextTrace;
         float time;
         bool[] started, done, succeeded;
         float[] delay, resultTime, stationary, minSeparation;
@@ -34,6 +38,9 @@ namespace TetIsHome.FireEvacuation
                     behavior.enabled = false;
             groups = int.TryParse(FireEvacuationRuntime.Argument("--evacuation-group-count", "100"), out int count) ? count : defaultGroups;
             if (int.TryParse(FireEvacuationRuntime.Argument("--evacuation-evaluation-seed", "40001"), out int seed)) seedBase = seed;
+            int.TryParse(FireEvacuationRuntime.Argument("--evacuation-group-offset", "0"), out scenarioOffset);
+            trace = FireEvacuationRuntime.Argument("--evacuation-group-trace") == "true";
+            recovery = FireEvacuationRuntime.Argument("--evacuation-group-recovery") == "true";
             Time.timeScale = 20; Application.targetFrameRate = -1;
             string output = FireEvacuationRuntime.Argument("--evacuation-group-output", "group-100.csv");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
@@ -43,18 +50,30 @@ namespace TetIsHome.FireEvacuation
             stationary = new float[n]; minSeparation = new float[n]; hazardEntries = new int[n]; stuckPeriods = new int[n]; progress = new Vector3[n]; initialSpawns = new Vector3[n];
             boxPosition = arena.fixedObstacles.Select(b => b.transform.localPosition).ToArray();
             boxScale = arena.fixedObstacles.Select(b => b.transform.localScale).ToArray();
-            for (int i = 0; i < n; i++) { int actor = i; actors[i].ReachedSafety += () => Arrived(actor); }
+            adapters = new FireEvacuationController[n];
+            for (int i = 0; i < n; i++)
+            {
+                int actor = i;
+                if (!recovery) actors[i].ReachedSafety += () => Arrived(actor);
+                else
+                {
+                    var adapter = actors[i].gameObject.AddComponent<FireEvacuationController>();
+                    adapter.agent = actors[i]; adapter.safeZone = actors[i].safeZone;
+                    adapter.EvaluationReachedSafety += () => Arrived(actor); adapters[i] = adapter;
+                }
+            }
             BeginGroup();
         }
         static string SceneManagerName() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         void BeginGroup()
         {
-            time = 0; category = index % Names.Length; random = new System.Random(seedBase + index);
+            time = 0; nextTrace = 10; category = (index + scenarioOffset) % Names.Length; random = new System.Random(seedBase + index);
             playerProxy.gameObject.SetActive(false);
             foreach (var actor in actors) { actor.StopEvacuation(); actor.enabled = false; actor.gameObject.SetActive(false); }
+            if (recovery) foreach (var adapter in adapters) adapter.ResetResident();
             for (int j = 0; j < boxPosition.Length; j++)
             { arena.fixedObstacles[j].transform.localPosition = boxPosition[j]; arena.fixedObstacles[j].transform.localScale = boxScale[j]; }
-            arena.PrepareGroupEpisode(seedBase + index, index);
+            arena.PrepareGroupEpisode(seedBase + index, index + scenarioOffset);
             Vector3 start = actors[0].transform.position, goal = actors[0].safeZone.transform.position;
             if (category == 1 || category == 2)
             {
@@ -115,6 +134,11 @@ namespace TetIsHome.FireEvacuation
         {
             if (csv == null || UIState.IsMenuOpen || Time.timeScale <= 0) return;
             time += Time.fixedDeltaTime;
+            if (trace && time >= nextTrace)
+            {
+                nextTrace += 20;
+                foreach (var actor in actors) Debug.Log($"[GroupTrace] seed={seedBase + index} t={time:F1} actor={actor.name} at={actor.transform.position:F3} goal={actor.safeZone.transform.position:F3} action={actor.CurrentAction} blocked={actor.Motor.LastRejection}");
+            }
             if (category == 4)
             {
                 float before = actors[0].hazards[0].radius;
@@ -135,7 +159,9 @@ namespace TetIsHome.FireEvacuation
                 {
                     var behavior = actors[i].GetComponent<BehaviorParameters>();
                     if (behavior.Model == null || behavior.BehaviorType != BehaviorType.InferenceOnly) throw new InvalidOperationException("Evaluation requires a real inference model.");
-                    actors[i].enabled = true; actors[i].BeginEvacuation(); started[i] = true;
+                    if (recovery) adapters[i].BeginStandaloneEvaluation();
+                    else { actors[i].enabled = true; actors[i].BeginEvacuation(); }
+                    started[i] = true;
                 }
                 for (int j = 0; j < actors.Length; j++) if (i != j)
                     minSeparation[i] = Mathf.Min(minSeparation[i], Vector3.Distance(actors[i].transform.position, actors[j].transform.position));
@@ -150,8 +176,8 @@ namespace TetIsHome.FireEvacuation
             if (!done.All(x => x)) return;
             for (int i = 0; i < actors.Length; i++)
                 csv.WriteLine(string.Join(",", seedBase + index, Names[category], i + 1, succeeded[i] ? 1 : 0,
-                    resultTime[i].ToString("F3", CultureInfo.InvariantCulture), actors[i].Collisions, hazardEntries[i], stuckPeriods[i],
-                    minSeparation[i].ToString("F4", CultureInfo.InvariantCulture), actors[i].DecisionCount, 0));
+                    resultTime[i].ToString("F3", CultureInfo.InvariantCulture), actors[i].Collisions + (recovery ? adapters[i].FallbackBlockedSteps : 0), hazardEntries[i], stuckPeriods[i],
+                    minSeparation[i].ToString("F4", CultureInfo.InvariantCulture), actors[i].DecisionCount, recovery && adapters[i].UsedFallback ? 1 : 0));
             csv.Flush();
             if (++index >= groups) { csv.Dispose(); csv = null; Debug.Log("[FireGroupEvaluation] Completed " + groups + " actual PPO groups."); Application.Quit(0); return; }
             BeginGroup();
@@ -159,8 +185,10 @@ namespace TetIsHome.FireEvacuation
         void Arrived(int i) { if (started[i] && !done[i]) FinishActor(i, true); }
         void FinishActor(int i, bool success)
         {
+            if (!success) Debug.LogWarning($"[GroupTimeout] seed={seedBase + index} scenario={Names[category]} npc={i + 1} at={actors[i].transform.position:F3} goal={actors[i].safeZone.transform.position:F3} reason={(hazardEntries[i] > 0 ? "hazard" : "deadline")}");
             done[i] = true; succeeded[i] = success; resultTime[i] = Mathf.Max(0, time - delay[i]);
             actors[i].StopEvacuation(); actors[i].enabled = false;
+            if (recovery) adapters[i].Stop();
         }
         void OnDestroy() { csv?.Dispose(); csv = null; }
     }

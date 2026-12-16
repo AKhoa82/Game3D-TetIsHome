@@ -19,10 +19,15 @@ namespace TetIsHome.FireEvacuation
         public float EvacuationSeconds { get; private set; }
         public bool debugAI;
         [Min(5)] public float stuckSeconds = 10;
+        [Min(10)] public float loopRecoverySeconds = 20;
         public string Mode { get; private set; } = "Idle";
         public bool UsedFallback { get; private set; }
         public string FallbackReason { get; private set; } = "";
         bool started, reached;
+        bool standaloneEvaluation, wired;
+        public event System.Action EvaluationReachedSafety;
+        public int FallbackBlockedSteps { get; private set; }
+        readonly FireEvacuationProgress progress = new FireEvacuationProgress();
         Vector3 lastProgress;
         float stalled, nextPath;
         readonly List<Vector3> fallbackPath = new List<Vector3>();
@@ -32,11 +37,25 @@ namespace TetIsHome.FireEvacuation
 
         void Start()
         {
+            if (standaloneEvaluation) return;
             if (incident == null || agent == null || safeZone == null) { enabled = false; return; }
-            agent.ReachedSafety += OnSafety;
-            agent.InferenceFailed += UseFallback;
+            WireAgent();
             incident.StateChanged += Sync;
             Sync();
+        }
+        void WireAgent()
+        {
+            if (wired) return;
+            wired = true;
+            agent.ReachedSafety += OnSafety;
+            agent.InferenceFailed += UseFallback;
+        }
+        /// <summary>Runs the exact gameplay recovery adapter in the isolated benchmark only; no rewards/saves.</summary>
+        public void BeginStandaloneEvaluation()
+        {
+            if (!FireEvacuationRuntime.IsTrainingSession || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != FireEvacuationRuntime.GroupEvaluationScene || incident != null)
+                throw new System.InvalidOperationException("Standalone evacuation is restricted to the isolated evaluation scene.");
+            standaloneEvaluation = true; enabled = true; WireAgent(); SetState(FireResidentState.Evacuating); Begin();
         }
         void Sync()
         {
@@ -52,6 +71,7 @@ namespace TetIsHome.FireEvacuation
             reached = false;
             lastProgress = agent.transform.position;
             stalled = 0;
+            progress.Reset(agent.transform.position, safeZone.transform.position);
             otherControllers = agent.GetComponentsInChildren<NPCController>(true);
             otherEnabled = new bool[otherControllers.Length];
             for (int i = 0; i < otherControllers.Length; i++)
@@ -91,6 +111,8 @@ namespace TetIsHome.FireEvacuation
                 { lastProgress = agent.transform.position; stalled = 0; }
                 else stalled += Time.deltaTime;
                 if (stalled >= stuckSeconds) UseFallback("PPO made less than 0.5m progress for " + stuckSeconds + " seconds");
+                else if (progress.Observe(agent.transform.position, safeZone.transform.position, Time.deltaTime, loopRecoverySeconds))
+                    UseFallback("PPO revisited the same area without approaching safety for " + loopRecoverySeconds + " seconds");
             }
             else if (Mode == "Fallback" || Mode == "Waiting") TickFallback();
         }
@@ -119,8 +141,10 @@ namespace TetIsHome.FireEvacuation
             Vector3 delta = fallbackPath[pathIndex] - agent.transform.position;
             delta.y = 0;
             if (delta.magnitude < .2f) { pathIndex++; return; }
-            agent.Motor.Move(new Vector2(delta.x, delta.z).normalized, Time.deltaTime, agent.hazards, true);
-            if (agent.Motor.Blocked) nextPath = 0;
+            // Clamp at the current path node, including long frames/time-accelerated evaluation.
+            float stepTime = Mathf.Min(Time.deltaTime, delta.magnitude / Mathf.Max(.01f, agent.Motor.speed));
+            agent.Motor.Move(new Vector2(delta.x, delta.z).normalized, stepTime, agent.hazards, true);
+            if (agent.Motor.Blocked) { FallbackBlockedSteps++; nextPath = 0; }
         }
         void FindSafeFallback()
         {
@@ -188,7 +212,11 @@ namespace TetIsHome.FireEvacuation
         {
             if (reached || !started || !safeZone.Contains(agent.transform.position)) return;
             foreach (var hazard in agent.hazards) if (hazard != null && hazard.Contains(agent.transform.position, agent.Motor.radius)) return;
-            reached = incident.TryCompleteEvacuation(this);
+            if (standaloneEvaluation)
+            {
+                reached = true; SetState(FireResidentState.Safe); Stop(); EvaluationReachedSafety?.Invoke();
+            }
+            else reached = incident.TryCompleteEvacuation(this);
         }
         public void Stop()
         {
@@ -198,7 +226,7 @@ namespace TetIsHome.FireEvacuation
             agent.enabled = false;
             if (otherControllers != null)
                 for (int i = 0; i < otherControllers.Length; i++)
-                    if (otherControllers[i] != null && (!incident.HasResidentGroup || State == FireResidentState.WaitingForRescue)) otherControllers[i].enabled = otherEnabled[i];
+                    if (otherControllers[i] != null && (incident == null || !incident.HasResidentGroup || State == FireResidentState.WaitingForRescue)) otherControllers[i].enabled = otherEnabled[i];
             Mode = "Idle";
         }
         public void SetState(FireResidentState state)
@@ -210,6 +238,7 @@ namespace TetIsHome.FireEvacuation
         {
             Stop(); State = FireResidentState.WaitingForRescue; RescueWasStarted = false;
             EvacuationSeconds = 0; UsedFallback = false; FallbackReason = "";
+            FallbackBlockedSteps = 0;
             if (agent == null) return;
             agent.StopEvacuation(); agent.enabled = false;
             if (spawnAnchor != null) agent.transform.SetPositionAndRotation(spawnAnchor.position, spawnAnchor.rotation);
@@ -240,6 +269,42 @@ namespace TetIsHome.FireEvacuation
         {
             if (incident != null) incident.StateChanged -= Sync;
             if (agent != null) { agent.ReachedSafety -= OnSafety; agent.InferenceFailed -= UseFallback; }
+        }
+    }
+
+    /// <summary>Bounded local history: detects orbiting, but permits a new, non-repeating detour away from the goal.</summary>
+    public sealed class FireEvacuationProgress
+    {
+        readonly Vector3[] positions = new Vector3[32];
+        readonly float[] timestamps = new float[32];
+        int count, next;
+        float elapsed, sampleAt, bestDistance, noProgress;
+        Vector3 previousGoal;
+        public void Reset(Vector3 position, Vector3 goal)
+        {
+            count = 1; next = 1; elapsed = noProgress = 0; sampleAt = 1;
+            positions[0] = position; timestamps[0] = 0; previousGoal = goal;
+            bestDistance = Vector3.Distance(position, goal);
+        }
+        public bool Observe(Vector3 position, Vector3 goal, float deltaTime, float timeout)
+        {
+            if (deltaTime <= 0) return false;
+            if ((goal - previousGoal).sqrMagnitude > .25f) { Reset(position, goal); return false; }
+            elapsed += deltaTime;
+            float distance = Vector3.Distance(position, goal);
+            if (distance < bestDistance - .25f) { bestDistance = distance; noProgress = 0; }
+            else noProgress += deltaTime;
+            bool repeating = false;
+            if (noProgress >= Mathf.Max(10, timeout))
+                for (int i = 0; i < count; i++)
+                    if (elapsed - timestamps[i] >= 6 && (position - positions[i]).sqrMagnitude < .75f * .75f)
+                    { repeating = true; break; }
+            if (elapsed >= sampleAt)
+            {
+                positions[next] = position; timestamps[next] = elapsed;
+                next = (next + 1) % positions.Length; count = Mathf.Min(count + 1, positions.Length); sampleAt = elapsed + 1;
+            }
+            return repeating;
         }
     }
 }

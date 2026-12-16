@@ -171,4 +171,28 @@ public sealed class FireGroupEditModeTests
         Assert.That(a.LastRejection, Is.EqualTo(FireEvacuationMotor.Rejection.Peer));
         Assert.That(a.CanStep(a.transform.position, a.transform.position + Vector3.left * .1f, null, false));
     }
+    [Test] public void RepeatedOrbitWithoutApproachingGoalIsDetected()
+    {
+        var monitor = new FireEvacuationProgress(); var goal = Vector3.forward * 20;
+        monitor.Reset(Vector3.right * 2, goal); bool detected = false;
+        for (int tick = 1; tick <= 600 && !detected; tick++)
+        {
+            float angle = tick * .1f * Mathf.PI / 4;
+            detected = monitor.Observe(new Vector3(Mathf.Cos(angle) * 2, 0, Mathf.Sin(angle) * 2), goal, .1f, 20);
+        }
+        Assert.That(detected, Is.True);
+    }
+    [Test] public void NonRepeatingDetourAwayFromGoalIsNotCalledStuck()
+    {
+        var monitor = new FireEvacuationProgress(); var goal = Vector3.forward * 20; monitor.Reset(Vector3.zero, goal);
+        for (int tick = 1; tick <= 400; tick++) Assert.That(monitor.Observe(Vector3.left * tick * .22f, goal, .1f, 20), Is.False);
+    }
+    [Test] public void ProgressAndGoalChangesResetLoopDetection()
+    {
+        var monitor = new FireEvacuationProgress(); var goal = Vector3.forward * 100; monitor.Reset(Vector3.zero, goal);
+        for (int tick = 1; tick <= 600; tick++) Assert.That(monitor.Observe(Vector3.forward * tick * .05f, goal, .1f, 20), Is.False);
+        Assert.That(monitor.Observe(Vector3.forward * 30, Vector3.back * 100, .1f, 20), Is.False);
+        monitor.Reset(Vector3.zero, goal);
+        for (int tick = 0; tick < 100; tick++) Assert.That(monitor.Observe(Vector3.zero, goal, 0, 20), Is.False);
+    }
 }
