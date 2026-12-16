@@ -32,4 +32,8 @@ public class FireIncidentSaveData
     public string[] extinguishedPoints = new string[0];
 
     public bool rewardClaimed;
+    // Optional v1 extension; old saves retain pose/stage and default to the current policy.
+    public string evacuationMode;
+    public string evacuationFallbackReason;
+    public bool evacuationUsedFallback;
 }

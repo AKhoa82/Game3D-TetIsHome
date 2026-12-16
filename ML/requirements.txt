@@ -1,0 +1,12 @@
+# Unity ML-Agents release_23; CPython 3.10.12 required.
+mlagents==1.1.0
+mlagents-envs==1.1.0
+torch==2.2.2
+numpy==1.23.5
+protobuf==3.20.3
+onnx==1.15.0
+onnxruntime==1.18.1
+tensorboard==2.17.1
+matplotlib==3.8.4
+setuptools==68.2.2
+huggingface-hub==0.23.5

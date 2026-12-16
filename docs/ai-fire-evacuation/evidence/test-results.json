@@ -1,0 +1,138 @@
+{
+  "editmode": {
+    "result": "Failed(Child)",
+    "total": 341,
+    "passed": 338,
+    "failed": 3,
+    "skipped": 0,
+    "start_utc": "2026-12-16 05:35:14Z",
+    "end_utc": "2026-12-16 05:35:20Z",
+    "failures": [
+      "DogFeedingEditModeTests.SavedSceneHasFiveUniqueFeedingSetupsAndTestPickup",
+      "PlayerInteractionEditModeTests.InactivePickupCannotBeCollectedTwice",
+      "PlayerInteractionEditModeTests.PickupHidesObject"
+    ],
+    "ai_cases": [
+      {
+        "name": "FireEvacuationEditModeTests.AgentWaitsForExplicitRescueAndStopsOnPause",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.CapsuleSweepStopsAtWall",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.EvacuationSaveExtensionRoundTrips",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.ExtinguishedHazardStopsAffectingSensors",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.FallbackWillNotCrossFire",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.FullyBlockedMaskAlwaysRetainsWaitAction",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.GameplayEpisodeResetNeverMovesSavedNPC",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.HazardRayUsesGroundFootprint",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.LocalMaskAllowsMovementWithoutUsingGoalDirection",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.MotorDoesNotWalkOffGround",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.MotorMovesSmoothlyAndDoesNotTeleport",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.NearbyFireBehindRayDoesNotBlockEscape",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.ObservationLayoutIsFixedFiniteAndNormalized",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.OldSaveDefaultsDoNotResetPoseOrGrantReward",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.RescueRetainsEAndWaterRetainsF",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.SafeZoneRequiresRealArrivalAndHeight",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.TrainingSceneIsSeparateFromProductionBuildSettings",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.TwoHundredSeededCurriculumResetsHaveReachableRoutes",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationEditModeTests.UnauthorizedAdapterCannotCompleteRescue",
+        "result": "Passed"
+      }
+    ],
+    "editor_exit": "Completed without native crash; nonzero test exit due to 3 documented existing failures",
+    "teardown_warning": "One unidentified Persistent allocation warning in full suite only; absent from inspected AI-only, PlayMode, gameplay smoke and build logs."
+  },
+  "playmode": {
+    "result": "Passed",
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "start_utc": "2026-12-16 00:44:38Z",
+    "end_utc": "2026-12-16 00:44:44Z",
+    "failures": [],
+    "ai_cases": [
+      {
+        "name": "FireEvacuationPlayModeTests.ExtinguishedHazardImmediatelyReleasesMovement",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationPlayModeTests.GameplayAgentDoesNotResetSavedPoseOrMoveBeforeRescue",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationPlayModeTests.PausedAgentCannotApplyCachedMovement",
+        "result": "Passed"
+      },
+      {
+        "name": "FireEvacuationPlayModeTests.RepeatedMotorStepsCannotCrossSolidWall",
+        "result": "Passed"
+      }
+    ]
+  },
+  "real_scene_api_smoke": "gameplay-smoke.json",
+  "onnx_checker": "Passed; actual Python onnx.checker run",
+  "production_save_isolation": "Verified SHA-256 unchanged for 10 existing save files",
+  "limitations": [
+    "No physical key injection or manual animation approval",
+    "Full-game visual and end-to-end player regression is not inferred from unit tests",
+    "Existing unrelated failures are detailed in RESULTS.md"
+  ],
+  "windows_game_build": {
+    "succeeded": true,
+    "bytes": 1866233776,
+    "seconds": 1945.3415527999998
+  },
+  "tensorboard_scalar_endpoint": "Verified two runs on local TensorBoard 2.17.1"
+}

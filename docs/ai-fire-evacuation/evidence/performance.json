@@ -1,0 +1,23 @@
+{
+  "source": "ML-Agents TimerStack during successful real-scene Play Mode smoke",
+  "unity": "6000.3.6f1",
+  "device": "CPU / Burst inference",
+  "scope": "One NPC, Editor accelerated smoke; not a full-game FPS benchmark",
+  "metrics": {
+    "CollectObservations": {
+      "calls": 146,
+      "total_seconds": 0.010081099999999999,
+      "mean_milliseconds": 0.0690486301369863
+    },
+    "WriteActionMask": {
+      "calls": 146,
+      "total_seconds": 0.0130088,
+      "mean_milliseconds": 0.08910136986301369
+    },
+    "DecideAction": {
+      "academy_ticks": 3064,
+      "aggregate_seconds": 0.0864766,
+      "note": "Count includes ticks without a requested decision; do not interpret as per-inference latency."
+    }
+  }
+}

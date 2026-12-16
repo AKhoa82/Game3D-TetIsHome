@@ -35,7 +35,9 @@ public static class SaveSystem
     private static bool recovering;
     private static float nextRecoveryWarning;
 
-    public static string SaveFolder => Path.Combine(Application.persistentDataPath, FolderName);
+    public static string SaveFolder => TetIsHome.FireEvacuation.FireEvacuationRuntime.IsTrainingSession
+        ? TetIsHome.FireEvacuation.FireEvacuationRuntime.TrainingSaveFolder
+        : Path.Combine(Application.persistentDataPath, FolderName);
 
     public static string PathFor(string key) => Path.Combine(SaveFolder, key + ".json");
 

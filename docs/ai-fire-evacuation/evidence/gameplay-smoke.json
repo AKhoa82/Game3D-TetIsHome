@@ -1,0 +1,14 @@
+{
+    "passed": true,
+    "utc": "2026-12-16T00:40:51.9292249Z",
+    "error": "",
+    "modelSha256": "da7d20d09153e1b9782e70e8b6adaebdcf99816a3663ee3b1697f0230f5ab6b1",
+    "testMethod": "Runtime API smoke in Unity Editor Play Mode; no physical key injection",
+    "waitedForInteraction": true,
+    "paused": true,
+    "resumedSavedPose": true,
+    "arrivedWithoutFallback": true,
+    "threeFiresObserved": true,
+    "atomicRewardOnce": true,
+    "newGameReset": true
+}

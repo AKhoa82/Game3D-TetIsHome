@@ -29,6 +29,13 @@ public class FireIncidentHUD : MonoBehaviour
         SetVisible(false);
     }
 
+    public void SetEvacuationStatus(bool waiting)
+    {
+        if (npcStatusText != null) npcStatusText.text = waiting
+            ? "Người dân: Chờ đường"
+            : "Người dân: Đang sơ tán";
+    }
+
     public void SetVisible(bool visible)
     {
         if (statusPanel != null)

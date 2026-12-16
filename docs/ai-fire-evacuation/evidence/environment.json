@@ -1,0 +1,22 @@
+{
+  "python": "3.10.12 (main, Jul 26 2023, 12:00:51) [MSC v.1929 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "torch": "2.2.2+cu121",
+  "cuda_available": true,
+  "unity": "6000.3.6f1",
+  "mlagents_unity": "4.0.0",
+  "mlagents_python": "1.1.0",
+  "training_seed": 42817,
+  "evaluation_seeds": [
+    30001,
+    30100
+  ],
+  "device": "cpu",
+  "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "action_space": "discrete:9",
+  "safety": "local validity mask and capsule/segment checks",
+  "training_run": "fire-final-v1",
+  "training_steps": 150057,
+  "pretraining_run": "fire-discrete-v2",
+  "pretraining_steps": 500118
+}
