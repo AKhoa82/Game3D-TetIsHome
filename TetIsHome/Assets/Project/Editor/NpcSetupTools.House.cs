@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 24. NPC o nha ba - map 02_House (scene cua Trang): Ba va bac hang xom dung o cong.
+/// 24. NPC o nha ba - map 02_House (scene cua Trang): Ba ngoai san, bac hang xom trong san cach cong 4.5-9 m.
 /// (Map chi co san + nha, ra khoi cong la tuong vo hinh: hai be trong xom o map 03, menu 25.)
 /// De it dung scene cua ban khac: moi NPC cua map nam trong MOT prefab nhom
 /// (Prefabs/NPC/Maps/NPCs_02_House.prefab); scene chi them dung mot object la ban sao prefab do.
@@ -30,8 +30,10 @@ public static partial class NpcSetupTools
     private const string HouseGrandmaAnchor = "MatPlacementSpot_Courtyard";
     private const float HouseGrandmaOffset = 1.8f;
     private static readonly Vector3 KidFollowBehind = new Vector3(0.8f, 0f, -0.9f);
-    // Bac hang xom con o gan cong (<= 4 m) thi giu vi tri da chinh; xa hon (ban dau dat trong san) thi dua ra cong
-    private const float NeighborGateKeep = 4f;
+    // Bac hang xom dung trong san, cach cong NeighborMinFromGate..NeighborMaxFromGate m (khong chan cho chuyen map /
+    // cho Player xuat hien). Vi tri da chinh tay trong khoang nay thi giu, ngoai khoang thi dat lai.
+    private const float NeighborMinFromGate = 4.5f;
+    private const float NeighborMaxFromGate = 9f;
 
     [MenuItem(MenuRoot + "24. Place House NPCs (02_House)", priority = 23)]
     public static void PlaceHouseNpcsMenu()
@@ -147,11 +149,11 @@ public static partial class NpcSetupTools
         inward = inward.sqrMagnitude > 0.01f ? inward.normalized : -dir;
 
         bool found = false;
-        foreach (float depth in new[] { 1.2f, 1.8f, 0.8f, 2.5f })
+        foreach (float depth in new[] { 5.5f, 6.5f, 4.5f, 7.5f })
         {
             foreach (float sign in new[] { 1f, -1f })
             {
-                Vector3 p = GroundAt(gate + inward * depth + across * (sign * (halfWidth + 0.8f)));
+                Vector3 p = GroundAt(gate + inward * depth + across * (sign * (halfWidth + 1.5f)));
                 if (!HouseSpotClear(p))
                     continue;
                 plan.Neighbor = p;
@@ -163,12 +165,12 @@ public static partial class NpcSetupTools
         }
         if (!found)
         {
-            plan.Neighbor = GroundAt(gate + inward * 1.2f + across * (halfWidth + 0.8f));
-            plan.Notes.Add("Bac hang xom: canh cong bi vuong -> dat tam, nho chinh trong prefab");
+            plan.Neighbor = GroundAt(gate + inward * 5.5f + across * (halfWidth + 1.5f));
+            plan.Notes.Add("Bac hang xom: trong san bi vuong -> dat tam, nho chinh trong prefab");
         }
 
-        // Nhin vao san, hoi xeo ve giua loi di
-        Vector3 look = gate + inward * 4f - plan.Neighbor;
+        // Nhin ve phia loi vao (chao Player vua vao cong)
+        Vector3 look = gate + inward * 2f - plan.Neighbor;
         look.y = 0f;
         plan.NeighborFacing = Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look.normalized : inward);
         return plan;
@@ -233,7 +235,8 @@ public static partial class NpcSetupTools
 
             var neighbor = MapNpc(root.transform, HouseNeighborObject, plan.Neighbor, plan.NeighborFacing, 0.3f, out bool newNeighbor);
             bool movedNeighbor = false;
-            if (!newNeighbor && FlatDistance(neighbor.transform.position, plan.Gate) > NeighborGateKeep)
+            float fromGate = FlatDistance(neighbor.transform.position, plan.Gate);
+            if (!newNeighbor && (fromGate < NeighborMinFromGate || fromGate > NeighborMaxFromGate))
             {
                 neighbor.transform.SetPositionAndRotation(plan.Neighbor, plan.NeighborFacing);
                 movedNeighbor = true;
@@ -242,8 +245,9 @@ public static partial class NpcSetupTools
             if (!ApplyCharacter(neighbor, BacBanNguyenLieu, NpcState.Idle, out _, "XanhCham"))
                 return HouseFail("Bac hang xom");
             report.Add("Bac Sau hang xom (bac_hang_xom), ao xanh cham: " +
-                       (newNeighbor ? "dat moi o cong " + Format(plan.Neighbor)
-                        : movedNeighbor ? "dua tu trong san ra cong " + Format(plan.Neighbor) : "giu vi tri cu (gan cong)"));
+                       (newNeighbor ? "dat moi trong san " + Format(plan.Neighbor)
+                        : movedNeighbor ? "dua ra xa cong (khoi vuong cho chuyen map) " + Format(plan.Neighbor)
+                        : "giu vi tri cu (trong san, cach cong " + fromGate.ToString("0.0") + " m)"));
 
             // Hai be da chuyen sang map 03 (menu 25): xoa ban cu trong san nha ba neu con
             var removed = new[] { KidAObject, KidBObject, KidRouteObject }
