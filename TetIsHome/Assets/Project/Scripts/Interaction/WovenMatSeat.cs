@@ -10,12 +10,15 @@ public class WovenMatSeat : Interactable
     public bool IsOccupied => occupant != null;
     public bool IsOccupiedBy(PlayerSeating seating) => seating != null && occupant == seating;
 
-    public override KeyCode InteractionKey => IngredientSetPickup.CanPlaceOnMat ? KeyCode.F : KeyCode.G;
+    public override KeyCode InteractionKey => IngredientSetPickup.CanPlaceOnMat ||
+        BanhChungWorkstation.IsHoldingCake ? KeyCode.F : KeyCode.G;
 
     public override string GetPrompt()
     {
         if (IngredientSetPickup.CanPlaceOnMat)
             return "Bày nguyên liệu cạnh chiếu";
+        if (BanhChungWorkstation.IsHoldingCake)
+            return "Đặt bánh lại chiếu";
         return occupant != null ? "Đứng dậy" : "Ngồi khoanh chân";
     }
 
@@ -24,6 +27,11 @@ public class WovenMatSeat : Interactable
         if (!isActiveAndEnabled || player == null)
             return;
 
+        if (BanhChungWorkstation.IsHoldingCake)
+        {
+            BanhChungWorkstation.TryReturnCake();
+            return;
+        }
         if (IngredientSetPickup.CanPlaceOnMat)
         {
             IngredientSetPickup.PlaceOnMat(transform);

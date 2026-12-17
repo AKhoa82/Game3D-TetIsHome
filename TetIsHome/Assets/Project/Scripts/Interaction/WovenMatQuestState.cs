@@ -51,7 +51,7 @@ public static class WovenMatQuestState
     public static bool TryTake(GameObject rolledModel)
     {
         if (Current != Stage.InKitchen || IsCarried || rolledModel == null ||
-            BanhIngredientCarry.ItemId != null)
+            BanhIngredientCarry.ItemId != null || BanhChungWorkstation.IsHoldingCake)
             return false;
         InventoryUI.Instance?.ClearHeldIngredient();
         IsCarried = true;

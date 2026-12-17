@@ -594,16 +594,21 @@ public partial class QuestManager : MonoBehaviour
 
     /// <summary>
     /// Phien ban danh sach muc tieu cua quest (tang khi doi / them muc tieu de nap file luu cu cho dung).
-    /// li_xi 1: muc tieu doi tu nhat bao sang tang bao. cho_hoa 1: mua canh dao (Khoa). noi_banh 1: them "mua" + "so che" (14/12).
+    /// li_xi 1: doi nhat bao sang tang bao. cho_hoa 1: mua canh dao.
+    /// noi_banh 1: them mua va so che; 2: them dat noi, nhom lua, vot banh.
     /// </summary>
     private static int ObjectiveSchemaVersion(string questId) =>
-        questId == LuckyMoneyQuestId || questId == FlowerQuestId || questId == BanhChungPrepTracker.QuestId ? 1 : 0;
+        questId == BanhChungPrepTracker.QuestId ? 2 :
+        questId == LuckyMoneyQuestId || questId == FlowerQuestId ? 1 : 0;
 
     /// <summary>Thu tu targetId cua ban cu (null = khong can ghep lai).</summary>
     private static string[] OldObjectiveOrder(string questId, int savedVersion)
     {
         if (questId == BanhChungPrepTracker.QuestId && savedVersion == 0)
             return new[] { "la_dong_da_dat", "lat_tre", "chieu_da_nhat", "chieu_da_trai", "banh_da_goi" };
+        if (questId == BanhChungPrepTracker.QuestId && savedVersion == 1)
+            return new[] { "lat_tre", "mua_nguyen_lieu", "so_che_nguyen_lieu",
+                "chieu_da_nhat", "chieu_da_trai", "la_dong_da_dat", "banh_da_goi" };
         return null;
     }
 
@@ -662,7 +667,17 @@ public partial class QuestManager : MonoBehaviour
                     for (int i = 0; i < count; i++)
                         p.progress[i] = Mathf.Clamp(saved.progress[i], 0, quest.objectives[i].amount);
                 }
+                if (quest.id == BanhChungPrepTracker.QuestId &&
+                    saved.objectiveSchemaVersion < 2 && saved.state == QuestState.Completed)
+                {
+                    // A finished legacy quest keeps its reward and reads as fully completed.
+                    for (int i = 0; i < p.ObjectiveCount; i++)
+                        p.progress[i] = quest.objectives[i].amount;
+                }
                 p.CurrentIndex = Mathf.Clamp(saved.currentIndex, 0, p.ObjectiveCount);
+                if (quest.id == BanhChungPrepTracker.QuestId &&
+                    saved.objectiveSchemaVersion < 2 && saved.state == QuestState.Completed)
+                    p.CurrentIndex = p.ObjectiveCount;
                 if (quest.id == HouseCleaningQuestId) RestoreHouseCleaningTargets(p, saved.completedTargets);
                 // Old li_xi progress meant collecting an envelope, not giving one.
                 // Preserve finished quests/rewards; never reinterpret old active progress as a gift.

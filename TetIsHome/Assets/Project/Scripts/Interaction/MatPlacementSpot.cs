@@ -15,6 +15,9 @@ public class MatPlacementSpot : Interactable
     private WovenMatQuestState.Stage stage;
 
     public GameObject PlacedMat => placedMat;
+    public GameObject FinishedCakePrefab => openMatPrefab != null
+        ? openMatPrefab.GetComponentInChildren<BanhChungWorkstation>(true)?.FinishedCakePrefab
+        : null;
 
     private void Awake()
     {
@@ -26,6 +29,7 @@ public class MatPlacementSpot : Interactable
 
     private void Start()
     {
+        BanhChungWorkstation.ReturnHeldToMatOnLoad();
         stage = WovenMatQuestState.Current;
         WovenMatQuestState.OnChanged += HandleStageChanged;
         if (stage == WovenMatQuestState.Stage.LaidOut)
@@ -33,14 +37,15 @@ public class MatPlacementSpot : Interactable
         else
             ShowStoredCakes();
         CreateOutline();
+        BanhChungCookingPot.AttachToStove(this);
     }
 
     private void Update()
     {
-        bool available = CanPlace();
+        bool available = CanPlace() || BanhChungWorkstation.IsHoldingCake;
         targetCollider.enabled = available;
         if (outline != null)
-            outline.enabled = available;
+            outline.enabled = CanPlace();
     }
 
     private bool CanPlace()
@@ -51,10 +56,21 @@ public class MatPlacementSpot : Interactable
                WovenMatQuestState.IsCarried;
     }
 
-    public override string GetPrompt() => "Trải chiếu ra sân";
+    public override string GetPrompt() => BanhChungWorkstation.IsHoldingCake
+        ? "Đặt bánh lại cạnh chiếu" : "Trải chiếu ra sân";
 
     public override void Interact(GameObject player)
     {
+        if (BanhChungWorkstation.IsHoldingCake)
+        {
+            if (BanhChungWorkstation.TryReturnCake() && placedMat == null)
+            {
+                if (storedCakes != null) Destroy(storedCakes);
+                storedCakes = null;
+                ShowStoredCakes();
+            }
+            return;
+        }
         if (player == null || !CanPlace() || !WovenMatQuestState.TryPlace())
             return;
 
@@ -120,6 +136,11 @@ public class MatPlacementSpot : Interactable
         if (IngredientSetPickup.IsCarried)
         {
             InventoryUI.Instance?.ShowToast(null, "Hãy bày bộ nguyên liệu ra chiếu trước khi dọn");
+            return false;
+        }
+        if (BanhChungWorkstation.IsHoldingCake)
+        {
+            InventoryUI.Instance?.ShowToast(null, "Hãy đặt bánh xuống trước khi cuộn chiếu");
             return false;
         }
         var work = placedMat.GetComponentInChildren<BanhChungWorkstation>(true);

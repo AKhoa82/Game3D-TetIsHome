@@ -86,7 +86,7 @@ public class IngredientSetPickup : Interactable
 
     public override void Interact(GameObject player)
     {
-        if (player == null || stage != Stage.InKitchen ||
+        if (player == null || stage != Stage.InKitchen || BanhChungWorkstation.IsHoldingCake ||
             WovenMatQuestState.Current != WovenMatQuestState.Stage.LaidOut)
         {
             if (player != null && stage == Stage.InKitchen && InventoryUI.Instance != null)
