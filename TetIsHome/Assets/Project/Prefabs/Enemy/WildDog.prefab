@@ -141,6 +141,7 @@ MonoBehaviour:
   feedingDistance: 3
   animator: {fileID: 0}
   navMeshSnapDistance: 3
+  searchModel: {fileID: 5022602860645237092, guid: 8b9ff8a51d78a21428fe8f5fbd763ea6, type: 3}
 --- !u!114 &8449307391756518171
 MonoBehaviour:
   m_ObjectHideFlags: 0

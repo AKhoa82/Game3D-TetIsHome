@@ -1,0 +1,18 @@
+{
+  "run_id": "wild-dog-search-v4",
+  "training_steps": 150000,
+  "unity": "6000.3.7f1",
+  "mlagents_unity": "4.0.0",
+  "mlagents_python": "1.1.0",
+  "evaluation": {
+    "seed": 42817,
+    "episodes": 50,
+    "sound_error_m": 5.0,
+    "sight_range_m": 2.5,
+    "episode_seconds": 18.0,
+    "baseline_found": 29,
+    "model_found": 42,
+    "matching_episode_starts": true
+  },
+  "model_sha256": "43dd704d2d3126859a22ccfe02c59fd95a7204fba94fe3f5c172f0fac14abf96"
+}

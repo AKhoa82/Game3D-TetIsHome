@@ -20,7 +20,13 @@ public sealed class WildDogSearchAgent : Agent
     private bool searching;
     private Vector3 lastDestination;
     private float nextDecisionAt;
-    private float previousSoundDistance;
+    private float previousTargetDistance;
+    private Vector3 previousPosition;
+    public float distanceTravelled { get; private set; }
+    public int actionsTaken { get; private set; }
+    public int idleActions { get; private set; }
+    public int sampledDestinations { get; private set; }
+    public int acceptedDestinations { get; private set; }
 
     public override void Initialize() { motor = GetComponent<NavMeshAgent>(); MaxStep = 0; }
     public override void OnEpisodeBegin()
@@ -36,7 +42,14 @@ public sealed class WildDogSearchAgent : Agent
         nextDecisionAt = 0f;
         searching = true;
         lastDestination = transform.position;
-        previousSoundDistance = Vector3.Distance(transform.position, soundPosition);
+        previousTargetDistance = trainingMode && training != null && training.target != null
+            ? Vector3.Distance(transform.position, training.target.position) : 0f;
+        previousPosition = transform.position;
+        distanceTravelled = 0f;
+        actionsTaken = 0;
+        idleActions = 0;
+        sampledDestinations = 0;
+        acceptedDestinations = 0;
     }
 
     public void StopSearch() { searching = false; if (motor.isOnNavMesh) motor.ResetPath(); }
@@ -44,12 +57,15 @@ public sealed class WildDogSearchAgent : Agent
     private void FixedUpdate()
     {
         if (!searching || !motor.isOnNavMesh) return;
+        distanceTravelled += Vector2.Distance(new Vector2(transform.position.x, transform.position.z),
+            new Vector2(previousPosition.x, previousPosition.z));
+        previousPosition = transform.position;
         elapsed += Time.fixedDeltaTime;
         if (trainingMode && training != null)
         {
-            float soundDistance = Vector3.Distance(transform.position, soundPosition);
-            AddReward(Mathf.Clamp((previousSoundDistance - soundDistance) * 0.02f, -0.01f, 0.01f));
-            previousSoundDistance = soundDistance;
+            float targetDistance = Vector3.Distance(transform.position, training.target.position);
+            AddReward(Mathf.Clamp((previousTargetDistance - targetDistance) * 0.02f, -0.01f, 0.01f));
+            previousTargetDistance = targetDistance;
             if (training.CanSeeTarget(transform.position))
             {
                 AddReward(1f);
@@ -98,16 +114,31 @@ public sealed class WildDogSearchAgent : Agent
         if (!searching || !motor.isOnNavMesh) return;
         int choice = actions.DiscreteActions[0];
         if (choice < 0 || choice > 8) return;
+        actionsTaken++;
+        if (choice == 0) idleActions++;
         if (trainingMode) AddReward(-0.003f);
         if (choice == 0) { if (trainingMode) AddReward(-0.01f); return; }
         Vector3 direction = Quaternion.Euler(0f, (choice - 1) * 45f, 0f) * transform.forward;
-        Vector3 candidate = transform.position + direction * stepDistance;
-        if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 0.75f, motor.areaMask) ||
-            !motor.SetDestination(hit.position))
+        Vector3 candidate = motor.nextPosition + direction * stepDistance;
+        candidate.y -= motor.baseOffset;
+        if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 0.75f, motor.areaMask))
+        {
+            if (actionsTaken == 1 && trainingMode && training != null && training.IsEvaluation)
+            {
+                bool wideSample = NavMesh.SamplePosition(candidate, out NavMeshHit wideHit, 5f, NavMesh.AllAreas);
+                Debug.Log($"WILD_DOG_SAMPLE origin={transform.position} candidate={candidate} " +
+                    $"mask={motor.areaMask} wide={wideSample} wide_hit={wideHit.position}");
+            }
+            if (trainingMode) AddReward(-0.03f);
+            return;
+        }
+        sampledDestinations++;
+        if (!motor.SetDestination(hit.position))
         {
             if (trainingMode) AddReward(-0.03f);
             return;
         }
+        acceptedDestinations++;
         if (trainingMode && Vector3.Distance(hit.position, lastDestination) < 0.5f)
             AddReward(-0.01f);
         lastDestination = hit.position;
