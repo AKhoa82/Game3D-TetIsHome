@@ -86,6 +86,7 @@ public partial class FireIncidentController : MonoBehaviour
     internal Func<SaveFileWrite[], bool> OutcomeWriterForTests;
 
     public bool IsIncidentActive => incidentActive;
+    public bool HasFinishedIncident => incidentStatus == FireIncidentStatus.Completed || incidentStatus == FireIncidentStatus.Failed;
     public bool HasWater => hasWater;
     public bool IsPouring => waterActionOwner != null;
 
