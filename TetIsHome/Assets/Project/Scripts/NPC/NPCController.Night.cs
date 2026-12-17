@@ -37,6 +37,13 @@ public partial class NPCController
 
     public bool StayAtNight { get => stayAtNight; set => stayAtNight = value; }
 
+    /// <summary>Restore hidden presentation before a special-event actor is reset or reused.</summary>
+    public void ResetNightPresence()
+    {
+        if (goneHome) ComeBack();
+        nightSince = -1f;
+    }
+
     /// <summary>Goi dau Update. True = NPC dang o nha, bo qua moi viec khac.</summary>
     private bool UpdateNightSchedule()
     {

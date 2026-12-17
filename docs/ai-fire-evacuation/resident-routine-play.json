@@ -1,0 +1,25 @@
+{
+    "passed": true,
+    "noRoutineDuringFire": true,
+    "rescuedByRealInference": true,
+    "wandered": true,
+    "pause": true,
+    "atHome": true,
+    "morning": true,
+    "continueKeepsRescueAndReward": true,
+    "newGame": true,
+    "independent": true,
+    "error": "",
+    "utc": "2026-12-17T04:46:18.9011166Z",
+    "method": "Actual Residential scene Play Mode; rescue/splash APIs; test-only clock changes; isolated saves",
+    "distanceWalked": [
+        27.722789764404298,
+        23.707719802856447,
+        28.122499465942384
+    ],
+    "evacuationModes": [
+        "PPO",
+        "PPO",
+        "PPO"
+    ]
+}

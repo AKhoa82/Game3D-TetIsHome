@@ -171,6 +171,61 @@ public sealed class FireGroupEditModeTests
         Assert.That(a.LastRejection, Is.EqualTo(FireEvacuationMotor.Rejection.Peer));
         Assert.That(a.CanStep(a.transform.position, a.transform.position + Vector3.left * .1f, null, false));
     }
+    FireResidentRoutine RoutineFixture()
+    {
+        var map = New("Village Walk Map").AddComponent<MarketWalkMap>();
+        map.SetGrid(Vector3.one * -30, 1, 80, 80, Enumerable.Repeat((byte)2, 6400).ToArray());
+        var routine = people[0].agent.gameObject.AddComponent<FireResidentRoutine>();
+        routine.resident = people[0]; return routine;
+    }
+    [Test] public void DailyRoutineWaitsUntilOutcomeAndRequiresRescuedResident()
+    {
+        var routine = RoutineFixture(); incident.StartIncident(); Safe(1);
+        Assert.That(routine.CanResume, Is.False, "Must wait for the fire to end.");
+        Set(incident, "incidentStatus", FireIncidentStatus.Completed); Set(incident, "incidentActive", false);
+        Assert.That(routine.CanResume, Is.True);
+        people[0].SetState(FireResidentState.Affected); Assert.That(routine.CanResume, Is.False);
+        people[0].SetState(FireResidentState.WaitingForRescue); Assert.That(routine.CanResume, Is.False);
+    }
+    [Test] public void DailyRoutineReusesVillageScheduleWithoutChangingOutcomeOrSpawningTwice()
+    {
+        var routine = RoutineFixture(); incident.StartIncident(); Safe(1);
+        Set(incident, "incidentStatus", FireIncidentStatus.Completed); Set(incident, "incidentActive", false);
+        Set(routine, "rested", 8f); Call(routine, "Update");
+        Assert.That(routine.IsRoutineActive); Assert.That(routine.Villager.Wanders);
+        Assert.That(routine.Villager.StayAtNight, Is.False); Assert.That(routine.Villager.Talkable, Is.False);
+        Assert.That(routine.Villager.DefaultState, Is.EqualTo(NpcState.Patrol));
+        Assert.That(people[0].agent.Running, Is.False);
+        int committed = writes.Count;
+        routine.ResetRoutine(); Set(routine, "rested", 8f); Call(routine, "Update");
+        Assert.That(people[0].agent.GetComponents<NPCController>().Length, Is.EqualTo(1));
+        Assert.That(people[0].State, Is.EqualTo(FireResidentState.Safe));
+        Assert.That(writes.Count, Is.EqualTo(committed), "Ambient activity must not grant/save rewards.");
+    }
+    [Test] public void DailyRoutinePausesAndResetRestoresHiddenNightPresentation()
+    {
+        var routine = RoutineFixture(); incident.StartIncident(); Safe(1);
+        Set(incident, "incidentStatus", FireIncidentStatus.Completed); Set(incident, "incidentActive", false);
+        Set(routine, "rested", 8f); Call(routine, "Update");
+        var body = people[0].agent.gameObject.AddComponent<BoxCollider>();
+        Call(routine.Villager, "GoHome"); Call(routine, "Update");
+        Assert.That(routine.IsAtHome); Assert.That(body.enabled, Is.False);
+        Assert.That(people[0].agent.Motor.enabled, Is.False, "Hidden residents must not block peers.");
+        Time.timeScale = 0; Call(routine, "Update"); Assert.That(routine.IsRoutineActive, Is.False);
+        routine.ResetRoutine();
+        Assert.That(routine.IsAtHome, Is.False); Assert.That(body.enabled);
+        Assert.That(people[0].agent.Motor.enabled); Assert.That(routine.Villager.enabled, Is.False);
+        Assert.That(routine.RestedSeconds, Is.Zero);
+    }
+    [Test] public void RoutineDoesNotTakeMovementControlDuringRestOrPause()
+    {
+        var routine = RoutineFixture(); incident.StartIncident(); Safe(1);
+        Set(incident, "incidentStatus", FireIncidentStatus.Completed); Set(incident, "incidentActive", false);
+        Call(routine, "Update"); Assert.That(routine.IsRoutineActive, Is.False);
+        Time.timeScale = 0; Set(routine, "rested", 8f); Call(routine, "Update");
+        Assert.That(routine.Villager, Is.Null);
+        Time.timeScale = 1; Call(routine, "Update"); Assert.That(routine.IsRoutineActive);
+    }
     [Test] public void RepeatedOrbitWithoutApproachingGoalIsDetected()
     {
         var monitor = new FireEvacuationProgress(); var goal = Vector3.forward * 20;
