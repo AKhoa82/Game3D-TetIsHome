@@ -59,6 +59,7 @@ public class IntroCutscenePlayer : MonoBehaviour
     [SerializeField] private string newGameLabel = "Chơi mới";
     [SerializeField] private string replayLabel = "Xem lại intro";
     [SerializeField] private string settingsLabel = "Cài đặt";
+    [SerializeField] private string aboutLabel = "Giới thiệu";
     [SerializeField] private string quitLabel = "Thoát";
 
     [Header("Hoi lai khi Choi moi ma da co du lieu luu")]
@@ -109,6 +110,9 @@ public class IntroCutscenePlayer : MonoBehaviour
     private Font menuFont;
     private Button settingsButton;
     private bool settingsOpen;
+    private TitleAboutUI aboutUI;
+    private Button aboutButton;
+    private bool AboutOpen => aboutUI != null && aboutUI.IsOpen;
 
     private State state = State.Intro;
     private float holdTimer;
@@ -420,7 +424,8 @@ public class IntroCutscenePlayer : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(0.35f);
 
-        EventSystem.current?.SetSelectedGameObject(playButton.gameObject);
+        if (!AboutOpen && !confirmOpen && !settingsOpen && !nameOpen)
+            EventSystem.current?.SetSelectedGameObject(playButton.gameObject);
     }
 
     // Giu mot nut luon duoc chon de dieu khien bang ban phim / tay cam
@@ -447,7 +452,7 @@ public class IntroCutscenePlayer : MonoBehaviour
     // Choi tiep: vao lai map va vi tri luc dung choi (tui do, nhiem vu da tu nap tu file luu)
     private void OnContinueClicked()
     {
-        if (state != State.Title || confirmOpen || settingsOpen || nameOpen)
+        if (state != State.Title || confirmOpen || settingsOpen || nameOpen || AboutOpen)
             return;
 
         // Nap lai dung map va vi tri luc dung choi
@@ -458,7 +463,7 @@ public class IntroCutscenePlayer : MonoBehaviour
 
     private void OnNewGameClicked()
     {
-        if (state != State.Title || confirmOpen || settingsOpen || nameOpen)
+        if (state != State.Title || confirmOpen || settingsOpen || nameOpen || AboutOpen)
             return;
 
         if (hasSave)
@@ -615,7 +620,7 @@ public class IntroCutscenePlayer : MonoBehaviour
 
     private void OnReplayClicked()
     {
-        if (state != State.Title || introClip == null)
+        if (state != State.Title || introClip == null || AboutOpen)
             return;
 
         StopAllCoroutines();
@@ -624,7 +629,7 @@ public class IntroCutscenePlayer : MonoBehaviour
 
     private void OnSettingsClicked()
     {
-        if (state != State.Title || confirmOpen || settingsOpen || nameOpen)
+        if (state != State.Title || confirmOpen || settingsOpen || nameOpen || AboutOpen)
             return;
 
         settingsOpen = true;
@@ -645,7 +650,7 @@ public class IntroCutscenePlayer : MonoBehaviour
 
     private void OnQuitClicked()
     {
-        if (state != State.Title)
+        if (state != State.Title || AboutOpen)
             return;
 
 #if UNITY_EDITOR
@@ -653,6 +658,19 @@ public class IntroCutscenePlayer : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    private void OnAboutClicked()
+    {
+        if (state != State.Title || confirmOpen || settingsOpen || nameOpen || AboutOpen) return;
+        menuGroup.interactable = false; menuGroup.blocksRaycasts = false;
+        aboutUI.Open();
+    }
+    private void OnAboutClosed()
+    {
+        if (state != State.Title) return;
+        menuGroup.interactable = true; menuGroup.blocksRaycasts = true;
+        EventSystem.current?.SetSelectedGameObject(aboutButton.gameObject);
     }
 
     private IEnumerator ReplayIntroRoutine()
@@ -766,6 +784,7 @@ public class IntroCutscenePlayer : MonoBehaviour
         BuildMenu(canvasGO.transform, font);
         BuildNewGameConfirm(canvasGO.transform, font);
         BuildNameEntry(canvasGO.transform, font);
+        aboutUI = TitleAboutUI.Create(canvasGO.transform, font, OnAboutClosed);
         BuildSkipHint(canvasGO.transform, font);
 
         // Lop den tren cung de mo den khi chuyen canh
@@ -847,8 +866,11 @@ public class IntroCutscenePlayer : MonoBehaviour
         settingsButton = settings.Button;
         buttons.Add(settings);
 
+        var about = TitleMenuButton.Create(column.transform, aboutLabel, font, 34, 76f, OnAboutClicked);
+        aboutButton = about.Button; buttons.Add(about);
+
         buttons.Add(TitleMenuButton.Create(column.transform, quitLabel, font, 34, 76f, OnQuitClicked));
-        columnHeight += 76f * 3f + spacing * (buttons.Count - 1);
+        columnHeight += 76f * 4f + spacing * (buttons.Count - 1);
 
         columnRect.sizeDelta = new Vector2(380f, columnHeight);
         menuButtons = buttons.ToArray();

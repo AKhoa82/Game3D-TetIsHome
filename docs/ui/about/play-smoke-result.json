@@ -1,0 +1,12 @@
+{
+    "passed": true,
+    "withSave": true,
+    "withoutSave": true,
+    "modalBlocksMainActions": true,
+    "backRestoresFocus": true,
+    "closeAndCancel": true,
+    "reopensWithoutDuplicates": true,
+    "textFits": true,
+    "error": "",
+    "utc": "2026-12-17T03:02:40.6122947Z"
+}
