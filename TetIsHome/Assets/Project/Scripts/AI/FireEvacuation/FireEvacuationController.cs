@@ -14,6 +14,10 @@ namespace TetIsHome.FireEvacuation
         public string displayName = "Người dân";
         public string safeSlotId;
         public Transform spawnAnchor;
+        [Header("Life after rescue")]
+        public bool resumeDailyRoutine = true;
+        [Min(6)] public float routineRestSeconds = 8;
+        FireResidentRoutine dailyRoutine;
         public FireResidentState State { get; private set; } = FireResidentState.WaitingForRescue;
         public bool RescueWasStarted { get; private set; }
         public float EvacuationSeconds { get; private set; }
@@ -39,6 +43,12 @@ namespace TetIsHome.FireEvacuation
         {
             if (standaloneEvaluation) return;
             if (incident == null || agent == null || safeZone == null) { enabled = false; return; }
+            if (incident.OwnsResident(this))
+            {
+                dailyRoutine = agent.GetComponent<FireResidentRoutine>();
+                if (dailyRoutine == null) dailyRoutine = agent.gameObject.AddComponent<FireResidentRoutine>();
+                dailyRoutine.resident = this;
+            }
             WireAgent();
             incident.StateChanged += Sync;
             Sync();
@@ -103,7 +113,12 @@ namespace TetIsHome.FireEvacuation
             if (agent == null) return;
             agent.Paused = UIState.IsMenuOpen || Time.timeScale <= 0 || !started;
             agent.debugSensors = debugAI;
-            if (!started || agent.Paused) { agent.Motor?.Stop(); return; }
+            if (!started || agent.Paused)
+            {
+                if (UIState.IsMenuOpen || Time.timeScale <= 0 || dailyRoutine == null || !dailyRoutine.IsRoutineActive)
+                    agent.Motor?.Stop();
+                return;
+            }
             EvacuationSeconds += Time.deltaTime;
             if (Mode == "PPO")
             {
@@ -236,6 +251,7 @@ namespace TetIsHome.FireEvacuation
         }
         public void ResetResident()
         {
+            dailyRoutine?.ResetRoutine();
             Stop(); State = FireResidentState.WaitingForRescue; RescueWasStarted = false;
             EvacuationSeconds = 0; UsedFallback = false; FallbackReason = "";
             FallbackBlockedSteps = 0;
@@ -255,6 +271,7 @@ namespace TetIsHome.FireEvacuation
         };
         public void RestoreResident(FireResidentSaveData data)
         {
+            dailyRoutine?.ResetRoutine();
             Stop(); State = data.state; RescueWasStarted = data.startedEvacuation;
             EvacuationSeconds = data.elapsedSeconds;
             RestoreMode(data.mode, data.fallbackReason, data.usedFallback);

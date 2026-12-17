@@ -40,6 +40,15 @@ public partial class NPCController
 
     public bool Wanders => walkMap != null;
 
+    /// <summary>Discard the old route when a special-event actor is reset or moved.</summary>
+    public void ResetWanderPath()
+    {
+        wanderPath.Clear(); wanderIndex = 0;
+        wanderStop = lastStop = null;
+        wanderWaitUntil = blockedTime = 0;
+        wanderHasFace = false;
+    }
+
     /// <summary>Bat di dao ngau nhien (map = null de quay lai diem di tuan co dinh).</summary>
     public void SetWander(MarketWalkMap map, float chanceToVisitStall = 0.35f, float chanceToStopMidway = 0.4f)
     {
