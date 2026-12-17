@@ -13,15 +13,27 @@ public sealed class HouseCleaningSpot : Interactable
     public string SpotId => spotId;
     public override KeyCode InteractionKey => KeyCode.E;
 
+    public bool TryGetVisualBounds(out Bounds bounds)
+    {
+        bounds = default;
+        if (dirtVisual == null || !dirtVisual.activeInHierarchy) return false;
+        if (visualRenderers == null) visualRenderers = dirtVisual.GetComponentsInChildren<Renderer>(true);
+        bool found = false;
+        foreach (var renderer in visualRenderers)
+        {
+            if (renderer == null) continue;
+            if (!found) { bounds = renderer.bounds; found = true; }
+            else bounds.Encapsulate(renderer.bounds);
+        }
+        return found;
+    }
+
     public bool TryGetVisualPoint(Ray ray, out Vector3 point)
     {
         point = default;
         if (!isActiveAndEnabled || dirtVisual == null || !dirtVisual.activeInHierarchy ||
             !GetComponent<BoxCollider>().enabled) return false;
-        if (visualRenderers == null) visualRenderers = dirtVisual.GetComponentsInChildren<Renderer>(true);
-        if (visualRenderers.Length == 0) return false;
-        var bounds = visualRenderers[0].bounds;
-        foreach (var renderer in visualRenderers) bounds.Encapsulate(renderer.bounds);
+        if (!TryGetVisualBounds(out var bounds)) return false;
         if (!new Plane(Vector3.up, bounds.center).Raycast(ray, out float distance)) return false;
         point = ray.GetPoint(distance);
         // Small aim tolerance, restricted to the stain itself rather than the whole table.
@@ -82,10 +94,7 @@ public sealed class HouseCleaningSpot : Interactable
 
     public Vector3 WorkPoint(Vector3 player)
     {
-        if (visualRenderers == null && dirtVisual != null) visualRenderers = dirtVisual.GetComponentsInChildren<Renderer>(true);
-        if (visualRenderers == null || visualRenderers.Length == 0) return transform.position;
-        var bounds = visualRenderers[0].bounds;
-        foreach (var renderer in visualRenderers) bounds.Encapsulate(renderer.bounds);
+        if (!TryGetVisualBounds(out var bounds)) return transform.position;
         Vector3 point = bounds.ClosestPoint(player);
         if (QuestManager.HouseSpotTool(spotId) == "cleaning_cloth")
         {
@@ -94,7 +103,7 @@ public sealed class HouseCleaningSpot : Interactable
             Collider support = null;
             float area = 0;
             foreach (var surface in FindObjectsByType<HouseCleaningSurface>(FindObjectsSortMode.None))
-                if (surface.Spot == this && surface.TryGetComponent(out Collider candidate))
+                if (surface.Supports(this) && surface.TryGetComponent(out Collider candidate))
                 {
                     float candidateArea = candidate.bounds.size.x * candidate.bounds.size.z;
                     // The dining set also has chairs carrying this look-target

@@ -109,9 +109,9 @@ public class PlayerInteraction : MonoBehaviour
             Vector3 targetPoint = hit.point;
             Interactable interactable = ResolveInteractable(hit.collider);
             var cleaningSurface = hit.collider.GetComponent<HouseCleaningSurface>();
-            if (cleaningSurface != null && cleaningSurface.TryResolve(ray, out var stainPoint))
+            if (cleaningSurface != null && cleaningSurface.TryResolve(ray, out var cleaningSpot, out var stainPoint))
             {
-                interactable = cleaningSurface.Spot;
+                interactable = cleaningSpot;
                 targetPoint = stainPoint;
             }
 
@@ -166,7 +166,7 @@ public class PlayerInteraction : MonoBehaviour
         {
             if (hit.collider.transform.IsChildOf(transform) ||
                 ResolveInteractable(hit.collider) == target ||
-                (target is HouseCleaningSpot cleaning && hit.collider.GetComponent<HouseCleaningSurface>()?.Spot == cleaning))
+                (target is HouseCleaningSpot cleaning && hit.collider.GetComponent<HouseCleaningSurface>()?.Supports(cleaning) == true))
             {
                 continue;
             }
