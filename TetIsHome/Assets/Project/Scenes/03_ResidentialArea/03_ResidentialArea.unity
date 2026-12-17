@@ -30498,6 +30498,7 @@ GameObject:
   - component: {fileID: 172916139}
   - component: {fileID: 172916141}
   - component: {fileID: 172916140}
+  - component: {fileID: 172916142}
   m_Layer: 0
   m_Name: FireIncident
   m_TagString: Untagged
@@ -30602,6 +30603,170 @@ MonoBehaviour:
   spawnAnchor: {fileID: 840832839}
   debugAI: 0
   stuckSeconds: 10
+--- !u!114 &172916142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172916137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c407ea3529b56c4db5356e837907092, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FireResidentSpeech
+  incident: {fileID: 172916139}
+  font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  profiles:
+  - persistentId: residential.fire.resident.01
+    waiting:
+    - "Anh \u01A1i, c\u1EE9u em v\u1EDBi!"
+    - "C\xF3 ai nghe th\u1EA5y em kh\xF4ng?"
+    - "Kh\xF3i nhi\u1EC1u qu\xE1, em s\u1EE3 l\u1EAFm!"
+    - "Em \u1EDF b\xEAn n\xE0y, anh \u01A1i!"
+    - "L\u1EEDa ch\xE1y g\u1EA7n em r\u1ED3i!"
+    - "Anh ch\u1EC9 \u0111\u01B0\u1EDDng cho em v\u1EDBi!"
+    - "Em kh\xF4ng bi\u1EBFt \u0111i l\u1ED1i n\xE0o c\u1EA3!"
+    - "C\u1EE9u v\u1EDBi, em c\xF2n \u1EDF \u0111\xE2y!"
+    - "Em mu\u1ED1n ra ngo\xE0i, gi\xFAp em v\u1EDBi!"
+    - "M\u1EAFt em cay qu\xE1, anh \u01A1i!"
+    - "\u0110\u1EEBng \u0111\u1EC3 em \u1EDF l\u1EA1i m\u1ED9t m\xECnh!"
+    - "Anh nh\xECn th\u1EA5y em ch\u01B0a?"
+    - "Kh\xF3i che h\u1EBFt \u0111\u01B0\u1EDDng r\u1ED3i!"
+    - "Em nghe ti\u1EBFng l\u1EEDa r\u1EA5t g\u1EA7n!"
+    - "C\xF3 \u0111\u01B0\u1EDDng n\xE0o ra s\xE2n kh\xF4ng anh?"
+    - "M\u1ECDi ng\u01B0\u1EDDi \u01A1i, em b\u1ECB k\u1EB9t \u1EDF \u0111\xE2y!"
+    - "Em s\u1EBD \u0111\u1EE9ng \u0111\xE2y, anh mau t\u1EDBi nh\xE9!"
+    - "Ch\u1ED7 n\xE0y n\xF3ng qu\xE1, em lo l\u1EAFm!"
+    - "Anh t\u1EDBi g\u1EA7n \u0111\xE2y gi\xFAp em \u0111i!"
+    - "Em mu\u1ED1n v\u1EC1 v\u1EDBi m\u1EB9!"
+    evacuating:
+    - "Em ch\u1EA1y ra s\xE2n \u0111\xE2y!"
+    - "Anh nh\u1EDB c\u1EA9n th\u1EADn v\u1EDBi l\u1EEDa nh\xE9!"
+    - "Em th\u1EA5y l\u1ED1i ra r\u1ED3i!"
+    - "Em s\u1EBD tr\xE1nh ch\u1ED7 kh\xF3i kia!"
+    - "Em \u0111ang \u0111i, anh \u0111\u1EEBng lo!"
+    - "Ra ch\u1ED7 tho\xE1ng l\xE0 \u0111\u01B0\u1EE3c r\u1ED3i!"
+    - "Em c\u1ED1 th\xEAm m\u1ED9t ch\xFAt n\u1EEFa!"
+    - "Em \u0111i v\xF2ng b\xEAn n\xE0y nh\xE9!"
+    - "Em s\u1EAFp t\u1EDBi n\u01A1i r\u1ED3i anh!"
+    - "Em kh\xF4ng quay l\u1EA1i ch\u1ED7 ch\xE1y \u0111\xE2u!"
+    - "Ch\u1EDD em qua \u0111o\u1EA1n n\xE0y nh\xE9!"
+    - "Em nh\u1EDB \u0111\u01B0\u1EDDng anh ch\u1EC9 r\u1ED3i!"
+    blocked:
+    - "L\u1ED1i n\xE0y c\xF3 l\u1EEDa, em ch\u01B0a qua \u0111\u01B0\u1EE3c!"
+    - "Anh d\u1EADp ch\u1ED7 l\u1EEDa ph\xEDa tr\u01B0\u1EDBc gi\xFAp em!"
+    - "Em \u0111\u1EE9ng tr\xE1nh sang \u0111\xE2y \u0111\xE3 nh\xE9!"
+    - "C\xF3 g\xEC ch\u1EAFn \u0111\u01B0\u1EDDng em r\u1ED3i!"
+    - "Em ch\u1EDD \u0111\u01B0\u1EDDng b\u1EDBt nguy hi\u1EC3m \u0111\xE3!"
+    - "Kh\xF3i \u1EDF ph\xEDa tr\u01B0\u1EDBc d\xE0y qu\xE1!"
+    - "Em c\u1EA7n m\u1ED9t l\u1ED1i ra kh\xE1c, anh \u01A1i!"
+    - "Em kh\xF4ng d\xE1m b\u01B0\u1EDBc qua ch\u1ED7 \u0111\xF3!"
+    safe:
+    - "Em an to\xE0n r\u1ED3i! C\u1EA3m \u01A1n anh!"
+    - "Em s\u1EBD \u0111\u1EE9ng \u0111\xE2y, anh c\u1EE9u m\u1ECDi ng\u01B0\u1EDDi
+      nh\xE9!"
+  - persistentId: residential.fire.resident.02
+    waiting:
+    - "Ch\xE1u \u01A1i, gi\xFAp c\xF4 ra ngo\xE0i v\u1EDBi!"
+    - "B\xE0 con \u01A1i, b\xEAn n\xE0y c\xF2n ng\u01B0\u1EDDi!"
+    - "Kh\xF3i tr\xE0n v\xE0o \u0111\xE2y r\u1ED3i!"
+    - "C\xF4 \u0111ang \u1EDF c\u1EA1nh nh\xE0 ch\xE1y n\xE0y!"
+    - "Ch\xE1u xem gi\xFAp c\xF4 l\u1ED1i n\xE0o an to\xE0n!"
+    - "L\u1EEDa b\xE9n sang \u0111\xE2y nhanh qu\xE1!"
+    - "C\xF3 ai t\u1EDBi gi\xFAp ch\xFAng t\xF4i kh\xF4ng?"
+    - "C\xF4 kh\xF4ng nh\xECn r\xF5 \u0111\u01B0\u1EDDng n\u1EEFa!"
+    - "M\u1ECDi ng\u01B0\u1EDDi tr\xE1nh xa m\xE1i nh\xE0 nh\xE9!"
+    - "Ch\xE1u nghe c\xF4 g\u1ECDi kh\xF4ng?"
+    - "C\xF4 c\u1EA7n ng\u01B0\u1EDDi ch\u1EC9 \u0111\u01B0\u1EDDng ra s\xE2n!"
+    - "N\xF3ng qu\xE1, ph\u1EA3i ra kh\u1ECFi \u0111\xE2y th\xF4i!"
+    - "B\xEAn n\xE0y v\u1EABn c\xF2n ng\u01B0\u1EDDi m\u1EAFc k\u1EB9t!"
+    - "Ch\xE1u \u0111\u1EBFn \u0111\xE2y m\u1ED9t ch\xFAt \u0111\u01B0\u1EE3c kh\xF4ng?"
+    - "Coi ch\u1EEBng \u0111\xE1m l\u1EEDa s\xE1t v\xE1ch!"
+    - "C\xF4 \u0111ang ch\u1EDD \u1EDF ph\xEDa n\xE0y!"
+    - "\u0110\u1EEBng \u0111i v\xE0o ch\u1ED7 kh\xF3i \u0111en \u0111\xF3!"
+    - "Ai \u0111\xF3 b\xE1o gi\xFAp m\u1ECDi ng\u01B0\u1EDDi c\xF3 ch\xE1y!"
+    - "Mau gi\xFAp c\xF4 qua ch\u1ED7 nguy hi\u1EC3m n\xE0y!"
+    - "C\xF4 mu\u1ED1n ra ch\u1ED7 tho\xE1ng, ch\xE1u \u01A1i!"
+    evacuating:
+    - "C\xF4 \u0111i ra ch\u1ED7 an to\xE0n \u0111\xE2y!"
+    - "Ch\xE1u lo d\u1EADp l\u1EEDa, c\xF4 t\u1EF1 \u0111i \u0111\u01B0\u1EE3c!"
+    - "C\xF4 s\u1EBD men theo l\u1ED1i tr\u1ED1ng n\xE0y!"
+    - "C\xF4 nh\xECn th\u1EA5y kho\u1EA3ng s\xE2n r\u1ED3i!"
+    - "C\xF4 tr\xE1nh sang ph\xEDa \xEDt kh\xF3i nh\xE9!"
+    - "\u0110\u1EEBng v\u1ED9i, c\xF4 \u0111ang qua \u0111\xE2y!"
+    - "C\xF4 c\u1ED1 ra kh\u1ECFi khu nh\xE0 n\xE0y \u0111\xE3!"
+    - "C\xF4 \u0111i v\xF2ng, kh\xF4ng qua ch\u1ED7 ch\xE1y!"
+    - "S\u1EAFp ra \u0111\u01B0\u1EE3c r\u1ED3i, ch\xE1u \u1EA1!"
+    - "C\xF4 gi\u1EEF kho\u1EA3ng c\xE1ch v\u1EDBi ng\u1ECDn l\u1EEDa \u0111\xE2y!"
+    - "Ch\xE1u nh\u1EDB gi\u1EEF s\u1EE9c, c\xF2n m\u1ECDi ng\u01B0\u1EDDi n\u1EEFa!"
+    - "C\xF4 \u0111ang t\u1EDBi ch\u1ED7 tho\xE1ng ph\xEDa tr\u01B0\u1EDBc!"
+    blocked:
+    - "Ch\xE1u \u01A1i, l\u1EEDa ch\u1EB7n l\u1ED1i c\xF4 r\u1ED3i!"
+    - "C\xF4 ch\u1EDD \u1EDF \u0111\xE2y, ch\xE1u m\u1EDF gi\xFAp l\u1ED1i \u0111i!"
+    - "Ph\xEDa tr\u01B0\u1EDBc ch\u01B0a an to\xE0n \u0111\u1EC3 qua!"
+    - "C\xF4 ph\u1EA3i \u0111\u1EE3i \u0111o\u1EA1n n\xE0y b\u1EDBt ch\xE1y!"
+    - "\u0110\u01B0\u1EDDng h\u1EB9p qu\xE1, c\xF4 nh\u01B0\u1EDDng m\u1ED9t ch\xFAt!"
+    - "C\xF4 ch\u01B0a qua \u0111\u01B0\u1EE3c v\u1EADt ch\u1EAFn n\xE0y!"
+    - "D\u1EADp gi\xFAp c\xF4 \u0111i\u1EC3m ch\xE1y g\u1EA7n l\u1ED1i ra nh\xE9!"
+    - "C\xF4 s\u1EBD tr\xE1nh kh\xF3i v\xE0 \u0111\u1EE3i \u1EDF \u0111\xE2y!"
+    safe:
+    - "C\xF4 ra ngo\xE0i \u0111\u01B0\u1EE3c r\u1ED3i, c\u1EA3m \u01A1n ch\xE1u!"
+    - "C\xF4 kh\xF4ng sao, ch\xE1u gi\xFAp nh\u1EEFng ng\u01B0\u1EDDi kh\xE1c nh\xE9!"
+  - persistentId: residential.fire.resident.03
+    waiting:
+    - "Ch\xE1u \u01A1i, ch\xFA m\u1EAFc k\u1EB9t b\xEAn n\xE0y!"
+    - "C\xF3 ch\xE1y! M\u1ECDi ng\u01B0\u1EDDi c\u1EA9n th\u1EADn!"
+    - "Gi\xFAp ch\xFA t\xECm \u0111\u01B0\u1EDDng ra v\u1EDBi!"
+    - "L\u1EEDa g\u1EA7n h\xE0ng r\xE0o r\u1ED3i, coi ch\u1EEBng!"
+    - "B\xEAn n\xE0y kh\xF3i b\u1EAFt \u0111\u1EA7u d\xE0y l\xEAn!"
+    - "Ai th\u1EA5y ch\xFA th\xEC l\xEAn ti\u1EBFng v\u1EDBi!"
+    - "\u0110\u1EEBng t\u1EDBi s\xE1t ch\u1ED7 \u0111ang ch\xE1y!"
+    - "Ch\xE1u ch\u1EC9 gi\xFAp ch\xFA \u0111\u01B0\u1EDDng tho\xE1t nh\xE9!"
+    - "Ch\xFA ch\u01B0a ra kh\u1ECFi khu v\u1EF1c n\xE0y \u0111\u01B0\u1EE3c!"
+    - "C\xF2n ng\u01B0\u1EDDi \u1EDF \u0111\xE2y, b\xE0 con \u01A1i!"
+    - "M\xE1i nh\xE0 ch\xE1y r\u1ED3i, tr\xE1nh ra n\xE0o!"
+    - "Ch\xFA c\u1EA7n ra ch\u1ED7 r\u1ED9ng ph\xEDa ngo\xE0i!"
+    - "Ch\xE1u \u01A1i, nghe ti\u1EBFng ch\xFA kh\xF4ng?"
+    - "B\xE1o gi\xFAp m\u1ECDi ng\u01B0\u1EDDi tr\xE1nh xa \u0111\xE1m ch\xE1y!"
+    - "Ch\u1ED7 n\xE0y b\u1EAFt \u0111\u1EA7u n\xF3ng l\xEAn r\u1ED3i!"
+    - "\u0110\u1EC3 \xFD ph\xEDa sau h\xE0ng r\xE0o n\u1EEFa nh\xE9!"
+    - "Ch\xFA \u0111ang \u0111\u1EE9ng \u0111\u1EE3i l\u1ED1i ra \u0111\xE2y!"
+    - "Mau t\u1EDBi gi\xFAp ch\xFA qua \u0111o\u1EA1n n\xE0y!"
+    - "Kh\xF3i cu\u1ED1n sang \u0111\xE2y, ch\xE1u c\u1EA9n th\u1EADn!"
+    - "Ch\xFA kh\xF4ng mu\u1ED1n \u0111i nh\u1EA7m v\xE0o ch\u1ED7 l\u1EEDa!"
+    evacuating:
+    - "Ch\xFA s\u1EBD ra s\xE2n theo l\u1ED1i n\xE0y!"
+    - "Ch\xFA t\u1EF1 \u0111i \u0111\u01B0\u1EE3c, ch\xE1u lo ph\u1EA7n c\xF2n l\u1EA1i!"
+    - "Ch\xFA \u0111ang tr\xE1nh xa khu nh\xE0 ch\xE1y!"
+    - "M\u1ECDi ng\u01B0\u1EDDi c\u1EE9 b\xECnh t\u0129nh m\xE0 \u0111i!"
+    - "Ch\xFA th\u1EA5y ch\u1ED7 an to\xE0n ph\xEDa tr\u01B0\u1EDBc r\u1ED3i!"
+    - "Ch\xFA nh\u01B0\u1EDDng \u0111\u01B0\u1EDDng cho m\u1ECDi ng\u01B0\u1EDDi
+      qua!"
+    - "Ch\xFA \u0111i s\xE1t ph\xEDa tho\xE1ng n\xE0y nh\xE9!"
+    - "Kh\xF4ng quay l\u1EA1i l\u1EA5y \u0111\u1ED3 l\xFAc n\xE0y \u0111\xE2u!"
+    - "Ch\xFA \u0111ang v\xF2ng qua v\u1EADt c\u1EA3n!"
+    - "C\u1ED1 th\xEAm m\u1ED9t \u0111o\u1EA1n l\xE0 ra s\xE2n r\u1ED3i!"
+    - "Ch\xE1u nh\u1EDB tr\xE1nh kh\xF3i khi l\u1EA5y n\u01B0\u1EDBc!"
+    - "Ch\xFA \u0111ang r\u1EDDi kh\u1ECFi ch\u1ED7 nguy hi\u1EC3m!"
+    blocked:
+    - "L\u1EEDa ch\u1EB7n ngang r\u1ED3i, ch\xFA ph\u1EA3i \u0111\u1EE3i!"
+    - "D\u1ECDn gi\xFAp ch\xFA l\u1ED1i an to\xE0n ph\xEDa tr\u01B0\u1EDBc nh\xE9!"
+    - "Ch\xFA kh\xF4ng th\u1EC3 \u0111i xuy\xEAn qua ch\u1ED7 ch\xE1y!"
+    - "Ch\xFA ch\u1EDD m\u1ECDi ng\u01B0\u1EDDi qua \u0111o\u1EA1n h\u1EB9p \u0111\xE3!"
+    - "Ch\u1ED7 n\xE0y c\xF3 v\u1EADt c\u1EA3n, ch\xFA ch\u01B0a qua \u0111\u01B0\u1EE3c!"
+    - "Ch\xE1u t\u1EA1t n\u01B0\u1EDBc ph\xEDa l\u1ED1i ra gi\xFAp ch\xFA!"
+    - "Ch\xFA s\u1EBD \u0111\u1EE9ng xa ng\u1ECDn l\u1EEDa m\u1ED9t ch\xFAt!"
+    - "C\u1EA7n m\u1EDF \u0111\u01B0\u1EDDng tr\u01B0\u1EDBc khi ch\xFA \u0111i ti\u1EBFp!"
+    safe:
+    - "Ch\xFA \u0111\xE3 t\u1EDBi n\u01A1i an to\xE0n, c\u1EA3m \u01A1n ch\xE1u!"
+    - "Ch\xFA \u1ED5n r\u1ED3i, ch\xE1u nh\u1EDB gi\u1EEF an to\xE0n nh\xE9!"
+  maxDistance: 26
+  lineDuration: 4.5
+  lineInterval: {x: 6.5, y: 8.5}
+  maxSimultaneous: 2
+  headOffset: 0.28
+  viewCamera: {fileID: 0}
 --- !u!1001 &176424566
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -1,0 +1,115 @@
+{
+  "passed": true,
+  "waitingDoesNotStartAI": true,
+  "pausesWithMenu": true,
+  "noRepeatedLines": true,
+  "noOverflow": true,
+  "ignoresRaycasts": true,
+  "followsHeads": true,
+  "endCleanup": true,
+  "error": "",
+  "utc": "2026-12-17T02:21:54.1260832Z",
+  "lines": [
+    {
+      "npc": "residential.fire.resident.01",
+      "channel": "Waiting",
+      "text": "Lửa cháy gần em rồi!"
+    },
+    {
+      "npc": "residential.fire.resident.03",
+      "channel": "Waiting",
+      "text": "Bên này khói bắt đầu dày lên!"
+    },
+    {
+      "npc": "residential.fire.resident.02",
+      "channel": "Waiting",
+      "text": "Ai đó báo giúp mọi người có cháy!"
+    },
+    {
+      "npc": "residential.fire.resident.01",
+      "channel": "Waiting",
+      "text": "Anh chỉ đường cho em với!"
+    },
+    {
+      "npc": "residential.fire.resident.03",
+      "channel": "Waiting",
+      "text": "Chú chưa ra khỏi khu vực này được!"
+    },
+    {
+      "npc": "residential.fire.resident.02",
+      "channel": "Waiting",
+      "text": "Có ai tới giúp chúng tôi không?"
+    },
+    {
+      "npc": "residential.fire.resident.03",
+      "channel": "Waiting",
+      "text": "Mái nhà cháy rồi, tránh ra nào!"
+    },
+    {
+      "npc": "residential.fire.resident.01",
+      "channel": "Waiting",
+      "text": "Em muốn ra ngoài, giúp em với!"
+    },
+    {
+      "npc": "residential.fire.resident.02",
+      "channel": "Evacuating",
+      "text": "Cô tránh sang phía ít khói nhé!"
+    },
+    {
+      "npc": "residential.fire.resident.03",
+      "channel": "Waiting",
+      "text": "Cháu chỉ giúp chú đường thoát nhé!"
+    },
+    {
+      "npc": "residential.fire.resident.01",
+      "channel": "Blocked",
+      "text": "Anh dập chỗ lửa phía trước giúp em!"
+    },
+    {
+      "npc": "residential.fire.resident.02",
+      "channel": "Evacuating",
+      "text": "Cô nhìn thấy khoảng sân rồi!"
+    },
+    {
+      "npc": "residential.fire.resident.03",
+      "channel": "Evacuating",
+      "text": "Cố thêm một đoạn là ra sân rồi!"
+    },
+    {
+      "npc": "residential.fire.resident.02",
+      "channel": "Safe",
+      "text": "Cô ra ngoài được rồi, cảm ơn cháu!"
+    },
+    {
+      "npc": "residential.fire.resident.01",
+      "channel": "Evacuating",
+      "text": "Em sẽ tránh chỗ khói kia!"
+    },
+    {
+      "npc": "residential.fire.resident.03",
+      "channel": "Safe",
+      "text": "Chú ổn rồi, cháu nhớ giữ an toàn nhé!"
+    },
+    {
+      "npc": "residential.fire.resident.01",
+      "channel": "Safe",
+      "text": "Em an toàn rồi! Cảm ơn anh!"
+    },
+    {
+      "npc": "residential.fire.resident.02",
+      "channel": "Safe",
+      "text": "Cô không sao, cháu giúp những người khác nhé!"
+    },
+    {
+      "npc": "residential.fire.resident.03",
+      "channel": "Safe",
+      "text": "Chú đã tới nơi an toàn, cảm ơn cháu!"
+    },
+    {
+      "npc": "residential.fire.resident.01",
+      "channel": "Safe",
+      "text": "Em sẽ đứng đây, anh cứu mọi người nhé!"
+    }
+  ],
+  "productionSaveHashesUnchanged": true
+}
