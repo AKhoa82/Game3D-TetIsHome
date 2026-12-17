@@ -91,10 +91,10 @@ public class BanhIngredientShop : Interactable
         var root = new GameObject("BanhChungIngredientShop");
         root.transform.position = vendor.transform.position + vendor.transform.right * 1.8f;
 
-        string[] ids = { "dong_leaf", "gao_nep", "dau_xanh", "thit_ba_chi" };
+        string[] ids = { "gao_nep", "dau_xanh", "thit_ba_chi" };
         Color[] colors =
         {
-            new Color(0.25f, 0.48f, 0.22f), new Color(0.83f, 0.75f, 0.55f),
+            new Color(0.83f, 0.75f, 0.55f),
             new Color(0.75f, 0.69f, 0.30f), new Color(0.61f, 0.36f, 0.34f)
         };
         for (int i = 0; i < ids.Length; i++)

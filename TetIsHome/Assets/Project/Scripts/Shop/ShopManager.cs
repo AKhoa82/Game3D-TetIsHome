@@ -73,6 +73,12 @@ public static class ShopManager
 
         ItemData item = entry.item;
 
+        if (isBuying && entry.sellOnly)
+        {
+            message = "Vật phẩm này chỉ có thể lấy trong rừng.";
+            return false;
+        }
+
         if (!isBuying &&
             (!entry.canSell || item.type == ItemType.Quest))
         {
@@ -124,6 +130,12 @@ public static class ShopManager
             if (!inventory.Has(item.id, quantity))
             {
                 message = "Bạn không có đủ vật phẩm.";
+                return false;
+            }
+
+            if (item.id == "dong_leaf" && quantity > BanhChungPrepTracker.SellableDongLeaves())
+            {
+                message = "Cần giữ đủ lá dong để gói 5 bánh chưng; chỉ bán được lá dư.";
                 return false;
             }
 

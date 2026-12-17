@@ -300,8 +300,8 @@ public static partial class NpcSetupTools
         npc.SetInteraction(3f);
         npc.ClearDialogues();
         npc.SetDefaultLines(
-            new GuideLine(name, "Gạo nếp cái hoa vàng, đậu xanh, lá dong, lạt giang đây cháu ơi!"),
-            new GuideLine(name, "Gói bánh chưng thì cứ ghé bác, đủ cả. Hàng đang về thêm, mai bác bán cho nhé."));
+            new GuideLine(name, "Gạo nếp, đậu xanh, thịt ba chỉ đây cháu ơi!"),
+            new GuideLine(name, "Lá dong cháu hái trong rừng nhé. Lá dư thì bác nhận mua."));
         MarkDirty(npc);
     }
 

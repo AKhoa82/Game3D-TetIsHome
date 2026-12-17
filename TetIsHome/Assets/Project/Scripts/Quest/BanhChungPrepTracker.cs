@@ -83,6 +83,31 @@ public static class BanhChungPrepTracker
 
     public static int Needed(string itemId) => PerCake(itemId) * BanhChungRecipe.CakesForQuest;
 
+    /// <summary>Only raw leaves beyond those still needed for five cakes can be sold.</summary>
+    public static int SellableDongLeaves()
+    {
+        var inventory = InventoryManager.Instance;
+        if (inventory == null) return 0;
+
+        int raw = inventory.Count("dong_leaf");
+        var quest = QuestManager.Instance.Get(QuestId);
+        if (quest != null && (quest.State == QuestState.Completed || quest.State == QuestState.Failed))
+            return raw;
+
+        int wrapped = 0;
+        if (quest != null)
+            for (int i = 0; i < quest.ObjectiveCount; i++)
+                if (quest.Quest.objectives[i].targetId == BanhChungRecipe.WrappedEvent)
+                    wrapped = quest.GetProgress(i);
+
+        int alreadyAvailable = IngredientPreparationState.Pending("dong_leaf") +
+            IngredientPreparationState.Prepared("dong_leaf") +
+            (BanhIngredientCarry.ItemId == "dong_leaf" ? 1 : 0) +
+            Used("dong_leaf", wrapped, CurrentStep());
+        int reserve = Mathf.Max(0, Needed("dong_leaf") - alreadyAvailable);
+        return Mathf.Max(0, raw - reserve);
+    }
+
     /// <summary>So phan da dung: banh da goi + lop da dat len chiếu cho cai banh dang goi.</summary>
     private static int Used(string itemId, int wrappedCakes, int currentStep)
     {
