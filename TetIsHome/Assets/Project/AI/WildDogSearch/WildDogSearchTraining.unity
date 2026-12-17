@@ -264,7 +264,8 @@ MonoBehaviour:
   target: {fileID: 1516225882}
   episodeSeconds: 18
   arenaHalfSize: 9
-  soundError: 2.5
+  soundError: 5
+  sightRange: 2.5
 --- !u!114 &384966840
 MonoBehaviour:
   m_ObjectHideFlags: 0
