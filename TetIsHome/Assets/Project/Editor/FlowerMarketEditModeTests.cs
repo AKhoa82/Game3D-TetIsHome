@@ -196,13 +196,48 @@ public class FlowerMarketEditModeTests
     public void FoodShopAndSellingKeepOrdinaryTradeBehaviour()
     {
         Ready(); var food = Resources.Load<ShopData>("Shops/Shop_Food");
-        int index = food.items.FindIndex(e => e.canSell && e.sellPrice > 0 && e.item.type != ItemType.Quest);
+        int index = food.items.FindIndex(e => !e.sellOnly && e.canSell && e.sellPrice > 0 && e.item.type != ItemType.Quest);
         Assert.That(index, Is.GreaterThanOrEqualTo(0));
         var entry = food.items[index];
         Assert.That(Buy(index, from: food), Is.True); Assert.That(inventory.Count(entry.item.id), Is.EqualTo(1));
         Assert.That(Buy(index, from: food, buying: false), Is.True);
         Assert.That(inventory.Count(entry.item.id), Is.Zero); Assert.That(session.Coins, Is.EqualTo(100 - entry.buyPrice + entry.sellPrice));
         Assert.That(trust.Value, Is.EqualTo(50)); Assert.That(quests.IsActive("cho_hoa"), Is.True);
+    }
+
+    [Test]
+    public void DongLeafCannotBeBoughtAndOnlySurplusCanBeSold()
+    {
+        Ready();
+        IngredientPreparationState.ResetForNewGame();
+        BanhChungPrepTracker.StepOverrideForTests = () => 0;
+        try
+        {
+            var food = Resources.Load<ShopData>("Shops/Shop_Food");
+            int leafIndex = food.items.FindIndex(e => e.item != null && e.item.id == "dong_leaf");
+            Assert.That(leafIndex, Is.GreaterThanOrEqualTo(0));
+            Assert.That(food.items[leafIndex].sellOnly, Is.True);
+            Assert.That(Buy(leafIndex, from: food), Is.False);
+            Assert.That(inventory.Count("dong_leaf"), Is.Zero);
+            Assert.That(session.Coins, Is.EqualTo(100));
+
+            inventory.Add("dong_leaf", 12);
+            Assert.That(BanhChungPrepTracker.SellableDongLeaves(), Is.EqualTo(2));
+            Assert.That(Buy(leafIndex, 3, from: food, buying: false), Is.False);
+            Assert.That(session.Coins, Is.EqualTo(100));
+            Assert.That(inventory.Count("dong_leaf"), Is.EqualTo(12));
+
+            Assert.That(Buy(leafIndex, 2, from: food, buying: false), Is.True);
+            Assert.That(inventory.Count("dong_leaf"), Is.EqualTo(10));
+            Assert.That(session.Coins, Is.EqualTo(100 + 2 * food.items[leafIndex].sellPrice));
+            Assert.That(Snapshot<InventorySaveData>("inventory").items.Single(i => i.id == "dong_leaf").count, Is.EqualTo(10));
+            Assert.That(Snapshot<SessionSaveData>("session").coins, Is.EqualTo(session.Coins));
+        }
+        finally
+        {
+            BanhChungPrepTracker.StepOverrideForTests = null;
+            IngredientPreparationState.ResetForNewGame();
+        }
     }
 
     [TestCase(0)]

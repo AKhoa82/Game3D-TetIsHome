@@ -11,6 +11,9 @@ public class ShopItem
     [Min(1)]
     public int buyPrice = 5;
 
+    [Tooltip("Chi nhan mua tu nguoi choi; khong hien trong danh sach ban hang.")]
+    public bool sellOnly = false;
+
     public bool canSell = false;
 
     [Min(0)]

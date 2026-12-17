@@ -20,8 +20,9 @@ MonoBehaviour:
   items:
   - item: {fileID: 11400000, guid: 11c680fa4b6f07a47920dc4d378141b6, type: 2}
     buyPrice: 5
-    canSell: 0
-    sellPrice: 0
+    sellOnly: 1
+    canSell: 1
+    sellPrice: 3
   - item: {fileID: 11400000, guid: 76771edba632baa408aab829d81aef4f, type: 2}
     buyPrice: 7
     canSell: 0

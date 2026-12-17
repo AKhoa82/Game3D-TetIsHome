@@ -281,6 +281,9 @@ public class ShopUI : MonoBehaviour
                     entry.item == null)
                     continue;
 
+                if (isBuying && entry.sellOnly)
+                    continue;
+
                 if (!isBuying)
                 {
                     if (!entry.canSell)
@@ -370,13 +373,16 @@ public class ShopUI : MonoBehaviour
 
         int owned = InventoryManager.Instance.Count(item.id);
 
+        int sellable = !isBuying && item.id == "dong_leaf"
+            ? BanhChungPrepTracker.SellableDongLeaves() : owned;
+
         int price = isBuying
             ? MarketProtectionEvent.GetBuyPrice(currentShop, entry.buyPrice)
             : entry.sellPrice;
 
         int maxQuantity = isBuying
             ? 99
-            : Mathf.Min(99, owned);
+            : Mathf.Min(99, sellable);
 
         quantity = Mathf.Clamp(
             quantity, 1, Mathf.Max(1, maxQuantity));
@@ -385,7 +391,9 @@ public class ShopUI : MonoBehaviour
         detailIcon.enabled = item.icon != null;
 
         detailNameText.text = item.DisplayName;
-        detailDescriptionText.text = item.description;
+        detailDescriptionText.text = !isBuying && item.id == "dong_leaf" && sellable == 0
+            ? item.description + "\nCần giữ đủ lá để gói 5 bánh chưng. Hãy hái thêm lá trong rừng."
+            : item.description;
 
         ownedText.text = owned.ToString();
         unitPriceText.text = price + " xu";
@@ -398,7 +406,7 @@ public class ShopUI : MonoBehaviour
         plusButton.interactable = quantity < maxQuantity;
 
         confirmButton.interactable =
-            isBuying || (entry.canSell && owned >= quantity);
+            isBuying || (entry.canSell && sellable >= quantity);
 
         RefreshCoins();
     }
@@ -437,7 +445,9 @@ public class ShopUI : MonoBehaviour
             ? 99
             : Mathf.Min(
                 99,
-                InventoryManager.Instance.Count(entry.item.id));
+                entry.item.id == "dong_leaf"
+                    ? BanhChungPrepTracker.SellableDongLeaves()
+                    : InventoryManager.Instance.Count(entry.item.id));
 
         if (quantity < maxQuantity)
             quantity++;
