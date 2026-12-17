@@ -8,23 +8,33 @@ using UnityEngine.AI;
 public class BanhChungWorkstation : Interactable
 {
     private const string SaveKey = "banh_chung_workstation";
+    private const float CookingMinutes = 12f * 60f;
+    public const string InPotEvent = "banh_vao_noi";
+    public const string FireEvent = "da_nhom_lua";
+    public const string RetrievedEvent = "banh_da_vot";
+    private const string WrappedTrustKey = "noi_banh:goi_du_5";
+    private const string FireTrustKey = "noi_banh:nhom_lua";
+    private const string RetrievedTrustKey = "noi_banh:vot_du_5";
     private const float BiteInterval = 4f;
     private const float LeaveGrace = 8f;
     private const float LeaveDistance = 3f;
     private const int PartialCake = -2;
 
     [Serializable]
-    private class CakeSaveData { public int damage; }
+    private class CakeSaveData { public int id; public int damage; public int location; }
 
     [Serializable]
     private class WorkSaveData
     {
-        public int version = 2;
+        public int version = 3;
         public int step;
         // Kept for saves written before individual cakes had damage states.
         public int finished;
         public int partialDamage;
         public List<CakeSaveData> cakes = new List<CakeSaveData>();
+        public int nextCakeId = 1;
+        public bool fireLit;
+        public float fireStartedAt;
     }
 
     [SerializeField] private WovenMatSeat seat;
@@ -48,12 +58,30 @@ public class BanhChungWorkstation : Interactable
     private AudioSource warningAudio;
     private static AudioClip warningClip;
     private static BanhChungWorkstation current;
+    private static WorkSaveData cachedState;
+    private static float cachedUntil;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        current = null;
+        cachedState = null;
+        cachedUntil = 0f;
+    }
 
     public int CurrentStep => state.step;
     public int FinishedCakes => CountIntact(state);
+    public GameObject FinishedCakePrefab => finishedCakePrefab;
+    public static bool IsHoldingCake => GetHeldIndex(LoadState()) >= 0;
+    public static int CakesInPot => CountAt(LoadState(), 2);
+    public static int CakesRetrieved => CountAt(LoadState(), 3);
+    public static bool FireLit => LoadState().fireLit;
+    public static bool CakesCooked => IsCooked(LoadState());
+    public static float CookingRemainingMinutes => RemainingMinutes(LoadState());
     public bool HasSpoiledCakes => state.cakes.Exists(cake => cake != null && cake.damage >= 3);
     public static bool AnyCakeAtRisk => current != null && current.isActiveAndEnabled &&
-        (current.state.step > 0 || current.FinishedCakes > 0) &&
+        (current.state.step > 0 || CountAt(current.state, 0) > 0) &&
+        current.FinishedCakes < BanhChungRecipe.CakesForQuest &&
         QuestManager.Instance.IsActive(WovenMatQuestState.QuestId);
 
     private void Awake()
@@ -62,25 +90,7 @@ public class BanhChungWorkstation : Interactable
         targetCollider = GetComponent<BoxCollider>();
         targetCollider.isTrigger = false;
         targetCollider.enabled = false;
-        if (SaveSystem.TryLoad(SaveKey, out WorkSaveData saved))
-        {
-            state.step = Mathf.Clamp(saved.step, 0, BanhChungRecipe.StepItems.Length);
-            if (saved.version == 1)
-            {
-                for (int i = 0; i < Mathf.Clamp(saved.finished, 0, BanhChungRecipe.CakesForQuest); i++)
-                    state.cakes.Add(new CakeSaveData());
-            }
-            else if (saved.version == 2 && saved.cakes != null)
-            {
-                for (int i = 0; i < Mathf.Min(saved.cakes.Count, BanhChungRecipe.CakesForQuest); i++)
-                    state.cakes.Add(new CakeSaveData
-                    {
-                        damage = Mathf.Clamp(saved.cakes[i]?.damage ?? 0, 0, 3)
-                    });
-                state.partialDamage = Mathf.Clamp(saved.partialDamage, 0, 2);
-            }
-        }
-        state.finished = CountIntact(state);
+        state = LoadState(true);
     }
 
     private void Start()
@@ -93,12 +103,16 @@ public class BanhChungWorkstation : Interactable
         warningAudio.spatialBlend = 0f;
         warningAudio.playOnAwake = false;
         RebuildVisuals();
+        if (QuestManager.Instance.IsActive(WovenMatQuestState.QuestId) &&
+            FinishedCakes == BanhChungRecipe.CakesForQuest)
+            SaveWork(state, WrappedTrustKey, 5, "Gói đủ 5 bánh chưng");
         SyncQuestProgress();
     }
 
     private void Update()
     {
-        bool available = IngredientSetPickup.IsPlaced && seat != null && seat.IsOccupied &&
+        bool available = QuestManager.Instance.IsActive(WovenMatQuestState.QuestId) &&
+            IngredientSetPickup.IsPlaced && seat != null && seat.IsOccupied &&
             FinishedCakes < BanhChungRecipe.CakesForQuest &&
             (state.step == BanhChungRecipe.StepItems.Length ||
              BanhIngredientCarry.ItemId != null);
@@ -116,6 +130,7 @@ public class BanhChungWorkstation : Interactable
     public override void Interact(GameObject player)
     {
         if (!isActiveAndEnabled || player == null || seat == null ||
+            !QuestManager.Instance.IsActive(WovenMatQuestState.QuestId) ||
             !seat.IsOccupiedBy(player.GetComponent<PlayerSeating>()) ||
             !IngredientSetPickup.IsPlaced ||
             FinishedCakes >= BanhChungRecipe.CakesForQuest)
@@ -164,9 +179,10 @@ public class BanhChungWorkstation : Interactable
         var next = CopyState();
         next.step = 0;
         next.partialDamage = 0;
-        next.cakes.Add(new CakeSaveData());
+        next.cakes.Add(new CakeSaveData { id = next.nextCakeId++ });
         next.finished = CountIntact(next);
-        if (!SaveSystem.Save(SaveKey, next))
+        if (!SaveWork(next, CountIntact(next) == BanhChungRecipe.CakesForQuest
+                ? WrappedTrustKey : null, 5, "Gói đủ 5 bánh chưng"))
             return;
 
         state = next;
@@ -177,6 +193,11 @@ public class BanhChungWorkstation : Interactable
     }
 
     private void SyncQuestProgress()
+    {
+        SyncQuestProgressFor(state);
+    }
+
+    private static void SyncQuestProgressFor(WorkSaveData value)
     {
         var quest = QuestManager.Instance.Get(WovenMatQuestState.QuestId);
         if (quest == null || quest.State != QuestState.Active)
@@ -190,14 +211,17 @@ public class BanhChungWorkstation : Interactable
             {
                 QuestManager.Instance.SetCustomObjectiveProgress(WovenMatQuestState.QuestId,
                     BanhChungRecipe.LeafPlacedEvent,
-                    state.cakes.Count > 0 || state.step > 0 ? 1 : 0);
+                    value.cakes.Count > 0 || value.step > 0 ? 1 : 0);
                 continue;
             }
-            if (objective.targetId != BanhChungRecipe.WrappedEvent)
-                continue;
+            int progress;
+            if (objective.targetId == BanhChungRecipe.WrappedEvent) progress = CountIntact(value);
+            else if (objective.targetId == InPotEvent) progress = CountAt(value, 2) + CountAt(value, 3);
+            else if (objective.targetId == FireEvent) progress = value.fireLit ? 1 : 0;
+            else if (objective.targetId == RetrievedEvent) progress = CountAt(value, 3);
+            else continue;
             QuestManager.Instance.SetCustomObjectiveProgress(WovenMatQuestState.QuestId,
-                BanhChungRecipe.WrappedEvent, FinishedCakes);
-            return;
+                objective.targetId, progress);
         }
     }
 
@@ -257,7 +281,7 @@ public class BanhChungWorkstation : Interactable
 
     private void AddFinishedCake(int index)
     {
-        if (finishedCakePrefab == null)
+        if (finishedCakePrefab == null || state.cakes[index].location != 0)
             return;
         var cake = Instantiate(finishedCakePrefab, visuals.transform, false);
         int damage = state.cakes[index].damage;
@@ -300,6 +324,17 @@ public class BanhChungWorkstation : Interactable
             collider.enabled = true;
             cake.AddComponent<SpoiledCakeDiscard>().Initialize(this, index);
         }
+        else
+        {
+            var bounds = GetVisualBounds(cake);
+            var collider = cake.GetComponent<BoxCollider>();
+            if (collider == null) collider = cake.AddComponent<BoxCollider>();
+            collider.center = cake.transform.InverseTransformPoint(bounds.center);
+            collider.size = new Vector3(Mathf.Max(0.22f, bounds.size.x),
+                Mathf.Max(0.15f, bounds.size.y), Mathf.Max(0.22f, bounds.size.z));
+            collider.enabled = true;
+            cake.AddComponent<BanhCakePickup>().Initialize(state.cakes[index].id);
+        }
     }
 
     private static Vector3 CakePosition(int index) =>
@@ -321,10 +356,13 @@ public class BanhChungWorkstation : Interactable
         {
             step = state.step,
             finished = state.finished,
-            partialDamage = state.partialDamage
+            partialDamage = state.partialDamage,
+            nextCakeId = state.nextCakeId,
+            fireLit = state.fireLit,
+            fireStartedAt = state.fireStartedAt
         };
         foreach (var cake in state.cakes)
-            copy.cakes.Add(new CakeSaveData { damage = cake.damage });
+            copy.cakes.Add(new CakeSaveData { id = cake.id, damage = cake.damage, location = cake.location });
         return copy;
     }
 
@@ -345,6 +383,8 @@ public class BanhChungWorkstation : Interactable
         state.partialDamage = 0;
         state.cakes.RemoveAll(cake => cake == null || cake.damage >= 3);
         state.finished = CountIntact(state);
+        cachedState = Copy(state);
+        cachedUntil = Time.unscaledTime + 0.25f;
         SyncQuestProgress();
     }
 
@@ -364,12 +404,21 @@ public class BanhChungWorkstation : Interactable
         for (int i = 0; i < count; i++)
         {
             int damage = saved.version == 1 ? 0 : Mathf.Clamp(saved.cakes[i]?.damage ?? 0, 0, 3);
-            if (damage >= 3) continue;
+            if (damage >= 3 || (saved.version >= 3 && saved.cakes[i].location != 0)) continue;
             var cake = Instantiate(template.finishedCakePrefab, root.transform, false);
             cake.name = "BanhChung_Finished_" + (i + 1);
             cake.transform.localPosition = CakePosition(i);
             cake.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
             foreach (var collider in cake.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            var bounds = GetVisualBounds(cake);
+            var pickupCollider = cake.GetComponent<BoxCollider>();
+            if (pickupCollider == null) pickupCollider = cake.AddComponent<BoxCollider>();
+            pickupCollider.center = cake.transform.InverseTransformPoint(bounds.center);
+            pickupCollider.size = new Vector3(Mathf.Max(0.22f, bounds.size.x),
+                Mathf.Max(0.15f, bounds.size.y), Mathf.Max(0.22f, bounds.size.z));
+            pickupCollider.enabled = true;
+            cake.AddComponent<BanhCakePickup>().Initialize(saved.version >= 3 && saved.cakes[i].id > 0
+                ? saved.cakes[i].id : i + 1);
             if (damage == 0) continue;
             var tint = damage == 1 ? new Color(0.69f, 0.62f, 0.36f) :
                 new Color(0.51f, 0.40f, 0.23f);
@@ -392,6 +441,210 @@ public class BanhChungWorkstation : Interactable
             foreach (var cake in value.cakes)
                 if (cake != null && cake.damage < 3) count++;
         return count;
+    }
+
+    public static void SyncFromSavedState() => SyncQuestProgressFor(LoadState());
+
+    public static void ReturnHeldToMatOnLoad()
+    {
+        LoadState(true);
+        BanhCakeHandVisual.ClearOnPlayer();
+    }
+
+    private static int CountAt(WorkSaveData value, int location)
+    {
+        int count = 0;
+        foreach (var cake in value.cakes)
+            if (cake != null && cake.damage < 3 && cake.location == location) count++;
+        return count;
+    }
+
+    private static int GetHeldIndex(WorkSaveData value)
+    {
+        for (int i = 0; i < value.cakes.Count; i++)
+            if (value.cakes[i] != null && value.cakes[i].location == 1) return i;
+        return -1;
+    }
+
+    private static WorkSaveData LoadState(bool returnHeld = false)
+    {
+        if (!returnHeld && current != null && current.state != null)
+            return Copy(current.state);
+        if (!returnHeld && cachedState != null && Time.unscaledTime < cachedUntil)
+            return Copy(cachedState);
+        var result = new WorkSaveData();
+        if (!SaveSystem.TryLoad(SaveKey, out WorkSaveData saved) || saved == null)
+        {
+            cachedState = Copy(result);
+            cachedUntil = Time.unscaledTime + 0.25f;
+            return result;
+        }
+        result.step = Mathf.Clamp(saved.step, 0, BanhChungRecipe.StepItems.Length);
+        result.partialDamage = Mathf.Clamp(saved.partialDamage, 0, 2);
+        result.fireLit = saved.version >= 3 && saved.fireLit;
+        result.fireStartedAt = saved.fireStartedAt;
+        if (saved.version == 1)
+        {
+            for (int i = 0; i < Mathf.Clamp(saved.finished, 0, BanhChungRecipe.CakesForQuest); i++)
+                result.cakes.Add(new CakeSaveData { id = i + 1 });
+        }
+        else if (saved.cakes != null)
+        {
+            for (int i = 0; i < Mathf.Min(saved.cakes.Count, BanhChungRecipe.CakesForQuest); i++)
+            {
+                var cake = saved.cakes[i];
+                result.cakes.Add(new CakeSaveData
+                {
+                    id = saved.version >= 3 && cake != null && cake.id > 0 ? cake.id : i + 1,
+                    damage = Mathf.Clamp(cake?.damage ?? 0, 0, 3),
+                    location = saved.version >= 3 ? Mathf.Clamp(cake?.location ?? 0, 0, 3) : 0
+                });
+            }
+        }
+        result.nextCakeId = Mathf.Max(1, saved.version >= 3 ? saved.nextCakeId : 1);
+        foreach (var cake in result.cakes)
+            result.nextCakeId = Mathf.Max(result.nextCakeId, cake.id + 1);
+        if (returnHeld)
+        {
+            bool changed = false;
+            foreach (var cake in result.cakes)
+                if (cake.location == 1) { cake.location = 0; changed = true; }
+            if (changed) SaveSystem.Save(SaveKey, result);
+        }
+        result.finished = CountIntact(result);
+        cachedState = Copy(result);
+        cachedUntil = Time.unscaledTime + 0.25f;
+        return result;
+    }
+
+    private static WorkSaveData Copy(WorkSaveData value)
+    {
+        var copy = new WorkSaveData
+        {
+            step = value.step, partialDamage = value.partialDamage,
+            finished = value.finished, nextCakeId = value.nextCakeId,
+            fireLit = value.fireLit,
+            fireStartedAt = value.fireStartedAt
+        };
+        foreach (var cake in value.cakes)
+            copy.cakes.Add(new CakeSaveData { id = cake.id, damage = cake.damage, location = cake.location });
+        return copy;
+    }
+
+    private static bool SaveWork(WorkSaveData next, string trustKey = null,
+        int trustAmount = 0, string trustReason = null)
+    {
+        var trust = VillageTrustManager.Instance;
+        VillageTrustSaveData trustData = null;
+        bool award = !string.IsNullOrEmpty(trustKey) && !trust.HasAwarded(trustKey);
+        bool saved;
+        if (award)
+        {
+            trustData = trust.CreateEventSaveData((trustKey, trustAmount, trustReason));
+            saved = SaveSystem.SaveBatch(SaveFileWrite.Create(SaveKey, next),
+                SaveFileWrite.Create(VillageTrustManager.SaveKey, trustData));
+        }
+        else saved = SaveSystem.Save(SaveKey, next);
+        if (!saved) return false;
+        cachedState = Copy(next);
+        cachedUntil = Time.unscaledTime + 0.25f;
+        if (award) trust.ApplyCommittedEventSaveData(trustData, trustReason);
+        return true;
+    }
+
+    private static void ApplyState(WorkSaveData next)
+    {
+        if (current != null)
+        {
+            current.StopRatAttack();
+            current.state = next;
+            current.RebuildVisuals();
+        }
+        SyncQuestProgressFor(next);
+    }
+
+    public static bool TryTakeCake(int cakeId, GameObject player, GameObject model)
+    {
+        if (player == null || player.GetComponent<PlayerSeating>()?.IsSitting == true ||
+            !QuestManager.Instance.IsActive(WovenMatQuestState.QuestId) ||
+            BanhIngredientCarry.ItemId != null || WovenMatQuestState.IsCarried ||
+            IngredientSetPickup.IsCarried)
+            return false;
+        var state = LoadState();
+        int index = state.cakes.FindIndex(cake => cake != null && cake.id == cakeId);
+        if (GetHeldIndex(state) >= 0 || index < 0 ||
+            state.cakes[index].damage >= 3 || state.cakes[index].location != 0)
+            return false;
+        state.cakes[index].location = 1;
+        if (!SaveWork(state)) return false;
+        BanhCakeHandVisual.ShowOnPlayer(model);
+        ApplyState(state);
+        return true;
+    }
+
+    public static bool TryReturnCake()
+    {
+        var state = LoadState();
+        int index = GetHeldIndex(state);
+        if (index < 0) return false;
+        state.cakes[index].location = 0;
+        if (!SaveWork(state)) return false;
+        BanhCakeHandVisual.ClearOnPlayer();
+        ApplyState(state);
+        return true;
+    }
+
+    public static bool TryPlaceInPot()
+    {
+        if (!QuestManager.Instance.IsActive(WovenMatQuestState.QuestId)) return false;
+        var state = LoadState();
+        int index = GetHeldIndex(state);
+        if (index < 0 || state.fireLit || CountAt(state, 2) >= BanhChungRecipe.CakesForQuest)
+            return false;
+        state.cakes[index].location = 2;
+        if (!SaveWork(state)) return false;
+        BanhCakeHandVisual.ClearOnPlayer();
+        ApplyState(state);
+        return true;
+    }
+
+    public static bool TryLightFire()
+    {
+        if (!QuestManager.Instance.IsActive(WovenMatQuestState.QuestId)) return false;
+        var state = LoadState();
+        if (state.fireLit || CountAt(state, 2) != BanhChungRecipe.CakesForQuest ||
+            GetHeldIndex(state) >= 0) return false;
+        state.fireLit = true;
+        state.fireStartedAt = DayNightManager.Instance.Day * DayNightManager.MinutesPerDay +
+            DayNightManager.Instance.Minutes;
+        if (!SaveWork(state, FireTrustKey, 5, "Nhóm lửa luộc bánh chưng")) return false;
+        ApplyState(state);
+        return true;
+    }
+
+    private static float RemainingMinutes(WorkSaveData value)
+    {
+        if (!value.fireLit) return CookingMinutes;
+        float now = DayNightManager.Instance.Day * DayNightManager.MinutesPerDay +
+            DayNightManager.Instance.Minutes;
+        return Mathf.Max(0f, value.fireStartedAt + CookingMinutes - now);
+    }
+
+    private static bool IsCooked(WorkSaveData value) => value.fireLit && RemainingMinutes(value) <= 0f;
+
+    public static bool TryRetrieveCake()
+    {
+        if (!QuestManager.Instance.IsActive(WovenMatQuestState.QuestId)) return false;
+        var state = LoadState();
+        if (!IsCooked(state)) return false;
+        int index = state.cakes.FindIndex(cake => cake != null && cake.location == 2);
+        if (index < 0) return false;
+        state.cakes[index].location = 3;
+        bool final = CountAt(state, 3) == BanhChungRecipe.CakesForQuest;
+        if (!SaveWork(state, final ? RetrievedTrustKey : null, 10,
+                "Vớt đủ 5 bánh chưng đã chín")) return false;
+        ApplyState(state);
+        return true;
     }
 
     public void DiscardSpoiledCake(int index)
@@ -434,7 +687,7 @@ public class BanhChungWorkstation : Interactable
         int target = -1;
         for (int i = 0; i < state.cakes.Count; i++)
         {
-            if (state.cakes[i].damage >= 3) continue;
+            if (state.cakes[i].damage >= 3 || state.cakes[i].location != 0) continue;
             if (target < 0 || state.cakes[i].damage > state.cakes[target].damage)
                 target = i;
         }

@@ -113,6 +113,7 @@ public static class SideQuests
 
     private static NpcDialogue banhBuyHint;
     private static NpcDialogue banhPrepHint;
+    private static NpcDialogue banhCookHint;
 
     /// <summary>
     /// Thay bo thoai viec chinh cua NPC bang loi dan dung buoc dang lam (null = giu nguyen).
@@ -131,7 +132,7 @@ public static class SideQuests
             case 0:
                 return banhBuyHint ??= Tag(Say(ba,
                     "Năm nay bà cháu mình gói năm cái bánh. Con ra chợ Tết mua giúp bà mười phần gạo nếp, mười phần đậu xanh với mười miếng thịt ba chỉ nhé.",
-                    "Lá dong thì ra bụi ngoài ngoại ô mà hái, ở chợ cũng có. Nhớ tìm thêm lạt tre để buộc bánh.",
+                    "Lá dong chỉ hái được ở rừng ngoài ngoại ô, chợ không bán. Nhớ tìm thêm lạt tre để buộc bánh.",
                     "Mua về thì vào bếp, ra bồn rửa ngâm gạo, ngâm đậu, rửa lá với thịt cho sạch đã."));
             case 1:
                 return banhPrepHint ??= Tag(Say(ba,
@@ -139,7 +140,9 @@ public static class SideQuests
                     "Gạo với đậu phải ngâm cho mềm rồi mới vớt ra. Lá dong rửa xong thì lau khô, thịt rửa sạch rồi ướp.",
                     "Sơ chế đủ cả rồi thì trải chiếu ngoài sân, mang nguyên liệu ra đấy bà cháu mình gói."));
             default:
-                return null;
+                return banhCookHint ??= Tag(Say(ba,
+                    "Con gói đủ năm cái bánh rồi cầm từng cái đặt vào nồi ngoài sân nhé.",
+                    "Đủ bánh thì nhóm lửa, luộc mười hai giờ. Bánh chín con nhớ quay lại vớt đủ cả năm cái."));
         }
     }
 

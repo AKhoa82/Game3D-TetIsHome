@@ -19,7 +19,7 @@ public static class BanhIngredientCarry
 
     public static bool TryTake(string id, ISource from)
     {
-        if (ItemId != null || WovenMatQuestState.IsCarried ||
+        if (ItemId != null || WovenMatQuestState.IsCarried || BanhChungWorkstation.IsHoldingCake ||
             !BanhChungRecipe.IsIngredient(id) || from == null ||
             !(from is Object unityObject) || unityObject == null)
             return false;
