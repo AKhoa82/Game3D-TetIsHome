@@ -115,6 +115,10 @@ public class PlayerFootstepAudio : MonoBehaviour
         audioSource.pitch = Random.Range(minPitch, maxPitch);
 
         audioSource.PlayOneShot(clip, volume);
+        // The notification follows a real audible step, not an input press.
+        float speed = new Vector3(controller.velocity.x, 0f, controller.velocity.z).magnitude;
+        WorldStimulus.Emit(transform.position, speed >= 3.5f ? 11f : 5f,
+            WorldStimulus.Kind.Footstep, gameObject);
     }
 
     private AudioClip[] GetSurfaceClips()

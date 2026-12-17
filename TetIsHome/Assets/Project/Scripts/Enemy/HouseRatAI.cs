@@ -5,7 +5,7 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent), typeof(EnemyHealth))]
 public class HouseRatAI : EnemyBase
 {
-    public enum RatState { Patrol, Chase, Attack, Search, Flee, Sabotage, Captured }
+    public enum RatState { Patrol, Chase, Attack, Search, Flee, Sabotage, Captured, Investigate }
 
     [Header("Patrol")]
     [SerializeField] private Transform[] patrolPoints = Array.Empty<Transform>();
@@ -74,6 +74,25 @@ public class HouseRatAI : EnemyBase
     private Transform[] fenceTargets = Array.Empty<Transform>();
     private Vector3 homePosition;
     private Vector3 lastSeenPosition;
+    [SerializeField, Min(0f)] private float hearingRange = 3f;
+    [SerializeField, Min(0f)] private float investigationTime = 2f;
+    private Vector3 heardPosition;
+    private float investigateUntil;
+
+    private void OnEnable() { WorldStimulus.Emitted += Hear; }
+    private void OnDisable() { WorldStimulus.Emitted -= Hear; }
+
+    private void Hear(Vector3 position, float radius, WorldStimulus.Kind kind, GameObject source)
+    {
+        if (kind != WorldStimulus.Kind.Footstep || source == null ||
+            source.GetComponent<PlayerMovement>() == null || health == null || health.IsDead ||
+            State != RatState.Patrol || sabotageRequested || !navigationReady ||
+            agent == null || !agent.isOnNavMesh ||
+            Vector3.Distance(transform.position, position) > Mathf.Min(radius, hearingRange)) return;
+        heardPosition = position;
+        perception.Hear(position, 1f - Vector3.Distance(transform.position, position) / radius);
+        if (perception.ShouldInvestigate) ChangeState(RatState.Investigate);
+    }
     private int patrolIndex;
     private float waitUntil;
     private float lastSeenAt;
@@ -146,9 +165,12 @@ public class HouseRatAI : EnemyBase
         }
 
         AcquirePlayer();
-        bool seesPlayer = CanSeePlayer(detectionRange, fieldOfView, eyeHeight, sightMask);
+        perception.Tick(Time.deltaTime);
+        bool seesPlayer = perception.EvaluationMode != PerceptionFusion.Mode.HearingOnly &&
+            CanSeePlayer(detectionRange, fieldOfView, eyeHeight, sightMask);
         if (seesPlayer)
         {
+            perception.See(player.transform.position);
             lastSeenPosition = player.transform.position;
             lastSeenAt = Time.time;
         }
@@ -162,6 +184,14 @@ public class HouseRatAI : EnemyBase
                     ChangeState(RatState.Chase);
                 else
                     TickPatrol();
+                break;
+            case RatState.Investigate:
+                if (seesPlayer)
+                    ChangeState(RatState.Chase);
+                else if (sabotageRequested)
+                    ChangeState(RatState.Sabotage);
+                else if (Time.time >= investigateUntil || ReachedDestination())
+                    ChangeState(RatState.Patrol);
                 break;
             case RatState.Chase:
                 if (sabotageRequested && !PlayerThreatensCake())
@@ -311,6 +341,12 @@ public class HouseRatAI : EnemyBase
             agent.speed = patrolSpeed;
             searchUntil = Time.time + searchTime;
             TrySetDestination(lastSeenPosition, true);
+        }
+        else if (next == RatState.Investigate)
+        {
+            agent.speed = patrolSpeed;
+            investigateUntil = Time.time + investigationTime;
+            TrySetDestination(heardPosition, true);
         }
         else if (next == RatState.Attack)
         {

@@ -88,6 +88,7 @@ public sealed class RegrowingDongLeafBush : Interactable
                     SaveFileWrite.Create(InventoryManager.SaveKey, inventory),
                     SaveFileWrite.Create(SaveKey, new BushSave { readyAtUtcTicks = next })));
             if (received <= 0) return;
+            WorldStimulus.Emit(transform.position, 5f, WorldStimulus.Kind.Disturbance, player);
             readyAtUtcTicks = next;
             RefreshVisual();
         }
