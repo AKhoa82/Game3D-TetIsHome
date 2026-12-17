@@ -1,10 +1,13 @@
 using UnityEngine;
 using UnityEngine.AI;
+using Unity.InferenceEngine;
+using Unity.MLAgents.Actuators;
+using Unity.MLAgents.Policies;
 
 [RequireComponent(typeof(NavMeshAgent), typeof(EnemyHealth))]
 public class WildDogAI : EnemyBase
 {
-    public enum DogState { Patrol, Chase, Attack, Search, Retreat, Flee, ReturnHome, Calm }
+    public enum DogState { Patrol, Chase, Attack, Search, Retreat, Flee, ReturnHome, Calm, Investigate }
 
     [Header("Patrol")]
     [SerializeField] private Transform[] patrolPoints;
@@ -60,6 +63,33 @@ public class WildDogAI : EnemyBase
     private NavMeshAgent agent;
     private Vector3 homePosition;
     private Vector3 lastSeenPosition;
+    private Vector3 heardPosition;
+    private float heardAt = -100f;
+    [SerializeField, Min(0f)] private float hearingMemory = 4f;
+    [Header("Learned search (optional)")]
+    [SerializeField] private ModelAsset searchModel;
+    private WildDogSearchAgent searchPolicy;
+
+    private void OnEnable() { WorldStimulus.Emitted += Hear; }
+
+    private void Hear(Vector3 position, float radius, WorldStimulus.Kind kind, GameObject source)
+    {
+        if (kind != WorldStimulus.Kind.Footstep || source == null ||
+            source.GetComponent<PlayerMovement>() == null || health == null || health.IsDead ||
+            State == DogState.Calm || State == DogState.Flee || State == DogState.ReturnHome ||
+            State == DogState.Attack || !startedPatrol || agent == null || !agent.isOnNavMesh ||
+            Vector3.Distance(transform.position, position) > radius) return;
+        heardPosition = position;
+        heardAt = Time.time;
+        perception.Hear(position, 1f - Vector3.Distance(transform.position, position) / radius);
+        if (perception.ShouldInvestigate && (State == DogState.Patrol || State == DogState.Search))
+            ChangeState(DogState.Investigate);
+        else if (State == DogState.Investigate)
+        {
+            if (searchPolicy != null) searchPolicy.BeginSearch(heardPosition, perception.SoundConfidence);
+            else SetDestination(heardPosition);
+        }
+    }
     private int patrolIndex;
     private float waitUntil;
     private float lastSeenTime;
@@ -85,6 +115,18 @@ public class WildDogAI : EnemyBase
     {
         base.Awake();
         agent = GetComponent<NavMeshAgent>();
+        if (searchModel != null)
+        {
+            var behavior = GetComponent<BehaviorParameters>();
+            if (behavior == null) behavior = gameObject.AddComponent<BehaviorParameters>();
+            behavior.BehaviorName = "WildDogSearch";
+            behavior.BrainParameters.VectorObservationSize = 14;
+            behavior.BrainParameters.ActionSpec = ActionSpec.MakeDiscrete(9);
+            behavior.Model = searchModel;
+            behavior.BehaviorType = BehaviorType.InferenceOnly;
+            searchPolicy = GetComponent<WildDogSearchAgent>();
+            if (searchPolicy == null) searchPolicy = gameObject.AddComponent<WildDogSearchAgent>();
+        }
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
         homePosition = transform.position;
@@ -131,10 +173,12 @@ public class WildDogAI : EnemyBase
         }
 
         AcquirePlayer();
+        perception.Tick(Time.deltaTime);
 
-        bool canSeePlayer = CanSeePlayer();
+        bool canSeePlayer = perception.EvaluationMode != PerceptionFusion.Mode.HearingOnly && CanSeePlayer();
         if (canSeePlayer)
         {
+            perception.See(player.transform.position);
             lastSeenPosition = player.transform.position;
             lastSeenTime = Time.time;
         }
@@ -146,6 +190,13 @@ public class WildDogAI : EnemyBase
                     ChangeState(DogState.Chase);
                 else
                     TickPatrol();
+                break;
+
+            case DogState.Investigate:
+                if (canSeePlayer) ChangeState(DogState.Chase);
+                else if (Time.time - heardAt > (searchPolicy != null ? 12f : hearingMemory) ||
+                         (searchPolicy == null && ReachedDestination()))
+                    ChangeState(DogState.Patrol);
                 break;
 
             case DogState.Chase:
@@ -221,7 +272,7 @@ public class WildDogAI : EnemyBase
         return State != DogState.Calm && State != DogState.Flee &&
                State != DogState.ReturnHome && PlayerIsAlive() &&
                Vector3.Distance(transform.position, player.transform.position) <= attackRange &&
-               CanSeePlayer();
+               perception.EvaluationMode != PerceptionFusion.Mode.HearingOnly && CanSeePlayer();
     }
 
     private bool HasLostPlayer()
@@ -545,6 +596,7 @@ public class WildDogAI : EnemyBase
 
     private void OnDisable()
     {
+        WorldStimulus.Emitted -= Hear;
         bool wasCalm = State == DogState.Calm;
         CancelFeeding();
         if (wasCalm)
@@ -616,6 +668,8 @@ public class WildDogAI : EnemyBase
     {
         if (!agent.enabled || !agent.isOnNavMesh)
             return;
+        if (State == DogState.Investigate && next != DogState.Investigate)
+            searchPolicy?.StopSearch();
         State = next;
         agent.isStopped = next == DogState.Attack;
 
@@ -635,6 +689,12 @@ public class WildDogAI : EnemyBase
             agent.speed = patrolSpeed;
             searchUntil = Time.time + searchTime;
             SetDestination(lastSeenPosition);
+        }
+        else if (next == DogState.Investigate)
+        {
+            agent.speed = patrolSpeed;
+            if (searchPolicy != null) searchPolicy.BeginSearch(heardPosition, perception.SoundConfidence);
+            else SetDestination(heardPosition);
         }
         else if (next == DogState.Attack)
         {

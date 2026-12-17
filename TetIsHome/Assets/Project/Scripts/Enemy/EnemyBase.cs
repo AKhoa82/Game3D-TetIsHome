@@ -7,9 +7,15 @@ public abstract class EnemyBase : MonoBehaviour
 {
     protected EnemyHealth health;
     protected PlayerMovement player;
+    [SerializeField] private PerceptionFusion.Mode perceptionMode = PerceptionFusion.Mode.Fused;
+    protected readonly PerceptionFusion perception = new PerceptionFusion();
+    public float PerceptionConfidence => perception.CombinedConfidence;
+    public float SightConfidence => perception.SightConfidence;
+    public float SoundConfidence => perception.SoundConfidence;
 
     protected virtual void Awake()
     {
+        perception.EvaluationMode = perceptionMode;
         health = GetComponent<EnemyHealth>();
         health.Damaged += OnDamaged;
         health.Died += OnDied;

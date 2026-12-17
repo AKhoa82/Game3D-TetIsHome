@@ -4,7 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(EnemyHealth), typeof(SphereCollider))]
 public sealed class BeeAI : EnemyBase
 {
-    public enum BeeState { Patrol, Alert, Chase, Attack, Hit, Return, Repelled, Dead }
+    public enum BeeState { Patrol, Alert, Chase, Attack, Hit, Return, Repelled, Dead, Investigate }
 
     [SerializeField] private Animator animator;
     [SerializeField] private LayerMask sightMask = ~0;
@@ -24,6 +24,25 @@ public sealed class BeeAI : EnemyBase
 
     public BeeState State { get; private set; }
     private Vector3 home;
+    private Vector3 disturbancePosition;
+    private float investigateUntil;
+
+    private void OnEnable() { WorldStimulus.Emitted += SenseDisturbance; }
+    private void OnDisable() { WorldStimulus.Emitted -= SenseDisturbance; }
+
+    private void SenseDisturbance(Vector3 position, float radius, WorldStimulus.Kind kind, GameObject source)
+    {
+        if (kind != WorldStimulus.Kind.Disturbance || State != BeeState.Patrol ||
+            health == null || health.IsDead || source == null ||
+            source.GetComponent<PlayerMovement>() == null ||
+            Vector3.Distance(transform.position, position) > radius ||
+            Vector3.Distance(home, position) > leashRange) return;
+        disturbancePosition = position + Vector3.up * hoverHeight;
+        perception.Hear(position, 1f - Vector3.Distance(transform.position, position) / radius);
+        if (!perception.ShouldInvestigate) return;
+        investigateUntil = Time.time + 2f;
+        State = BeeState.Investigate;
+    }
     private SphereCollider body;
     private float stateUntil;
     private float nextAttack;
@@ -64,11 +83,13 @@ public sealed class BeeAI : EnemyBase
     {
         if (State == BeeState.Dead) return;
         AcquirePlayer();
+        perception.Tick(Time.deltaTime);
         IgnorePhysicalContactWithPlayer();
         float now = Time.time;
         bool inLeash = PlayerIsAlive() &&
             Vector3.Distance(home, player.transform.position) <= leashRange;
-        bool spotted = inLeash && CanSpotPlayer();
+        bool spotted = inLeash && perception.EvaluationMode != PerceptionFusion.Mode.HearingOnly && CanSpotPlayer();
+        if (spotted) perception.See(player.transform.position);
 
         if (State == BeeState.Repelled)
         {
@@ -93,6 +114,13 @@ public sealed class BeeAI : EnemyBase
                     Mathf.Cos(now * 0.65f + phase) * patrolRadius, 0f,
                     Mathf.Sin(now * 0.65f + phase) * patrolRadius);
                 MoveTowards(orbit, patrolSpeed);
+                Play("Move");
+                break;
+            case BeeState.Investigate:
+                if (spotted) { State = BeeState.Alert; stateUntil = now + alertDuration; break; }
+                if (now >= investigateUntil || Vector3.Distance(transform.position, disturbancePosition) < 0.4f)
+                    State = BeeState.Return;
+                else MoveTowards(disturbancePosition, patrolSpeed);
                 Play("Move");
                 break;
             case BeeState.Alert:
