@@ -117,6 +117,7 @@ public class IntroCutscenePlayer : MonoBehaviour
     private State state = State.Intro;
     private float holdTimer;
     private float introVolume = 1f;
+    private InputAction skipSpaceAction;
 
     private static readonly Color Gold = new Color(1f, 0.85f, 0.42f, 1f);
 
@@ -171,6 +172,19 @@ public class IntroCutscenePlayer : MonoBehaviour
         BuildUI();
     }
 
+    private void OnEnable()
+    {
+        if (skipSpaceAction == null)
+            skipSpaceAction = new InputAction("SkipIntroSpace", InputActionType.Button, "<Keyboard>/space");
+
+        skipSpaceAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        skipSpaceAction?.Disable();
+    }
+
     private static float MusicScale => GameSettings.GetVolume(AudioChannel.Music);
 
     // Keo thanh "Nhac nen" trong Cai dat thi nghe thay ngay
@@ -184,6 +198,7 @@ public class IntroCutscenePlayer : MonoBehaviour
 
     private void OnDestroy()
     {
+        skipSpaceAction?.Dispose();
         GameSettings.AudioChanged -= OnAudioSettingsChanged;
 
         if (introPlayer != null)
@@ -314,8 +329,11 @@ public class IntroCutscenePlayer : MonoBehaviour
             ShowTitle();
     }
 
-    private static bool IsSkipHeld()
+    private bool IsSkipHeld()
     {
+        if (skipSpaceAction != null && skipSpaceAction.IsPressed())
+            return true;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null &&
             (keyboard.spaceKey.isPressed ||
