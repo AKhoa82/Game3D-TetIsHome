@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections;
 
 [RequireComponent(typeof(CharacterController))]
+[DisallowMultipleComponent]
 public class PlayerHealth : MonoBehaviour
 {
     [Header("Respawn Settings")]

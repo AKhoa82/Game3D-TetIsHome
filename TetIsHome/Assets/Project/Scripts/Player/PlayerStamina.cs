@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DisallowMultipleComponent]
 public class PlayerStamina : MonoBehaviour
 {
     [Header("Stamina Settings")]
