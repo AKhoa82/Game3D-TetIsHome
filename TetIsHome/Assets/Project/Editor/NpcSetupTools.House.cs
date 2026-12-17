@@ -7,12 +7,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 24. NPC o nha ba - map 02_House (scene cua Trang): Ba ngoai san, bac hang xom trong san cach cong 4.5-9 m.
+/// 24. NPC o nha ba - map 02_House: Ba dung canh cau thang truoc cua.
 /// (Map chi co san + nha, ra khoi cong la tuong vo hinh: hai be trong xom o map 03, menu 25.)
 /// De it dung scene cua ban khac: moi NPC cua map nam trong MOT prefab nhom
 /// (Prefabs/NPC/Maps/NPCs_02_House.prefab); scene chi them dung mot object la ban sao prefab do.
 /// Chinh vi tri / thoai thi mo prefab (Prefab Mode), khong keo trong scene.
-/// Chay lai menu: cap nhat thoai + model, GIU vi tri NPC va diem chay cua be da chinh trong prefab.
+/// Chay lai menu: cap nhat thoai + model, GIU vi tri Ba va xoa Bac Sau khoi map 02.
 /// </summary>
 public static partial class NpcSetupTools
 {
@@ -26,22 +26,17 @@ public static partial class NpcSetupTools
     private const string KidBObject = "NPC - Be Bi";
     private const string KidRouteObject = "KidRoute";
 
-    // Ba dung canh chieu ngoai san (noi goi banh), lui ve phia Player vua vao nha
+    // Ba dung canh chan cau thang truoc cua nha, tranh vung trai chieu.
     private const string HouseGrandmaAnchor = "MatPlacementSpot_Courtyard";
-    private const float HouseGrandmaOffset = 1.8f;
+    private static readonly Vector3 HouseGrandmaStairSideOffset = new Vector3(0.2f, 0f, 1.3f);
     private static readonly Vector3 KidFollowBehind = new Vector3(0.8f, 0f, -0.9f);
-    // Bac hang xom dung trong san, cach cong NeighborMinFromGate..NeighborMaxFromGate m (khong chan cho chuyen map /
-    // cho Player xuat hien). Vi tri da chinh tay trong khoang nay thi giu, ngoai khoang thi dat lai.
-    private const float NeighborMinFromGate = 4.5f;
-    private const float NeighborMaxFromGate = 9f;
-
     [MenuItem(MenuRoot + "24. Place House NPCs (02_House)", priority = 23)]
     public static void PlaceHouseNpcsMenu()
     {
         if (BlockedByPlayMode())
             return;
 
-        var missing = new[] { BaNha, BacBanNguyenLieu }.Where(c => !c.Exists).Select(c => c.ModelPath).ToList();
+        var missing = new[] { BaNha }.Where(c => !c.Exists).Select(c => c.ModelPath).ToList();
         if (missing.Count > 0)
         {
             EditorUtility.DisplayDialog("NPC", "Chua co model:\n" + string.Join("\n", missing), "OK");
@@ -100,15 +95,11 @@ public static partial class NpcSetupTools
     {
         public Vector3 Grandma;
         public Quaternion GrandmaFacing;
-        public Vector3 Neighbor;
-        public Quaternion NeighborFacing;
-        public Vector3 Gate;
         public List<string> Notes = new List<string>();
     }
 
     /// <summary>
-    /// Ba: canh chieu ngoai san, lui HouseGrandmaOffset m ve phia Player xuat hien, quay mat ve Player.
-    /// Bac hang xom: vua sang choi, dung ngay trong cong canh tru cong (khong chan loi Player vao), nhin vao san.
+    /// Ba: dung ben canh cau thang truoc cua nha, ngoai vung trai chieu.
     /// </summary>
     private static HousePlan PlanHouseNpcs(Scene scene)
     {
@@ -118,61 +109,25 @@ public static partial class NpcSetupTools
         Vector3 playerPos = player != null ? player.position : Vector3.zero;
         Vector3 center = anchor != null ? anchor.position : playerPos;
 
+        var frontStair = FindInScene(scene, "Main_Step_1");
         Vector3 dir = playerPos - center;
         dir.y = 0f;
         dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward;
 
-        plan.Grandma = GroundAt(center + dir * HouseGrandmaOffset);
-        plan.GrandmaFacing = Quaternion.LookRotation(dir);
-
-        // Cong: giua hai tru gach; huong vao san = tu cong ve phia Player xuat hien (Player dung ngay trong cong)
-        var pierL = FindInScene(scene, "Gate_Left_Brick_Pier");
-        var pierR = FindInScene(scene, "Gate_Right_Brick_Pier");
-        if (pierL == null || pierR == null)
+        if (frontStair != null)
         {
-            plan.Gate = playerPos;
-            plan.Neighbor = GroundAt(playerPos + Vector3.Cross(Vector3.up, -dir) * 2f);
-            plan.NeighborFacing = Quaternion.LookRotation(-dir);
-            plan.Notes.Add("Khong thay tru cong (Gate_Left/Right_Brick_Pier) -> dat bac canh cho Player xuat hien");
-            return plan;
+            plan.Grandma = GroundAt(frontStair.position + HouseGrandmaStairSideOffset);
+            Vector3 towardCourtyard = center - plan.Grandma;
+            towardCourtyard.y = 0f;
+            plan.GrandmaFacing = Quaternion.LookRotation(towardCourtyard);
+        }
+        else
+        {
+            plan.Grandma = GroundAt(center + dir * 3f);
+            plan.GrandmaFacing = Quaternion.LookRotation(-dir);
+            plan.Notes.Add("Khong thay cau thang chinh -> dat ba xa vung trai chieu");
         }
 
-        Vector3 gate = (pierL.position + pierR.position) * 0.5f;
-        gate.y = playerPos.y;
-        plan.Gate = gate;
-        Vector3 across = pierL.position - pierR.position;
-        across.y = 0f;
-        float halfWidth = across.magnitude * 0.5f;
-        across = across.sqrMagnitude > 0.01f ? across.normalized : Vector3.right;
-        Vector3 inward = Vector3.ProjectOnPlane(-dir, across);   // -dir: tu Player ve phia san/nha
-        inward.y = 0f;
-        inward = inward.sqrMagnitude > 0.01f ? inward.normalized : -dir;
-
-        bool found = false;
-        foreach (float depth in new[] { 5.5f, 6.5f, 4.5f, 7.5f })
-        {
-            foreach (float sign in new[] { 1f, -1f })
-            {
-                Vector3 p = GroundAt(gate + inward * depth + across * (sign * (halfWidth + 1.5f)));
-                if (!HouseSpotClear(p))
-                    continue;
-                plan.Neighbor = p;
-                found = true;
-                break;
-            }
-            if (found)
-                break;
-        }
-        if (!found)
-        {
-            plan.Neighbor = GroundAt(gate + inward * 5.5f + across * (halfWidth + 1.5f));
-            plan.Notes.Add("Bac hang xom: trong san bi vuong -> dat tam, nho chinh trong prefab");
-        }
-
-        // Nhin ve phia loi vao (chao Player vua vao cong)
-        Vector3 look = gate + inward * 2f - plan.Neighbor;
-        look.y = 0f;
-        plan.NeighborFacing = Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look.normalized : inward);
         return plan;
     }
 
@@ -233,21 +188,12 @@ public static partial class NpcSetupTools
                 return HouseFail("Ba");
             report.Add("Ba (ba): " + (newGrandma ? "dat moi " + Format(plan.Grandma) : "giu vi tri cu"));
 
-            var neighbor = MapNpc(root.transform, HouseNeighborObject, plan.Neighbor, plan.NeighborFacing, 0.3f, out bool newNeighbor);
-            bool movedNeighbor = false;
-            float fromGate = FlatDistance(neighbor.transform.position, plan.Gate);
-            if (!newNeighbor && (fromGate < NeighborMinFromGate || fromGate > NeighborMaxFromGate))
+            var oldNeighbor = root.transform.Find(HouseNeighborObject);
+            if (oldNeighbor != null)
             {
-                neighbor.transform.SetPositionAndRotation(plan.Neighbor, plan.NeighborFacing);
-                movedNeighbor = true;
+                Object.DestroyImmediate(oldNeighbor.gameObject);
+                report.Add("Xoa Bac Sau hang xom khoi map 02_House");
             }
-            ConfigureNeighbor(neighbor);
-            if (!ApplyCharacter(neighbor, BacBanNguyenLieu, NpcState.Idle, out _, "XanhCham"))
-                return HouseFail("Bac hang xom");
-            report.Add("Bac Sau hang xom (bac_hang_xom), ao xanh cham: " +
-                       (newNeighbor ? "dat moi trong san " + Format(plan.Neighbor)
-                        : movedNeighbor ? "dua ra xa cong (khoi vuong cho chuyen map) " + Format(plan.Neighbor)
-                        : "giu vi tri cu (trong san, cach cong " + fromGate.ToString("0.0") + " m)"));
 
             // Hai be da chuyen sang map 03 (menu 25): xoa ban cu trong san nha ba neu con
             var removed = new[] { KidAObject, KidBObject, KidRouteObject }

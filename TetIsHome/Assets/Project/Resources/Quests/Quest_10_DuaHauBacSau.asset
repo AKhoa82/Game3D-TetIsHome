@@ -27,7 +27,7 @@ MonoBehaviour:
   - type: 1
     targetId: bac_hang_xom
     amount: 1
-    description: "Mang dưa về cho bác Sáu ở cổng nhà bà"
+    description: "Mang d\u01b0a v\u1ec1 cho b\u00e1c S\u00e1u \u1edf khu x\u00f3m (map 3)"
     consumeItems: 0
   requiresTurnIn: 0
   turnInScene: 
