@@ -7,8 +7,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 25. Tre con trong xom - map 03_ResidentialArea (scene cua Khoa): Be Na chay qua lai tren san dinh,
-/// Be Bi duoi theo nhu choi duoi bat. Giong menu 24: moi NPC cua map nam trong prefab nhom
+/// 25. NPC trong xom - map 03_ResidentialArea: Be Na va Be Bi choi o san dinh,
+/// Bac Sau dung gan san de nhan lai qua dua hau. Moi NPC cua map nam trong prefab nhom
 /// Prefabs/NPC/Maps/NPCs_03_ResidentialArea.prefab, scene chi them dung mot object.
 /// Chay lai menu: cap nhat thoai + model, GIU diem chay (KidRoute/Point A, B) da chinh trong prefab.
 /// </summary>
@@ -22,6 +22,7 @@ public static partial class NpcSetupTools
     private const string VillageCourtyardPrefix = "CourtyardBrick_";
     private const string VillageArrivalSpawn = "Spawn_From_House";
     private const float KidRunHalf = 3f;
+    private static readonly Vector3 VillageNeighborPosition = new Vector3(20f, 0f, 12f);
 
     [MenuItem(MenuRoot + "25. Place Village Kids (03_ResidentialArea)", priority = 24)]
     public static void PlaceVillageKidsMenu()
@@ -31,6 +32,11 @@ public static partial class NpcSetupTools
         if (!BeDiCho.Exists)
         {
             EditorUtility.DisplayDialog("NPC", "Chua co model be: " + BeDiCho.ModelPath, "OK");
+            return;
+        }
+        if (!BacBanNguyenLieu.Exists)
+        {
+            EditorUtility.DisplayDialog("NPC", "Chua co model Bac Sau: " + BacBanNguyenLieu.ModelPath, "OK");
             return;
         }
         if (!OpenSceneAt(VillageScenePath, out Scene scene))
@@ -159,6 +165,14 @@ public static partial class NpcSetupTools
 
             report.Add("Be Na (be_na, ao xanh la) chay qua lai " + Format(pointA.position) + " <-> " + Format(pointB.position) +
                        (newRoute ? " tren san dinh" : " (giu diem cu)") + "; Be Bi (be_bi, ao hong) duoi theo");
+
+            var neighbor = MapNpc(root.transform, HouseNeighborObject, GroundAt(VillageNeighborPosition),
+                Quaternion.Euler(0f, -90f, 0f), 0.3f, out bool newNeighbor);
+            ConfigureNeighbor(neighbor);
+            if (!ApplyCharacter(neighbor, BacBanNguyenLieu, NpcState.Idle, out _, "XanhCham"))
+                return VillageFail("Bac Sau hang xom");
+            report.Add("Bac Sau hang xom (bac_hang_xom): " +
+                       (newNeighbor ? "dat moi " + Format(neighbor.transform.position) : "giu vi tri cu"));
 
             PrefabUtility.SaveAsPrefabAsset(root, VillageGroupPrefabPath);
             report.AddRange(notes);
